@@ -12,7 +12,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Kiến Trẻ">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <script>window.KT_EXEC = "https://script.google.com/macros/s/AKfycbxKXWv9Jg4KnV2ydW9tXWEsZsJIy1Ai07aHrY-cqF1i0t-RYl7xEcjsv2HuNtLC_7c/exec"; window.KT_BUILD = "2026-11-28T10:57:15.919Z";</script>
+  <script>window.KT_EXEC = "https://script.google.com/macros/s/AKfycbxKXWv9Jg4KnV2ydW9tXWEsZsJIy1Ai07aHrY-cqF1i0t-RYl7xEcjsv2HuNtLC_7c/exec"; window.KT_BUILD = "2026-11-29T10:23:40.770Z";</script>
   <script>
 /* Kiến Trẻ — APP CHẠY THẲNG TRÊN TÊN MIỀN (kientre-internal.click)
    Trang này là chính giao diện app (dựng từ src/ bằng tools/build-static.js), nằm trên GitHub Pages — không còn khung Apps Script:
@@ -6498,6 +6498,7 @@ html[data-ux=mail] .ax-card{ background:var(--mx-sf)!important; border-radius:20
       <div class="tb-right" id="tbRight"></div>
       <button type="button" class="ibtn tb-apps" id="tbApps" onclick="modMenu(this)" title="Ứng dụng — đổi nhanh sang Kiến Task, Thư viện, Lớp gia sư…" aria-label="Ứng dụng" hidden><i class="bi bi-grid-3x3-gap"></i></button>
       <button type="button" class="ibtn tb-ai" id="tbAi" onclick="aiOfficeGo()" title="Mở Văn phòng AI" aria-label="Mở Văn phòng AI" hidden><i class="bi bi-robot"></i><em id="tbAiN" hidden></em></button>
+      <button type="button" class="ibtn tb-pip" id="tbPip" onclick="ofPipToggle()" title="Cửa sổ nhỏ Tòa nhà AI — xem mini agent chạy tới lớp khi đang gán / duyệt bài" aria-label="Cửa sổ nhỏ Tòa nhà AI" hidden><i class="bi bi-pip"></i></button>
       <button type="button" class="ibtn tb-mode" id="tbMode" onclick="uiModeToggle()" title="Chế độ tối / sáng" aria-label="Chế độ tối / sáng"><i class="bi bi-moon-stars"></i></button>
       <button type="button" class="ibtn tb-bell" id="ntBtn" onclick="ntOpen(this)" title="Thông báo" aria-label="Thông báo"><i class="bi bi-bell"></i><em id="ntN" hidden></em></button>
       <button type="button" class="ob-pill ok" id="obPill" onclick="obPanel()"><i class="ob-dot"></i><span>Đã đồng bộ</span></button>
@@ -9166,7 +9167,8 @@ function buildNav(L) {
   items.forEach(x => { if (ROUTES[x.r] && x.tt) { ROUTES[x.r].t = x.t; ROUTES[x.r].i = x.i; } });
   /* (1.51) nút ỨNG DỤNG luôn ở MỘT chỗ: thanh trên cùng, cạnh chuông — mọi ứng dụng, máy tính lẫn điện thoại (trước nằm cuối thanh bên / lẫn trong bảng “Thêm”, mỗi ứng dụng một chỗ) */
   { const ab = $('#tbApps'); if (ab) ab.hidden = !items.some(x => x.r === 'apps'); if (ab && !ab.hidden) items = items.filter(x => x.r !== 'apps'); }
-  { const ai = $('#tbAi'); if (ai) ai.hidden = !aiQuickOk(); }      // (1.82.13) nút Trợ lý AI trên thanh trên cùng      // gia sư: tab Tổng quan mang tên “Trang chủ” ở cả tiêu đề trang
+  { const ai = $('#tbAi'); if (ai) ai.hidden = !aiQuickOk(); }
+  { const pp = $('#tbPip'), ok = typeof ofPipOk === 'function' && ofPipOk(); if (pp) { pp.hidden = !ok; if (ok && lsGet('ofPip', 0) && !$('#ofPip')) setTimeout(() => ofPipToggle(true), 1200); } }      // (1.97.6) cửa sổ nhỏ Tòa nhà AI — bật lại nếu lần trước đang mở      // (1.82.13) nút Trợ lý AI trên thanh trên cùng      // gia sư: tab Tổng quan mang tên “Trang chủ” ở cả tiêu đề trang
   let h = '<div class="nav-mark" id="navMark"></div>';
   // ray: tab của ứng dụng trước, tab dùng chung (chỉ biểu tượng) dồn xuống đáy — không chia nhóm
   [{ id: '_t' }].forEach(G => {      // tên ứng dụng hiện ở cạnh logo (brandPaint) nên không lặp nhãn nhóm ở đây
@@ -26144,9 +26146,9 @@ async function agsClick(e, host) {
 .of-dot{ width:8px; height:8px; border-radius:50%; flex:none; background:#94A3B8; display:inline-block } .of-dot.run{ background:#22C55E; box-shadow:0 0 0 3px color-mix(in oklab, #22C55E 25%, transparent); animation:ofBlink 1.2s ease-in-out infinite } .of-dot.idle{ background:#3B82F6 }
 .of-rule{ margin:10px 6px 4px; padding:10px 12px; border:1px dashed var(--border); border-radius:12px; font-size:12px; line-height:1.5; color:var(--ink-2) } .of-rule b{ display:block; font-size:10.5px; letter-spacing:.08em; color:var(--muted); margin-bottom:3px }
 /* SÂN KHẤU — bảng màu riêng cho trắng / tối */
-.of-stage, .of-zs.tk{ --st1:#F4F7FD; --st2:#E6EDFA; --dot:rgba(30,58,138,.10); --flr:#FFFFFF; --flo:.75; --edge:#C7D3EA; --lb:rgba(255,255,255,.97); --lbi:#0F172A; --lbs:#64748B; --lbsh:rgba(15,23,42,.14); --bub:#FFFFFF; --bubi:#0F172A; --dock:rgba(255,255,255,.94); --cab1:#CBD5E1; --cab2:#94A3B8; --cab3:#E2E8F0; --dk1:#B7814E; --dk2:#9A6A3A; --dk3:#D9A56F; --mon:#E2E8F0; --mail:#0284C7; --ring:#E3A008;
+.of-stage, .of-zs.tk, .of-pip .pp-b{ --st1:#F4F7FD; --st2:#E6EDFA; --dot:rgba(30,58,138,.10); --flr:#FFFFFF; --flo:.75; --edge:#C7D3EA; --lb:rgba(255,255,255,.97); --lbi:#0F172A; --lbs:#64748B; --lbsh:rgba(15,23,42,.14); --bub:#FFFFFF; --bubi:#0F172A; --dock:rgba(255,255,255,.94); --cab1:#CBD5E1; --cab2:#94A3B8; --cab3:#E2E8F0; --dk1:#B7814E; --dk2:#9A6A3A; --dk3:#D9A56F; --mon:#E2E8F0; --mail:#0284C7; --ring:#E3A008;
   position:relative; border-radius:18px; overflow:hidden; background:radial-gradient(ellipse at 50% 42%, var(--st1) 0%, var(--st2) 75%); border:1px solid var(--border) }
-html[data-mode="dark"] .of-stage, html[data-mode="dark"] .of-zs.tk{ --st1:#15204A; --st2:#0A1022; --dot:rgba(148,163,184,.13); --flr:#0F1A3A; --flo:.6; --edge:#22315E; --lb:rgba(10,16,34,.94); --lbi:#E2E8F0; --lbs:#94A3B8; --lbsh:rgba(0,0,0,.5); --bub:#F8FAFC; --bubi:#0F172A; --dock:rgba(10,16,34,.9); --cab1:#334155; --cab2:#1E293B; --cab3:#475569; --dk1:#5B3A1E; --dk2:#6E4624; --dk3:#9A6A3A; --mon:#1E293B; --mail:#38BDF8; --ring:#FCD34D; border-color:#1B2647 }
+html[data-mode="dark"] .of-stage, html[data-mode="dark"] .of-zs.tk, html[data-mode="dark"] .of-pip .pp-b{ --st1:#15204A; --st2:#0A1022; --dot:rgba(148,163,184,.13); --flr:#0F1A3A; --flo:.6; --edge:#22315E; --lb:rgba(10,16,34,.94); --lbi:#E2E8F0; --lbs:#94A3B8; --lbsh:rgba(0,0,0,.5); --bub:#F8FAFC; --bubi:#0F172A; --dock:rgba(10,16,34,.9); --cab1:#334155; --cab2:#1E293B; --cab3:#475569; --dk1:#5B3A1E; --dk2:#6E4624; --dk3:#9A6A3A; --mon:#1E293B; --mail:#38BDF8; --ring:#FCD34D; border-color:#1B2647 }
 .of-stage::before{ content:""; position:absolute; inset:0; background-image:radial-gradient(var(--dot) 1px, transparent 1.2px); background-size:22px 22px; pointer-events:none }
 .of-in{ position:absolute; left:0; top:0; transform-origin:0 0 } .of-in svg{ position:absolute; inset:0; overflow:visible }
 .of-ov{ position:absolute; inset:0; pointer-events:none } .of-ov > *{ pointer-events:auto } .of-ov .of-bub, .of-ov .of-legend{ pointer-events:none }
@@ -26510,7 +26512,26 @@ html[data-mode="dark"] .of-twhr{ stroke:#94A3B8 } html[data-mode="dark"] .of-twc
 .of-twpave{ stroke:color-mix(in oklab, var(--edge) 55%, transparent); stroke-width:.8 } .of-twcurb{ fill:none; stroke:color-mix(in oklab, var(--edge) 80%, #94A3B8); stroke-width:1.4; stroke-dasharray:2 3 }
 .of-twlpp{ stroke:#475569; stroke-width:1.8; stroke-linecap:round } .of-twlph{ fill:#FEF3C7; stroke:#F59E0B; stroke-width:.8 } .of-twlpg{ fill:rgba(253,230,138,.25) }
 .of-twbn1{ fill:#B45309 } .of-twbn2{ fill:#92400E } .of-twbn3{ fill:#D97706 }
-/* (1.97.3) TẦNG TRỆT: Thư viện sách · Thư viện tài liệu · Khuôn viên xanh — cùng nét phẳng 2D, sáng / tối theo app */
+/* (1.97.6) biển giám sát trong Tòa nhà · cửa sổ nhỏ Tòa nhà AI */
+.of-bb.tw{ margin:0 0 12px; font-size:11px } .of-bb .bb-tl3 i{ display:block; width:1.15em; height:1.15em; border-radius:50% }
+.of-pip{ position:fixed; right:16px; bottom:96px; z-index:1200; width:min(420px, calc(100vw - 24px)); height:310px; min-width:240px; min-height:150px; max-width:calc(100vw - 12px); max-height:calc(100vh - 60px); display:flex; flex-direction:column; resize:both; overflow:hidden; border-radius:16px; background:var(--surface); box-shadow:0 0 0 1px var(--border), 0 18px 40px -18px rgba(15,23,42,.45) }
+.of-pip.min{ height:auto !important; min-height:0; resize:none } .of-pip.min .pp-b{ display:none } .of-pip.drag{ opacity:.92; user-select:none }
+.of-pip .pp-h{ display:flex; align-items:center; gap:7px; padding:6px 6px 6px 12px; cursor:grab; white-space:nowrap; border-bottom:1px solid var(--border); background:var(--surface-2); touch-action:none } .of-pip.drag .pp-h{ cursor:grabbing } .of-pip.min .pp-h{ border-bottom:0 }
+.of-pip .pp-h > i{ color:var(--primary) } .of-pip .pp-h b{ font-size:13px; font-weight:750 } .of-pip .pp-h small{ font-size:11px; color:var(--muted); overflow:hidden } .of-pip .pp-h .sp{ flex:1 }
+.of-pip .pp-h button{ width:28px; height:28px; flex:none; border:0; border-radius:8px; background:none; color:var(--muted); cursor:pointer } .of-pip .pp-h button:hover{ background:var(--surface); color:var(--ink) }
+.of-pip .pp-b{ flex:1; min-height:0; display:grid; place-items:center; padding:6px; cursor:zoom-in; background:radial-gradient(circle at 50% 40%, var(--st1), var(--st2)) } .of-pip .pp-b .of-tws{ width:100% !important; max-height:100% } .of-pip .of-vzc{ display:none } .of-pip .of-twlb{ font-size:9px; padding:2px 6px; gap:3px } .of-pip .of-twlb em{ display:none } .of-pip .of-twlb.gr b{ display:none }
+.of-piphost{ position:fixed; left:-30000px; top:0; width:1280px; height:900px; overflow:hidden; visibility:hidden; pointer-events:none; contain:strict }
+.ibtn.tb-pip.on{ color:var(--primary); background:color-mix(in oklab, var(--primary) 12%, transparent) }
+@media (max-width:760px){ .of-pip{ left:8px !important; right:8px !important; top:auto !important; bottom:84px !important; width:auto !important; height:230px !important; resize:none } .of-pip.min{ height:auto !important } }      /* điện thoại: luôn neo đáy, bỏ chỗ / cỡ đã lưu trên máy tính */
+/* (1.97.6) đồ đạc chi tiết trong văn phòng agent */
+.of-dshf{ fill:#8B5E34 } .of-dfrm{ fill:#A47148 } .of-dart{ fill:#BAE6FD } .of-dartm{ fill:#4FA845 } .of-dclk{ fill:#F8FAFC; stroke:#475569; stroke-width:1.2 } .of-dclkh{ stroke:#334155; stroke-width:1; stroke-linecap:round }
+.of-dwb{ fill:#FFFFFF; stroke:#94A3B8; stroke-width:1 } .of-dwbt{ fill:#94A3B8 } .of-dwbl{ stroke:#3B82F6; stroke-width:1.2; stroke-linecap:round; opacity:.8 } .of-dwbl.on{ stroke:#16A34A }
+.of-dmug{ fill:#F59E0B } .of-dbin1{ fill:#94A3B8 } .of-dbin2{ fill:#64748B } .of-dbin3{ fill:#475569 } .of-dlmp{ stroke:#475569; stroke-width:1.6 } .of-dlmps{ fill:#E2E8F0; stroke:#94A3B8; stroke-width:.8 } .of-dlmps.on{ fill:#FDE68A; stroke:#F59E0B } .of-dlmpg{ fill:rgba(253,224,71,.18) }
+html[data-mode="dark"] .of-dwb{ fill:#E2E8F0 } html[data-mode="dark"] .of-dart{ fill:#0EA5E9 } html[data-mode="dark"] .of-dclk{ fill:#CBD5E1 }
+/* (1.97.3 · 1.97.6) TẦNG TRỆT: Kiến Lib · Phòng in · Điều độ bài · Khuôn viên xanh — cùng nét phẳng 2D, sáng / tối theo app */
+.of-gcub{ fill:color-mix(in oklab, #5B3A1E 70%, #000) } .of-gcop1{ fill:#E2E8F0 } .of-gcop2{ fill:#CBD5E1 } .of-gcop3{ fill:#F8FAFC; stroke:#94A3B8; stroke-width:.6 } .of-gtray1, .of-gtray2{ fill:#94A3B8 } .of-gtray3{ fill:#CBD5E1 }
+.of-gstp1{ fill:#DC2626 } .of-gstp2{ fill:#B91C1C } .of-gstp3{ fill:#F87171 } .of-gream1{ fill:#F8FAFC; stroke:#CBD5E1; stroke-width:.5 } .of-gream2{ fill:#E2E8F0 } .of-gream3{ fill:#FFFFFF; stroke:#CBD5E1; stroke-width:.5 } .of-gcart1, .of-gcart2{ fill:#64748B } .of-gcart3{ fill:#94A3B8 }
+html[data-mode="dark"] .of-gcop1{ fill:#64748B } html[data-mode="dark"] .of-gcop2{ fill:#475569 } html[data-mode="dark"] .of-gcop3{ fill:#94A3B8 } html[data-mode="dark"] .of-gream2{ fill:#94A3B8 }
 .of-twgrm{ cursor:pointer } .of-twgrm:hover .of-gglass{ fill:color-mix(in oklab, var(--primary) 10%, rgba(186,230,253,.22)) }
 .of-gwood{ fill:#E9D5B7; stroke:#C8A97E; stroke-width:1 } .of-gplank{ stroke:#D6BC94; stroke-width:.7 } .of-gwall{ fill:color-mix(in oklab, var(--edge) 35%, var(--flr)) } .of-gwall.b{ fill:color-mix(in oklab, var(--edge) 55%, var(--flr)) }
 .of-gsh1{ fill:#8B5E34 } .of-gsh2{ fill:#6F4626 } .of-gsh3{ fill:#A47148 } .of-gshl{ stroke:#5B3A1E; stroke-width:1.2 }
@@ -27307,6 +27328,7 @@ function ofCells(G) {
 const OF_VTAB = '<div class="of-vtab" role="tablist" aria-label="Chế độ xem"><button type="button" role="tab" data-ofview="tower" class="of-vtw" title="Tòa nhà tổng quan — mọi khu, bấm tầng để vào"><i class="bi bi-buildings"></i><i class="bi bi-arrow-left"></i><span>Tòa nhà</span></button><button type="button" role="tab" data-ofview="office" title="Văn phòng AI"><i class="bi bi-building"></i><span>Văn phòng</span></button><button type="button" role="tab" data-ofview="lobby" title="Sảnh gia sư — hàng chờ"><i class="bi bi-people"></i><span>Sảnh gia sư</span><em id="ofLbN" hidden></em></button><button type="button" role="tab" data-ofview="school" title="Lớp học — khuôn viên, các phòng học theo trung tâm"><i class="bi bi-mortarboard"></i><span>Lớp học</span><em class="g" id="ofScN" hidden></em></button></div>';
 /** dựng trang (một lần — chuyển tab trong module Trợ lý không dựng lại) */
 function viewOffice(host) {
+  { const ph = $('#ofPipHost'); if (ph && ph !== host) ph.remove(); }      // (1.97.6) mở Văn phòng thật → bỏ bản dựng ngầm của cửa sổ nhỏ (tránh trùng id)
   host.innerHTML = '<div class="of" id="ofR"><div class="of-top">' + OF_VTAB + '<div class="of-ask"><i class="bi bi-stars" style="color:var(--primary)"></i><input id="ofQ" placeholder="Giao việc hoặc hỏi Trợ lý…" aria-label="Giao việc cho Trợ lý chung"><button type="button" class="btn sm pri" id="ofGo"><i class="bi bi-send"></i>Giao việc</button></div><button type="button" class="btn sm of-rpb" id="ofArrB" data-ofarr hidden title="Kéo thả để sắp xếp các phòng, chuyển tầng, ẩn / hiện phòng"><i class="bi bi-grid-1x2"></i><span>Sắp xếp phòng</span></button><button type="button" class="btn sm of-rpb" data-offind title="Tìm phòng trợ lý — agent của bạn đi tới, bước vào phòng"><i class="bi bi-search"></i><span>Tìm phòng</span></button><button type="button" class="btn sm of-rpb" data-ofcfg title="Cài đặt văn phòng: flow chạy / agent đi lại · nhân bản robot · ẩn / hiện phòng"><i class="bi bi-sliders"></i><span>Cài đặt văn phòng</span></button><button type="button" class="btn sm of-rpb of-agbb" data-ofagb aria-expanded="false" title="Bảng việc agent — ai đang làm gì, ở phòng học nào (trực tiếp)"><i class="bi bi-broadcast"></i><span>Bảng việc agent</span><em id="ofAgbN" hidden></em></button><div class="of-clk"><small id="ofDay"></small><b id="ofClk">--:--:--</b></div></div>' +
         '<div id="ofTwV" class="of-twv" hidden></div><div id="ofLobV" class="of-lobv" hidden></div><div id="ofSchV" class="of-schv" hidden></div><div class="of-k" id="ofK"></div><div class="of-main"><aside class="of-side" id="ofS" aria-label="Phòng ban"></aside><div class="of-stagew"><div class="of-stage" id="ofSt"><div class="of-vz" id="ofVz"><div class="of-in" id="ofIn"></div><div class="of-ov" id="ofOv"></div></div></div><div class="of-tick" id="ofT"><b><span class="of-dot run"></span>TRỰC TIẾP</b><span class="ev">Đang mở văn phòng…</span></div></div></div></div>';
   ofLookApply();      // (1.82.22) phong cách đã chọn
@@ -27496,6 +27518,18 @@ function ofStage(A, byAg, force) {
     out.push(poly([Q(cx - dx, cy + dy), Q(cx + dx, cy + dy), t3, t4], 'class="of-dk1"') + poly([Q(cx + dx, cy - dy), Q(cx + dx, cy + dy), t3, t2], 'class="of-dk2"') + poly([t1, t2, t3, t4], 'class="of-dk3"'));
     if (busy) for (let j = 0; j < Math.min(8, b.length * 2); j++) out.push(poly([Q(cx - .06, cy + .03), Q(cx + .04, cy + .03), Q(cx + .04, cy + .13), Q(cx - .06, cy + .13)].map(T(h + 1.6 * (j + 1))), 'class="' + (j % 4 === 3 ? 'of-fold2' : 'of-pap') + '"'));      // (1.82.15) tài liệu đang xử lý trên bàn
     const mo = up(Q(cx - .02, cy), h + 2); out.push('<rect class="of-mon' + (busy ? ' on' : '') + '" x="' + (mo[0] - 12) + '" y="' + (mo[1] - 16) + '" width="24" height="16" rx="2"/><rect x="' + (mo[0] - 2) + '" y="' + mo[1] + '" width="4" height="3" fill="#94A3B8"/>');
+    /* (1.97.6) ĐỒ ĐẠC CHI TIẾT trong văn phòng agent: ghế xoay ở bàn · bàn phím + cốc · kệ sách treo tường (trên bàn) · tranh + đồng hồ tường · bảng trắng ghi việc (dòng = số việc đang làm) · cây góc phòng · đèn cây (sáng khi đang làm) · thùng rác */
+    { const xl = gx + m + .004, yr = gy + m + .004, WL = (y0b, y1b, h0, h1, c) => poly([up(Q(xl, y0b), h0), up(Q(xl, y1b), h0), up(Q(xl, y1b), h1), up(Q(xl, y0b), h1)], 'class="' + c + '"'), WR = (x0b, x1b, h0, h1, c) => poly([up(Q(x0b, yr), h0), up(Q(x1b, yr), h0), up(Q(x1b, yr), h1), up(Q(x0b, yr), h1)], 'class="' + c + '"'), L2 = (p1, p2, c) => '<line class="' + c + '" x1="' + p1[0].toFixed(1) + '" y1="' + p1[1].toFixed(1) + '" x2="' + p2[0].toFixed(1) + '" y2="' + p2[1].toFixed(1) + '"/>';
+      out.push(WL(cy - .21, cy + .21, 30, 31.6, 'of-dshf')); for (let i = 0; i < 8; i++) { const y = cy - .19 + i * .048 + (i > 4 ? .02 : 0); out.push(WL(y, y + .036, 31.6, 31.6 + 6 + (i * 5) % 4, 'of-gbk' + (i % 5))); }      // kệ sách treo tường trên bàn
+      out.push(WR(gx + .17, gx + .4, 20, 36, 'of-dfrm') + WR(gx + .19, gx + .38, 22, 34, 'of-dart') + poly([up(Q(gx + .2, yr), 22.5), up(Q(gx + .28, yr), 29), up(Q(gx + .33, yr), 25.5), up(Q(gx + .37, yr), 22.5)], 'class="of-dartm"'));      // tranh phong cảnh
+      { const c = up(Q(gx + .47, yr), 33); out.push('<circle class="of-dclk" cx="' + c[0].toFixed(1) + '" cy="' + c[1].toFixed(1) + '" r="4.2"/>' + L2(c, [c[0], c[1] - 3], 'of-dclkh') + L2(c, [c[0] + 2.4, c[1] + .6], 'of-dclkh')); }      // đồng hồ treo tường
+      { const y0w = gy + .68, y1w = gy + .92; out.push(WL(y0w, y1w, 13, 33, 'of-dwb')); const nl = busy ? Math.min(4, b.length + 1) : 2; for (let i = 0; i < nl; i++) out.push(L2(up(Q(xl, y0w + .03), 29 - i * 4), up(Q(xl, y0w + .03 + (y1w - y0w - .06) * (.45 + ((i * 37) % 50) / 100)), 29 - i * 4), 'of-dwbl' + (busy && i === 0 ? ' on' : ''))); out.push(WL(y0w, y1w, 12, 13, 'of-dwbt')); }      // bảng trắng
+      out.push(box3(cx + .14, cx + .24, cy - .06, cy + .06, 8, 'of-gch') + box3(cx + .22, cx + .25, cy - .06, cy + .06, 17, 'of-gch'));      // ghế xoay
+      out.push(poly([Q(cx - .02, cy - .09), Q(cx + .05, cy - .09), Q(cx + .05, cy + .07), Q(cx - .02, cy + .07)].map(T(h + .4)), 'class="of-gkb"'));      // bàn phím
+      { const mg = up(Q(cx + .02, cy + .12), h + 2); out.push('<rect class="of-dmug" x="' + (mg[0] - 2.2).toFixed(1) + '" y="' + (mg[1] - 3).toFixed(1) + '" width="4.4" height="4.4" rx="1"/>'); }      // cốc
+      out.push(box3(cx + .02, cx + .09, cy + .22, cy + .29, 7, 'of-dbin'));      // thùng rác
+      { const pc = [gx + .86, gy + .86]; out.push(box3(pc[0] - .04, pc[0] + .04, pc[1] - .04, pc[1] + .04, 7, 'of-zpot') + ofPlant(up(Q(pc[0], pc[1]), 7), .42, 1)); }      // cây góc phòng
+      { const lb = Q(gx + .16, gy + .86), lt = up(lb, 40); out.push(L2(lb, lt, 'of-dlmp') + '<ellipse class="of-dlmps' + (busy ? ' on' : '') + '" cx="' + lt[0].toFixed(1) + '" cy="' + (lt[1] + 1).toFixed(1) + '" rx="6.5" ry="3.6"/>' + (busy ? '<ellipse class="of-dlmpg" cx="' + lb[0].toFixed(1) + '" cy="' + lb[1].toFixed(1) + '" rx="16" ry="7"/>' : '')); } }      // đèn cây
     const cab = S(up(Q((x0 + x1) / 2, (y0 + y1) / 2), hc + 10)), nCab = ofSees(a).length + a.docs.length;
     lbs.push('<button type="button" class="of-cab" data-ofcab="' + esc(a.key) + '" style="left:' + cab[0] + 'px;top:' + cab[1] + 'px" title="Tủ hồ sơ: những gì agent xem được"><i class="bi bi-archive"></i><span>' + nCab + '</span></button>');
     // ROBOT: giữa phòng · đang đi (Agent đi lại) thì vắng bàn · đang ở tủ Hồ sơ học sinh thì đứng ở đó · nhiều việc → nhân bản
@@ -28993,6 +29027,27 @@ function ofBbPlace(O, W, H, w, h) {
   return best || { x: m, y: m, s: 0, room: 0, c: 0 };
 }
 function ofBbClamp(x, y, w, h) { return [Math.max(0, Math.min((OF.W || w) - w, x)), Math.max(0, Math.min((OF.H || h) - h, y))]; }
+/** (1.97.6) nội dung biển giám sát (dùng chung: biển trong sơ đồ Văn phòng · biển trong Tòa nhà) — M = ofAgbModel · dock = dải hẹp · tw = biển Tòa nhà */
+function ofBbHtml(M, cf, dock, tw) {
+  const hm = d => { const x = new Date(d); return pad(x.getHours()) + ':' + pad(x.getMinutes()); }, av = (a, b) => typeof asstAva === 'function' ? asstAva(a, 'xs', b) : '';
+  const LK = { start: ['▶', 'bắt đầu'], ok: ['✔', 'xong'], wait: ['⧗', 'chờ duyệt'], err: ['✖', 'lỗi'] }, NJ = dock ? 2 : cf.sz >= 2 ? 6 : cf.sz === 1 ? 5 : 4, NL = dock ? 0 : cf.sz >= 2 ? 8 : cf.sz === 1 ? 6 : 5, TAG = { run: 'RUN ', wait: 'WAIT', ok: 'DONE', err: 'ERR ' };
+  /* thanh tiêu đề kiểu cửa sổ: ● đỏ = ẩn · ● vàng = thu nhỏ · ● xanh = phóng to — rồi các nút phụ */
+  let lights = '<span class="bb-tl3"><button type="button" class="r" data-ofbb="hide" title="Ẩn biển" aria-label="Ẩn biển giám sát"></button>' + (dock ? '' : '<button type="button" class="y" data-ofbb="dn" title="Thu nhỏ biển (đang: ' + OF_BBN[cf.sz] + ')" aria-label="Thu nhỏ biển"' + (cf.sz === 0 ? ' disabled' : '') + '></button><button type="button" class="g" data-ofbb="up" title="Phóng to biển (đang: ' + OF_BBN[cf.sz] + ')" aria-label="Phóng to biển"' + (cf.sz === 3 ? ' disabled' : '') + '></button>') + '</span>';
+  let ctl = (dock ? '' : '<button type="button" data-ofbb="o" title="Đổi hướng biển (đang: ' + OF_BBO[cf.o] + ')" aria-label="Đổi hướng biển"><i class="bi bi-arrow-repeat"></i></button><button type="button" data-ofbb="auto" title="Tự đặt chỗ — tìm chỗ trống không che phòng" aria-label="Tự đặt chỗ"><i class="bi bi-magic"></i></button>') +
+    '<button type="button" data-ofbb="more" title="Mở Bảng việc agent đầy đủ" aria-label="Mở Bảng việc agent"><i class="bi bi-box-arrow-up-right"></i></button>';
+  if (tw) { lights = '<span class="bb-tl3"><i class="r"></i><i class="y"></i><i class="g"></i></span>'; ctl = '<button type="button" data-ofbb="more" title="Mở Bảng việc agent đầy đủ" aria-label="Mở Bảng việc agent"><i class="bi bi-box-arrow-up-right"></i></button>'; }      // (1.97.6) biển trong Tòa nhà: đèn trang trí, chỉ nút mở Bảng việc agent
+  const h = '<div class="bb-fl"><div class="bb-fr"><div class="bb-h" data-ofbbdrag title="' + (dock ? '' : 'Kéo để dời biển') + '">' + lights + '<span class="bb-tt">agent-hq — giám sát trực tiếp · ' + hm(new Date()) + '</span><span class="bb-ctl">' + ctl + '</span></div>' +
+    '<div class="bb-tm"><div class="bb-c1"><div class="bb-p"><span class="ps">kiến@văn-phòng</span>:<span class="pd">~</span>$ agent status</div>' +
+    '<div class="bb-k">' + [['run', 'đang làm', M.cnt.run], ['wait', 'chờ duyệt', M.cnt.wait], ['ok', 'xong', M.cnt.ok], ['err', 'lỗi', M.cnt.err]].map(k => '<span class="' + k[0] + '"><b>' + k[2] + '</b> ' + k[1] + '</span>').join('') + '</div>' +
+    (dock ? '' : '<div class="bb-sh"># đội agent (' + M.team.length + ')</div><div class="bb-team">' + M.team.filter(a => a.st !== 'idle').slice(0, 8).map(a => '<span class="' + a.st + '" title="' + esc(a.name + ' · ' + OF_AGS[a.st][0]) + '">● ' + esc(a.name) + '</span>').join('') + '<span class="idle">○ ' + M.team.filter(a => a.st === 'idle').length + ' rảnh</span>' + '</div>') +
+    '<div class="bb-p cur"><span class="ps">kiến@văn-phòng</span>:<span class="pd">~</span>$ <i class="bb-cur"></i></div></div>' +
+    '<div class="bb-c2"><div class="bb-sh"># nhiệm vụ đang giao (' + M.jobs.length + ')</div>' +
+    (M.jobs.length ? M.jobs.slice(0, NJ).map(j => '<div class="bb-j"' + (j.w && (j.w.ctr || j.w.tem) ? ' data-ofagbgo="' + esc(j.w.tem + '|' + j.w.ctr + '|' + j.w.cid) + '" role="button" tabindex="0" title="Mở phòng học — ' + esc(j.w.lab) + '"' : '') + '><em class="tg run">[' + TAG.run + ']</em><span title="' + esc(j.t) + '"><b>' + esc(j.name) + '</b>' + (j.sp ? ' <i>b' + esc(j.sp) + '</i>' : '') + '<small><u>→ ' + esc(j.w ? j.w.lab : 'văn phòng') + '</u></small>' + '</span><time>' + hm(j.at) + '</time></div>').join('') + (M.jobs.length > NJ ? '<div class="bb-more">+' + (M.jobs.length - NJ) + ' việc nữa</div>' : '') : '<div class="bb-e">(không có việc nào đang chạy)</div>') +
+    (NL ? '</div><div class="bb-c3"><div class="bb-sh"># nhật ký trực tiếp</div>' + (M.log.length ? M.log.slice(0, NL).map(e => '<div class="bb-l ' + e.k + '" title="' + esc(e.name + ' ' + LK[e.k][1] + (e.t ? ' · ' + e.t : '')) + '"><time>' + hm(e.at) + '</time><em>' + LK[e.k][0] + '</em><span><b>' + esc(e.name) + '</b>' + (e.k === 'start' ? '' : ' ' + LK[e.k][1]) + '</span></div>').join('') : '<div class="bb-e">(chưa có hoạt động)</div>') : '') +
+    '</div></div></div></div>' +
+    (dock || tw ? '' : '<span class="bb-warn"><i class="bi bi-exclamation-triangle-fill"></i>Đang che phòng — kéo ra chỗ trống</span>');
+  return h;
+}
 /** vẽ / cập nhật biển — M = ofAgbModel (dùng chung với Bảng việc agent) */
 function ofBbPaint(M) {
   const St = $('#ofSt'), Vz = $('#ofVz'); if (!St || !Vz || !OF.d) return; const cf = ofBbCfg(); let el = $('#ofBb');
@@ -29008,22 +29063,7 @@ function ofBbPaint(M) {
     const wide = cf.o === 'f', wp = wide ? Math.round((sw - 24 - 150) * (cf.x == null ? Math.max(.75, OF.bbFit) : 1)) : Math.round(Math.max(360, Math.min(640, sw * .5)) * k * (cf.x == null ? OF.bbFit : 1)); el.style.width = wp + 'px';
     el.style.fontSize = (wide ? Math.max(9, 10.4 * k) : Math.max(9.5, wp / 440 * 11.5)).toFixed(2) + 'px'; el.classList.toggle('wide', wide);      // nhìn thẳng: DÀN NGANG gần hết khung (chừa nút phóng sơ đồ), cỡ = cỡ chữ + số dòng      // có bãi trống → biển vừa khít bãi · tự đặt chỗ: chật thì tự thu nhỏ dần (≥ 60%)
   }
-  const hm = d => { const x = new Date(d); return pad(x.getHours()) + ':' + pad(x.getMinutes()); }, av = (a, b) => typeof asstAva === 'function' ? asstAva(a, 'xs', b) : '';
-  const LK = { start: ['▶', 'bắt đầu'], ok: ['✔', 'xong'], wait: ['⧗', 'chờ duyệt'], err: ['✖', 'lỗi'] }, NJ = dock ? 2 : cf.sz >= 2 ? 6 : cf.sz === 1 ? 5 : 4, NL = dock ? 0 : cf.sz >= 2 ? 8 : cf.sz === 1 ? 6 : 5, TAG = { run: 'RUN ', wait: 'WAIT', ok: 'DONE', err: 'ERR ' };
-  /* thanh tiêu đề kiểu cửa sổ: ● đỏ = ẩn · ● vàng = thu nhỏ · ● xanh = phóng to — rồi các nút phụ */
-  const lights = '<span class="bb-tl3"><button type="button" class="r" data-ofbb="hide" title="Ẩn biển" aria-label="Ẩn biển giám sát"></button>' + (dock ? '' : '<button type="button" class="y" data-ofbb="dn" title="Thu nhỏ biển (đang: ' + OF_BBN[cf.sz] + ')" aria-label="Thu nhỏ biển"' + (cf.sz === 0 ? ' disabled' : '') + '></button><button type="button" class="g" data-ofbb="up" title="Phóng to biển (đang: ' + OF_BBN[cf.sz] + ')" aria-label="Phóng to biển"' + (cf.sz === 3 ? ' disabled' : '') + '></button>') + '</span>';
-  const ctl = (dock ? '' : '<button type="button" data-ofbb="o" title="Đổi hướng biển (đang: ' + OF_BBO[cf.o] + ')" aria-label="Đổi hướng biển"><i class="bi bi-arrow-repeat"></i></button><button type="button" data-ofbb="auto" title="Tự đặt chỗ — tìm chỗ trống không che phòng" aria-label="Tự đặt chỗ"><i class="bi bi-magic"></i></button>') +
-    '<button type="button" data-ofbb="more" title="Mở Bảng việc agent đầy đủ" aria-label="Mở Bảng việc agent"><i class="bi bi-box-arrow-up-right"></i></button>';
-  const h = '<div class="bb-fl"><div class="bb-fr"><div class="bb-h" data-ofbbdrag title="' + (dock ? '' : 'Kéo để dời biển') + '">' + lights + '<span class="bb-tt">agent-hq — giám sát trực tiếp · ' + hm(new Date()) + '</span><span class="bb-ctl">' + ctl + '</span></div>' +
-    '<div class="bb-tm"><div class="bb-c1"><div class="bb-p"><span class="ps">kiến@văn-phòng</span>:<span class="pd">~</span>$ agent status</div>' +
-    '<div class="bb-k">' + [['run', 'đang làm', M.cnt.run], ['wait', 'chờ duyệt', M.cnt.wait], ['ok', 'xong', M.cnt.ok], ['err', 'lỗi', M.cnt.err]].map(k => '<span class="' + k[0] + '"><b>' + k[2] + '</b> ' + k[1] + '</span>').join('') + '</div>' +
-    (dock ? '' : '<div class="bb-sh"># đội agent (' + M.team.length + ')</div><div class="bb-team">' + M.team.filter(a => a.st !== 'idle').slice(0, 8).map(a => '<span class="' + a.st + '" title="' + esc(a.name + ' · ' + OF_AGS[a.st][0]) + '">● ' + esc(a.name) + '</span>').join('') + '<span class="idle">○ ' + M.team.filter(a => a.st === 'idle').length + ' rảnh</span>' + '</div>') +
-    '<div class="bb-p cur"><span class="ps">kiến@văn-phòng</span>:<span class="pd">~</span>$ <i class="bb-cur"></i></div></div>' +
-    '<div class="bb-c2"><div class="bb-sh"># nhiệm vụ đang giao (' + M.jobs.length + ')</div>' +
-    (M.jobs.length ? M.jobs.slice(0, NJ).map(j => '<div class="bb-j"' + (j.w && (j.w.ctr || j.w.tem) ? ' data-ofagbgo="' + esc(j.w.tem + '|' + j.w.ctr + '|' + j.w.cid) + '" role="button" tabindex="0" title="Mở phòng học — ' + esc(j.w.lab) + '"' : '') + '><em class="tg run">[' + TAG.run + ']</em><span title="' + esc(j.t) + '"><b>' + esc(j.name) + '</b>' + (j.sp ? ' <i>b' + esc(j.sp) + '</i>' : '') + '<small><u>→ ' + esc(j.w ? j.w.lab : 'văn phòng') + '</u></small>' + '</span><time>' + hm(j.at) + '</time></div>').join('') + (M.jobs.length > NJ ? '<div class="bb-more">+' + (M.jobs.length - NJ) + ' việc nữa</div>' : '') : '<div class="bb-e">(không có việc nào đang chạy)</div>') +
-    (NL ? '</div><div class="bb-c3"><div class="bb-sh"># nhật ký trực tiếp</div>' + (M.log.length ? M.log.slice(0, NL).map(e => '<div class="bb-l ' + e.k + '" title="' + esc(e.name + ' ' + LK[e.k][1] + (e.t ? ' · ' + e.t : '')) + '"><time>' + hm(e.at) + '</time><em>' + LK[e.k][0] + '</em><span><b>' + esc(e.name) + '</b>' + (e.k === 'start' ? '' : ' ' + LK[e.k][1]) + '</span></div>').join('') : '<div class="bb-e">(chưa có hoạt động)</div>') : '') +
-    '</div></div></div></div>' +
-    (dock ? '' : '<span class="bb-warn"><i class="bi bi-exclamation-triangle-fill"></i>Đang che phòng — kéo ra chỗ trống</span>');
+  const h = ofBbHtml(M, cf, dock);
   if (el.dataset.h !== h || el.dataset.w !== el.style.width) { el.dataset.h = h; el.dataset.w = el.style.width; el.innerHTML = h;
   }
   if (!dock) ofBbPlaceEl(el, cf);
@@ -29674,8 +29714,8 @@ function ofTower(FL) {
   if (fb) BRG.l = { z: ZL, P: [[LX, Y1 + GP - .03], [LX, CY], [sx1, CY]], D: [sx1 + .1, CY], rail: 0 };
   /* 4) MỘT TẦNG: cột đỡ + bóng đổ · sàn bê tông dày · CẢNH THẬT (svg lồng, cùng phép chiếu) · vùng bấm phủ cả khối */
   const zTop = o => o.s ? o.s.zTop * o.k2 : 26;
-  /* (1.97.3) TẦNG TRỆT dưới các sàn nổi: Thư viện sách · Thư viện tài liệu · Khuôn viên xanh (ofTwRoom) — bấm mở đúng trang */
-  const GR = { office: ['book', 'book', 'Thư viện sách · Cẩm nang', 'bi-book', 58], task: ['docs', 'library', 'Thư viện tài liệu', 'bi-collection', 46], school: ['park', 'school', 'Khuôn viên xanh', 'bi-tree', 46] }, GRB = {};
+  /* (1.97.3) TẦNG TRỆT dưới các sàn nổi (ofTwRoom) — bấm mở đúng trang · (1.97.6) dưới Văn phòng AI = KIẾN LIB (Thư viện) · dưới Kiến Task = PHÒNG IN · ĐIỀU ĐỘ BÀI · dưới Lớp học = Khuôn viên xanh */
+  const GR = { office: ['lib', 'library', 'Kiến Lib · Thư viện', 'bi-collection', 58], task: ['print', typeof can === 'function' && can('classes.manage') ? 'classes/sched' : 'classes/prints', 'Phòng in · Điều độ', 'bi-printer', 46], school: ['park', 'school', 'Khuôn viên xanh', 'bi-tree', 46] }, GRB = {};
   Object.keys(GR).forEach(k => { const o = F[k]; if (!o || !o.s) return; const g = GR[k], B = GRB[k] = { x0: o.x0 + .22, x1: o.x1 - .22, y0: o.y0 + .22, y1: o.y1 - .22, H: g[4] }, q = (x, y, z) => P0(x, y, z);
     it.push({ d: k === 'office' ? .6 : 2.9, s: '<g class="of-twgrm" data-ofgo="' + g[1] + '"><title>' + esc('Tầng trệt · ' + g[2] + ' — bấm để mở') + '</title>' + ofTwRoom(g[0], B.x0, B.x1, B.y0, B.y1, B.H, P0, RM) +
       '<polygon class="of-twhit" points="' + [q(B.x0, B.y1, 0), q(B.x1, B.y1, 0), q(B.x1, B.y0, 0), q(B.x1, B.y0, B.H), q(B.x0, B.y0, B.H), q(B.x0, B.y1, B.H)].map(ofPt).join(' ') + '"/></g>' }); });
@@ -29790,7 +29830,7 @@ function ofTower(FL) {
     h.push('<button type="button" class="of-twi of-twlb gr' + (k === 'office' ? ' l' : '') + '" data-ofgo="' + g[1] + '" style="' + pos(la) + '" title="' + esc('Tầng trệt · ' + g[2] + ' — bấm để mở') + '"><i class="bi ' + g[3] + '"></i><b>' + g[2] + '</b></button>'); });
   /* 8) MINI AGENT THẬT — đường đi nhiều chặng theo ĐÚNG bố trí các tầng (1.97.4):
      · việc cần HỒ SƠ HỌC SINH → trước hết tới TỦ HỒ SƠ HỌC SINH trong Văn phòng AI (điểm @hsd của sơ đồ thật), dừng lấy hồ sơ (huy hiệu thư mục)
-     · việc cần TÀI LIỆU → thang máy xuống tầng trệt → vào THƯ VIỆN TÀI LIỆU (dưới Kiến Task), dừng lấy tài liệu (huy hiệu sách) → thang máy lên tầng 2 sang Lớp học / đi bộ ra Sảnh
+     · việc cần TÀI LIỆU → thang máy xuống tầng trệt → vào KIẾN LIB (thư viện tài liệu, dưới Văn phòng AI — 1.97.6), dừng lấy tài liệu (huy hiệu sách) → thang máy lên tầng 2 sang Lớp học / đi bộ ra Sảnh
      · còn lại: tầng kề đi THANG CUỐN (Lớp học, Kiến Task) · chuyến xa đi THANG MÁY (Sảnh gia sư)
      · thang máy: tới cửa · bấm gọi · chờ cabin · vào · chạy · ra — mọi chuyến của mọi mini xếp chung một lịch theo giờ tới cửa (ofTwRide), vẽ lại không đổi giờ */
   const MV = OF.twMv = {}, S2 = q => P0(q[0], q[1], q[2]);
@@ -29798,10 +29838,10 @@ function ofTower(FL) {
     const from = ag => HG[ag] || { x: Gq.G / 2 - .5, y: Gq.G / 2 + .9, z: 0 };
     const oPath = (ag, tgt, hs) => hs && HG['@hsd'] ? pts(ofPath(from(ag), HG['@hsd']).map(gO)).concat([{ hold: 1700, tag: 'hs' }], pts(ofPath(HG['@hsd'], tgt).map(gO).slice(1))) : pts(ofPath(from(ag), tgt).map(gO));      // ghé tủ Hồ sơ học sinh
     const gy = yl => cl(fo.s.ext[2] + (yl - fo.y0) / fo.u, .05, Gq.G - .05), gx = xl => cl(fo.s.ext[0] + (xl - fo.x0) / fo.u, .05, Gq.G - .05);
-    const EOK = !!(fb && BRG.o && BRG.l), LB = GRB.task, LD = LB ? LB.y0 + (LB.y1 - LB.y0) * .3 : 0, gD = BRG.l ? [BRG.l.D[0], BRG.l.D[1], ZL] : null;
+    const EOK = !!(fb && BRG.o && BRG.l), LB = GRB.office, LD = LB ? LB.y0 + (LB.y1 - LB.y0) * .8 : 0, gD = BRG.l ? [BRG.l.D[0], BRG.l.D[1], ZL] : null;
     const toE = (ag, hs) => oPath(ag, { x: Gq.G, y: gy(OY), z: 0, ln: 1 }, hs).concat(pts([[X1 + .05, OY, ZA], [XB, OY, ZA], [XB, CY, ZA], [BRG.o.D[0], BRG.o.D[1], ZA]]));      // → cầu kính chữ U → cửa thang tầng 3
     const ride = (za, zb, da, db) => ({ ride: [za, zb, da, db] });
-    const libLeg = () => { const W2 = [gD, [sx1 + .34, CY, ZL], [sx1 + .34, sy1 + .34, 0], [X1 + .3, sy1 + .34, 0], [X1 + .3, LD, 0], [LB.x1 + .06, LD, 0], [LB.x1 - .3, LD, 0]];      // cửa thang tầng trệt → vòng trục → cửa kính Thư viện tài liệu
+    const libLeg = () => { const W2 = [gD, [sx1 + .34, CY, ZL], [sx1 + .34, LD, 0], [LB.x1 + .06, LD, 0], [LB.x1 - .3, LD, 0]];      // cửa thang tầng trệt → vòng sau trục → cửa kính KIẾN LIB (dưới Văn phòng AI)
       return pts(W2.slice(1)).concat([{ hold: 1900, tag: 'lib' }], pts(W2.slice(0, -1).reverse())); };
     const spr = (k, s) => { const i = SP[k] = (SP[k] || 0) + 1; return [((i - 1) % 3 - 1) * s, Math.floor((i - 1) / 3) * s]; };
     const ML = [];
@@ -29809,11 +29849,11 @@ function ofTower(FL) {
       if (o.task) { if (!ft || !ft.s || LN.OT == null) return; const G = ft.s.G, gxT = ft.s.ext[0] + (LN.OT - ft.x0) / ft.u, d = spr('task', .32);
         IT = oPath(o.ag, { x: gx(LN.OT), y: Gq.G, z: 0, ln: 1 }).concat(pts((ESC.OT ? ESC.OT.pts(16).reverse() : [[LN.OT, Y1, ZA]]).concat([ft.g(gxT, G.ay), ft.g(G.rec[0] + d[0], G.ay), ft.g(G.rec[0] + d[0], G.rec[1] + d[1])]))); at = 'Kiến Task'; }
       else if (o.room && fc && fc.s && LN.OS != null) { const G = fc.s.G, Rh = fb && fb.s && EOK && o.tut ? fb.s.G.RP[o.room.tem] : null, hs = nd.hs && !!HG['@hsd'], lib = nd.lib && EOK && !!LB;
-        if (hs) via.push('Hồ sơ học sinh'); if (lib) via.push('Thư viện tài liệu');
+        if (hs) via.push('Hồ sơ học sinh'); if (lib) via.push('Kiến Lib');
         if (Rh) { const B = fb.s.G, hy = Rh[1] + B.RD + B.HL / 2, d = spr('h' + o.room.tem, .26);      // việc chung của gia sư → THANG MÁY xuống tầng trệt → (Thư viện) → Sảnh → PHÒNG RIÊNG của gia sư
           IT = toE(o.ag, hs).concat([ride(ZA, ZL, 'o', 'l'), { p: gD }], lib ? libLeg() : [], pts([[LX, CY, ZL], fb.g(-.75, -.78), fb.g(-.75, hy), fb.g(Rh[0] + .5 + d[0], hy), fb.g(Rh[0] + .5 + d[0], Rh[1] + .85 - d[1])])); at = 'phòng riêng ' + (o.room.tn || 'gia sư'); }
         else { const ct = o.room.ctr || 'Chưa ghi nơi học', r = G.RP[o.room.tem + '|' + ct] || G.BP[ct]; if (!r) return; const wx = r[0] - (r[0] - G.WK) % G.PI - G.WK / 2, d = spr(String(r), .34), room = [fc.g(wx, r[1] + d[1]), fc.g(r[0] + d[0], r[1] + d[1], r[2])];      // việc của lớp → đúng phòng học
-          if (lib && !BRG.s) via = via.filter(v => v !== 'Thư viện tài liệu');
+          if (lib && !BRG.s) via = via.filter(v => v !== 'Kiến Lib');
           if (lib && BRG.s) IT = toE(o.ag, hs).concat([ride(ZA, ZL, 'o', 'l'), { p: gD }], libLeg(), [ride(ZL, ZB, 'l', 's')], pts([[BRG.s.D[0], BRG.s.D[1], ZB], [SXw, CY, ZB], [SXw, Y1 - .03, ZB], fc.g(G.WK / 2, G.GY - G.WK / 2), fc.g(wx, G.GY - G.WK / 2)].concat(room)));      // … → thư viện → thang máy lên tầng 2 → cầu kính → khuôn viên
           else { const gyS = (LN.OS - fc.y0) / fc.u, yj = cl(Math.round((gyS - G.WK / 2) / G.PI) * G.PI + G.WK / 2, G.WK / 2, G.GY - G.WK / 2);      // … → thang cuốn → lối đi ngang → cột phòng
             IT = oPath(o.ag, { x: Gq.G, y: gy(LN.OS), z: 0, ln: 1 }, hs).concat(pts((ESC.OS ? ESC.OS.pts(16).reverse() : [[X1, LN.OS, ZA]]).concat([fc.g(G.WK / 2, gyS), fc.g(G.WK / 2, yj), fc.g(wx, yj)], room))); }
@@ -29839,7 +29879,7 @@ function ofTower(FL) {
       const path = m.P.map(S2), T = m.T.map(t => Math.max(0, t - m.t0)), dur = Math.max(1, T[T.length - 1]); o.dur = dur; const el = Date.now() - m.t0; if (m.back && (RM || el >= dur)) return;
       MV[m.id] = { pts: path.map(p => Object.assign(pc(p), { a: p[0], b: p[1] })), T: T, E: m.E, dur: dur, el: el, back: m.back, B: m.B.map(b => ({ tag: b.tag, t: b.t - m.t0 })) }; const end = path[path.length - 1];
       const tip = (a ? ofNick(a) : o.ag) + ' · mini agent · ' + (o.s === 'run' ? (o.t || 'đang làm') : o.s === 'res' ? 'có kết quả — bấm để xem & duyệt' : 'xong việc, về văn phòng') + ' · ' + (o.who || at) + (at ? ' · tại ' + at : '') + (m.via.length ? ' · lấy ' + m.via.join(' + ') : '') + (m.nR ? ' · đi thang máy' : '');
-      const bd = m.back ? '' : (m.via.indexOf('Hồ sơ học sinh') >= 0 ? '<span class="twbd hs" data-bd="hs"><i class="bi bi-folder2-open"></i></span>' : '') + (m.via.indexOf('Thư viện tài liệu') >= 0 ? '<span class="twbd lib" data-bd="lib"><i class="bi bi-journal-text"></i></span>' : '');
+      const bd = m.back ? '' : (m.via.indexOf('Hồ sơ học sinh') >= 0 ? '<span class="twbd hs" data-bd="hs"><i class="bi bi-folder2-open"></i></span>' : '') + (m.via.indexOf('Kiến Lib') >= 0 ? '<span class="twbd lib" data-bd="lib"><i class="bi bi-journal-text"></i></span>' : '');
       h.push('<span class="of-twmi ' + o.s + (el >= dur || RM ? ' arr' : '') + '" data-twmi="' + esc(m.id) + '" style="' + pos(end) + '"' + (o.s === 'res' ? ' data-ofres="' + esc(m.id) + '" data-ofag="' + esc(o.ag) + '" role="button" tabindex="0"' : '') + ' title="' + esc(tip) + '">' +
         '<span class="mi">' + asstAva(a ? a.av : 0, 'xs', o.s === 'run') + '</span>' + bd + (o.s === 'run' ? '<span class="ty"><i></i><i></i><i></i></span>' : o.s === 'res' ? '<span class="bl"><i class="bi bi-bell-fill"></i></span>' : '') + '</span>'); }); }
   mkShaft(); OF.twZ = { ZL: ZL };      // thang máy vẽ SAU khi xếp lịch chuyến → cabin đứng đúng tầng cuối
@@ -29860,12 +29900,12 @@ function ofTwRide(C, key, Tc, za, zb, da, db) {
 /** (1.97.4) mini agent cần gì: hs = HỒ SƠ HỌC SINH (tủ trong Văn phòng AI) · lib = THƯ VIỆN TÀI LIỆU (tầng trệt) — theo dữ liệu từng phòng xem được (AG_TOOLS_RO) · agent riêng theo công cụ */
 const OF_TWNEED = { assign: 'hs lib', route: 'hs', match: 'hs', pmap: 'hs', grade: 'lib', ktc: 'hs', kgsm: 'hs', chat: 'hs lib', audit: 'hs' };
 function ofTwNeed(a) { if (!a) return {}; let s = OF_TWNEED[a.key] || ''; if (/^x:/.test(a.key)) { const t = a.tools || []; if (t.indexOf('thuvien') >= 0) s += ' lib'; if (t.some(x => /^(lotrinh|giasu|kgs|click|lop)$/.test(x))) s += ' hs'; } return { hs: /\bhs\b/.test(s), lib: /\blib\b/.test(s) }; }
-/** (1.97.3) TẦNG TRỆT DƯỚI CÁC SÀN NỔI — không để trống: THƯ VIỆN SÁCH (dưới Văn phòng AI) · THƯ VIỆN TÀI LIỆU (dưới Kiến Task) · KHUÔN VIÊN XANH (dưới Lớp học)
+/** (1.97.3 · 1.97.6) TẦNG TRỆT DƯỚI CÁC SÀN NỔI — không để trống: KIẾN LIB (dưới Văn phòng AI) · PHÒNG IN · ĐIỀU ĐỘ BÀI (dưới Kiến Task) · KHUÔN VIÊN XANH (dưới Lớp học)
     · vẽ trong khung cột (lùi 0,22 ô so với mép sàn trên), cùng phép chiếu P của tòa nhà · tường / kệ kín hai mặt sau, mặt trước là vách kính có biển tên + cửa
     · sàn trên che phần sâu bên trong → đồ đạc chính đặt ở DẢI TRƯỚC (gần hai mép trước), vẽ từ sau ra trước · bấm phòng = mở đúng trang (Cẩm nang · Thư viện · Lớp học) */
 function ofTwRoom(k, x0, x1, y0, y1, H, P, RM) {
   const f1 = v => v.toFixed(1), W = x1 - x0, D = y1 - y0, U = (u, v) => [x0 + W * u, y0 + D * v], o = [], fu = [], tail = [];
-  let sd = k === 'book' ? 11 : k === 'docs' ? 23 : 37; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  let sd = k === 'lib' ? 11 : k === 'print' ? 23 : 37; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
   const ln = (a, b, c) => '<line class="' + c + '" x1="' + f1(a[0]) + '" y1="' + f1(a[1]) + '" x2="' + f1(b[0]) + '" y2="' + f1(b[1]) + '"/>';
   const box = (a0, a1, b0, b1, z, h, c) => ofIsoBox(P, a0, a1, b0, b1, z, h, c);
   const fX = (pl, a0, a1, z0, z1, c) => ofPoly([P(pl, a0, z0), P(pl, a1, z0), P(pl, a1, z1), P(pl, a0, z1)], c);
@@ -29887,11 +29927,14 @@ function ofTwRoom(k, x0, x1, y0, y1, H, P, RM) {
     o2.push(fY(y1 + .002, x0, x1, H - 11, H, 'of-glintel') + fX(x1 + .002, y0, y1, H - 11, H, 'of-glintel') + ln(P(x0, y1, H), P(x1, y1, H), 'of-gsill') + ln(P(x1, y0, H), P(x1, y1, H), 'of-gsill') + ln(P(x1, y1, 0), P(x1, y1, H), 'of-gpost'));
     const c = P(x0 + W * .5, y1 + .002, H - 5.5); o2.push('<text class="of-gsign" transform="matrix(.894 .447 0 1 ' + f1(c[0]) + ' ' + f1(c[1]) + ')" text-anchor="middle" dominant-baseline="central">' + sign + '</text>');
     return o2.join(''); };
-  if (k === 'book') {      /* THƯ VIỆN SÁCH: sàn gỗ · kệ sách kín hai tường sau + thang trượt · dãy kệ đứng · bàn đọc đèn xanh · góc sofa · quầy thủ thư · quả địa cầu */
+  if (k === 'lib') {      /* (1.97.6) KIẾN LIB — THƯ VIỆN TÀI LIỆU (nội dung của trang Thư viện): sàn gỗ · kệ hồ sơ / tài liệu kín tường sau + thang trượt · màn hình danh mục + tủ phiếu · dãy kệ đứng · bàn tra cứu đèn xanh · góc đọc · quầy thủ thư */
     o.push(ofPoly([P(x0, y0, 0), P(x1, y0, 0), P(x1, y1, 0), P(x0, y1, 0)], 'of-gwood')); for (let y = y0 + .26; y < y1; y += .26) o.push(ln(P(x0, y, 0), P(x1, y, 0), 'of-gplank'));
     o.push(fY(y0, x0, x1, 0, H, 'of-gwall') + fX(x0, y0, y1, 0, H, 'of-gwall b'));
     o.push(box(x0 + .26, x1 - .05, y0, y0 + .26, 0, H - 4, 'of-gsh') + books('y', y0 + .261, x0 + .3, x1 - .1, 4, H - 6, 5));
-    o.push(box(x0, x0 + .26, y0, y1 - .05, 0, H - 4, 'of-gsh') + books('x', x0 + .261, y0 + .3, y1 - .1, 4, H - 6, 5));
+    o.push(box(x0, x0 + .26, y0, y0 + D * .5, 0, H - 4, 'of-gsh') + books('x', x0 + .261, y0 + .3, y0 + D * .5 - .04, 4, H - 6, 5));
+    { const a = y0 + D * .54, b = y0 + D * .94; o.push(fX(x0 + .01, a, b, 10, 46, 'of-gscr')); const Q = (u, h) => P(x0 + .012, a + (b - a) * u, h);      // màn hình DANH MỤC KIẾN LIB (ô thư mục) + tủ phiếu thấp bên dưới
+      o.push(ofPoly([Q(0, 40), Q(1, 40), Q(1, 46), Q(0, 46)], 'of-gscrb')); for (let i = 0; i < 5; i++) for (let j = 0; j < 3; j++) { const u0 = .05 + i * .19, h0 = 14 + j * 8.5; o.push(ofPoly([Q(u0, h0), Q(u0 + .14, h0), Q(u0 + .14, h0 + 6), Q(u0, h0 + 6)], 'of-gscrt' + ((i * 3 + j) % 4 ? '' : ' a'))); }
+      o.push(box(x0, x0 + .22, a, b, 0, 9, 'of-gcab')); for (let t = a + .3; t < b; t += .3) o.push(ln(P(x0 + .221, t, 1), P(x0 + .221, t, 8), 'of-gcabl')); }
     { const xl = x0 + W * .46; o.push(ln(P(xl, y0 + .62, 0), P(xl, y0 + .28, H - 6), 'of-gladr') + ln(P(xl + .2, y0 + .62, 0), P(xl + .2, y0 + .28, H - 6), 'of-gladr')); for (let i = 1; i < 8; i++) { const t = i / 8; o.push(ln(P(xl, y0 + .62 - .34 * t, (H - 6) * t), P(xl + .2, y0 + .62 - .34 * t, (H - 6) * t), 'of-gladr2')); } }
     [.26, .4].forEach(v => { const y = y0 + D * v, a = x0 + W * .14, b = x0 + W * .52; put(b, y, box(a, b, y - .11, y + .11, 0, 38, 'of-gsh') + books('y', y + .111, a + .04, b - .04, 3, 36, 4)); });      // dãy kệ đứng (hai mặt)
     [.24, .38].forEach(u => { const x = x0 + W * u, a = y0 + D * .55, b = y0 + D * .9; put(x, b, box(x - .11, x + .11, a, b, 0, 38, 'of-gsh') + books('x', x + .111, a + .04, b - .04, 3, 36, 4)); });
@@ -29909,23 +29952,25 @@ function ofTwRoom(k, x0, x1, y0, y1, H, P, RM) {
     { const [cx, cy] = U(.88, .3); put(cx, cy, box(cx - .14, cx + .14, cy - .42, cy + .42, 0, 17, 'of-gdesk') + box(cx - .02, cx + .02, cy - .12, cy + .12, 17, 13, 'of-gmon') + ofPoly([P(cx + .021, cy - .1, 19), P(cx + .021, cy + .1, 19), P(cx + .021, cy + .1, 28), P(cx + .021, cy - .1, 28)], 'of-gscrn')); }      // quầy thủ thư
     { const [gx, gy] = U(.5, .62), b = P(gx, gy, 0), t = P(gx, gy, 22); put(gx, gy, ln(b, t, 'of-glst') + '<circle class="of-gglobe" cx="' + f1(t[0]) + '" cy="' + f1(t[1] - 7) + '" r="8"/><path class="of-gglobel" d="M' + f1(t[0] - 8) + ' ' + f1(t[1] - 7) + ' Q' + f1(t[0]) + ' ' + f1(t[1] - 2) + ' ' + f1(t[0] + 8) + ' ' + f1(t[1] - 7) + ' M' + f1(t[0]) + ' ' + f1(t[1] - 15) + ' Q' + f1(t[0] - 4) + ' ' + f1(t[1] - 7) + ' ' + f1(t[0]) + ' ' + f1(t[1] + 1) + '"/>'); }
     put(x0 + .5, y1 - .1, plant(x0 + .42, y1 - .2, .65));
-    tail.push(glassFront('THƯ VIỆN SÁCH · CẨM NANG', .3)); }
-  else if (k === 'docs') {      /* THƯ VIỆN TÀI LIỆU: sàn gạch · tủ hồ sơ ngăn kéo sát tường · màn hình lớn danh mục tài liệu · bàn tra cứu có máy tính · máy in / quét */
+    tail.push(glassFront('KIẾN LIB · THƯ VIỆN TÀI LIỆU', .8)); }      // cửa gần góc trước — mini agent vào lấy tài liệu (ofTower › libLeg)
+  else if (k === 'print') {      /* (1.97.6) PHÒNG IN · ĐIỀU ĐỘ BÀI (dưới Kiến Task — đúng chức năng Điều độ in bài theo cơ sở): máy photocopy lớn có khay giấy + màn điều khiển · giá ô chia bài theo cơ sở · kiện giấy · bàn soạn tập bài có ghim · xe đẩy bài */
     o.push(ofPoly([P(x0, y0, 0), P(x1, y0, 0), P(x1, y1, 0), P(x0, y1, 0)], 'of-gtile')); for (let t = x0 + .5; t < x1; t += .5) o.push(ln(P(t, y0, 0), P(t, y1, 0), 'of-gtl')); for (let t = y0 + .5; t < y1; t += .5) o.push(ln(P(x0, t, 0), P(x1, t, 0), 'of-gtl'));
     o.push(fY(y0, x0, x1, 0, H, 'of-gwall') + fX(x0, y0, y1, 0, H, 'of-gwall b'));
-    const cab = (a, b, ax) => { let s = ax === 'y' ? box(a, b, y0, y0 + .3, 0, 34, 'of-gcab') : box(x0, x0 + .3, a, b, 0, 34, 'of-gcab'); const Q = (t, h) => ax === 'y' ? P(t, y0 + .301, h) : P(x0 + .301, t, h);
-      for (let i = 1; i < 4; i++) s += ln(Q(a + .02, i * 8.5), Q(b - .02, i * 8.5), 'of-gcabl'); for (let i = 0; i < 4; i++) s += ln(Q((a + b) / 2 - .06, i * 8.5 + 5), Q((a + b) / 2 + .06, i * 8.5 + 5), 'of-gcabh'); return s; };
-    for (let t = x0 + .32; t + .5 < x1 - .2; t += .52) o.push(cab(t, t + .5, 'y'));
-    for (let t = y0 + .32; t + .5 < y0 + D * .5; t += .52) o.push(cab(t, t + .5, 'x'));
-    { const a = y0 + D * .56, b = y0 + D * .94; o.push(fX(x0 + .01, a, b, 8, 40, 'of-gscr')); const Q = (u, h) => P(x0 + .012, a + (b - a) * u, h);      // màn hình lớn: danh mục tài liệu (ô thư mục)
-      o.push(ofPoly([Q(0, 34), Q(1, 34), Q(1, 40), Q(0, 40)], 'of-gscrb')); for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) { const u0 = .07 + i * .23, h0 = 11 + j * 7.5; o.push(ofPoly([Q(u0, h0), Q(u0 + .17, h0), Q(u0 + .17, h0 + 5.5), Q(u0, h0 + 5.5)], 'of-gscrt' + ((i + j) % 3 ? '' : ' a'))); } }
-    const desk = (u, v) => { const [cx, cy] = U(u, v); put(cx, cy - .1, box(cx - .26, cx + .26, cy - .14, cy + .14, 9, 2.5, 'of-gtb') + [[-.23, -.11], [.23, -.11], [-.23, .11], [.23, .11]].map(([a, b]) => ln(P(cx + a, cy + b, 0), P(cx + a, cy + b, 9), 'of-gleg')).join('') +
-      box(cx - .13, cx + .13, cy - .12, cy - .09, 11.5, 11, 'of-gmon') + ofPoly([P(cx - .11, cy - .089, 13), P(cx + .11, cy - .089, 13), P(cx + .11, cy - .089, 21), P(cx - .11, cy - .089, 21)], 'of-gscrn') + ofPoly([P(cx - .12, cy, 11.6), P(cx + .08, cy, 11.6), P(cx + .08, cy + .07, 11.6), P(cx - .12, cy + .07, 11.6)], 'of-gkb'));
-      put(cx, cy + .26, chair(cx, cy + .26, 'y')); };
-    [[.32, .8], [.58, .8], [.84, .55], [.84, .8]].forEach(([u, v]) => desk(u, v));
-    { const [cx, cy] = U(.86, .2); put(cx, cy, box(cx - .16, cx + .16, cy - .12, cy + .12, 0, 13, 'of-gprn') + ofPoly([P(cx - .1, cy + .121, 9), P(cx + .1, cy + .121, 9), P(cx + .1, cy + .121, 11), P(cx - .1, cy + .121, 11)], 'of-gpage') + ofPoly([P(cx - .1, cy - .06, 13.1), P(cx + .08, cy - .06, 13.1), P(cx + .08, cy + .08, 13.1), P(cx - .1, cy + .08, 13.1)], 'of-gpage')); }
+    { const a = x0 + .25, b = x1 - .25, nc = Math.max(4, Math.round((b - a) / .32)), nr = 3; o.push(box(a, b, y0, y0 + .24, 0, 38, 'of-gsh'));      // giá ô chia bài theo cơ sở (mỗi ô một xấp phiếu)
+      for (let i = 0; i < nc; i++) for (let j = 0; j < nr; j++) { const u0 = a + (b - a) * i / nc + .02, u1 = a + (b - a) * (i + 1) / nc - .02, h0 = 3 + j * 11.5; o.push(ofPoly([P(u0, y0 + .241, h0), P(u1, y0 + .241, h0), P(u1, y0 + .241, h0 + 10), P(u0, y0 + .241, h0 + 10)], 'of-gcub'));
+        if ((i + j * 2) % 3) o.push(ofPoly([P(u0 + .02, y0 + .242, h0 + 1), P(u1 - .02, y0 + .242, h0 + 1), P(u1 - .02, y0 + .242, h0 + 2.5 + ((i * 7 + j * 3) % 4)), P(u0 + .02, y0 + .242, h0 + 2.5 + ((i * 7 + j * 3) % 4))], 'of-gpage')); } }
+    const copier = (u, v) => { const [cx, cy] = U(u, v); put(cx, cy, box(cx - .3, cx + .3, cy - .22, cy + .22, 0, 22, 'of-gcop') + box(cx - .3, cx + .3, cy - .22, cy + .05, 22, 6, 'of-gcop') +      // máy photocopy: thân · nắp scan · khay ra giấy · màn hình
+      box(cx + .3, cx + .44, cy - .14, cy + .14, 10, 2, 'of-gtray') + ofPoly([P(cx + .31, cy - .1, 12.2), P(cx + .42, cy - .1, 12.2), P(cx + .42, cy + .1, 12.2), P(cx + .31, cy + .1, 12.2)], 'of-gpage') +
+      ofPoly([P(cx - .2, cy + .221, 14), P(cx + .05, cy + .221, 14), P(cx + .05, cy + .221, 19), P(cx - .2, cy + .221, 19)], 'of-gscrn') + [5, 10].map(h => ln(P(cx - .26, cy + .222, h), P(cx + .26, cy + .222, h), 'of-gcabl')).join('')); };
+    copier(.3, .78); copier(.84, .42);
+    { const [cx, cy] = U(.6, .8); put(cx, cy, box(cx - .3, cx + .3, cy - .16, cy + .16, 11, 3, 'of-gtb') + [[-.27, -.13], [.27, -.13], [-.27, .13], [.27, .13]].map(([a, b]) => ln(P(cx + a, cy + b, 0), P(cx + a, cy + b, 11), 'of-gleg')).join('') +      // bàn soạn tập bài: các xấp phiếu + dập ghim
+      [[-.18, -.05], [-.02, .04], [.14, -.04]].map(([a, b], i) => { let t = ''; for (let k = 0; k < 3 + i; k++) t += ofPoly([P(cx + a - .07, cy + b - .05, 14 + k * 1.2), P(cx + a + .07, cy + b - .05, 14 + k * 1.2), P(cx + a + .07, cy + b + .05, 14 + k * 1.2), P(cx + a - .07, cy + b + .05, 14 + k * 1.2)], 'of-gpage'); return t; }).join('') +
+      box(cx + .2, cx + .27, cy + .02, cy + .06, 14, 3, 'of-gstp')); }
+    { const [cx, cy] = U(.12, .55); put(cx, cy, box(cx - .14, cx + .14, cy - .2, cy + .2, 0, 10, 'of-gream') + box(cx - .13, cx + .13, cy - .19, cy + .19, 10, 8, 'of-gream')); }      // kiện giấy A4
+    { const [cx, cy] = U(.9, .85); put(cx, cy, box(cx - .16, cx + .16, cy - .1, cy + .1, 4, 2, 'of-gcart') + box(cx - .16, cx + .16, cy - .1, cy + .1, 16, 2, 'of-gcart') + [[-.15, -.09], [.15, -.09], [-.15, .09], [.15, .09]].map(([a, b]) => ln(P(cx + a, cy + b, 0), P(cx + a, cy + b, 18), 'of-gleg')).join('') +      // xe đẩy bài đi giao
+      ofPoly([P(cx - .12, cy - .06, 18.5), P(cx + .1, cy - .06, 18.5), P(cx + .1, cy + .06, 18.5), P(cx - .12, cy + .06, 18.5)], 'of-gpage') + ofPoly([P(cx - .1, cy - .06, 6.5), P(cx + .1, cy - .06, 6.5), P(cx + .1, cy + .06, 6.5), P(cx - .1, cy + .06, 6.5)], 'of-gpage')); }
     put(x1 - .1, y1 - .1, plant(x1 - .2, y1 - .2, .55));
-    tail.push(glassFront('THƯ VIỆN TÀI LIỆU', .3)); }      // cửa ở 0,3 chiều sâu — mini agent vào lấy tài liệu qua cửa này (ofTower › libLeg)
+    tail.push(glassFront('PHÒNG IN · ĐIỀU ĐỘ BÀI', .3)); }
   else {      /* KHUÔN VIÊN XANH: cỏ cắt sọc · bờ rào cây thấp · lối đá chữ thập · đài phun nước · cây bóng mát · ghế đá · bồn hoa · đèn sân */
     o.push(ofPoly([P(x0, y0, 0), P(x1, y0, 0), P(x1, y1, 0), P(x0, y1, 0)], 'of-ggrass')); for (let y = y0, i = 0; y < y1; y += .4, i++) if (i % 2) o.push(ofPoly([P(x0, y, .1), P(x1, y, .1), P(x1, Math.min(y1, y + .4), .1), P(x0, Math.min(y1, y + .4), .1)], 'of-ggrass2'));
     o.push(box(x0, x1, y0, y0 + .12, 0, 8, 'of-ghedge') + box(x0, x0 + .12, y0 + .12, y1, 0, 8, 'of-ghedge'));
@@ -29971,14 +30016,15 @@ function ofTwZBind(V) {
 }
 /** chạy mini agent theo đường đã tính (Web Animations; mốc thời gian từng điểm: đi bộ đều theo độ dài, (1.97.2) chờ thang · vào cabin · đi cùng cabin · ra) — vẽ lại giữa chừng thì đi tiếp đúng chỗ
     (1.97.2) + CABIN · CỬA TẦNG · ĐÈN GỌI / ĐÈN MỞ · MÀN SỐ TẦNG chạy theo cùng lịch chuyến (OF.twCab) */
-function ofTwAnim() {
-  const V = $('#ofTwV'), M = OF.twMv || {}, RM = typeof OF_RM === 'function' && OF_RM(); if (!V) return; let soon = 0;
+function ofTwAnim(V0) {
+  const V = V0 || $('#ofTwV'), M = OF.twMv || {}, RM = typeof OF_RM === 'function' && OF_RM(); if (!V) return; let soon = 0;
   $$('.of-twmi[data-twmi]', V).forEach(el => { const m = M[el.dataset.twmi]; if (!m || !el.animate || RM) return; if (m.el >= m.dur) { el.classList.add('arr'); return; }
     const P = m.pts, kf = P.map((p, i) => Object.assign({ left: p.x.toFixed(2) + '%', top: p.y.toFixed(2) + '%', offset: Math.min(1, (m.T[i] || 0) / m.dur), easing: (m.E && m.E[i]) || 'linear' }, m.back ? { opacity: i === P.length - 1 ? 0 : 1 } : {}));
     el.classList.remove('arr'); const an = el.animate(kf, { duration: m.dur, delay: -m.el, fill: 'both' });
     (m.B || []).forEach(b => { const e2 = el.querySelector('[data-bd="' + b.tag + '"]'); if (e2) e2.animate([{ opacity: 0, transform: 'scale(.4)', offset: 0 }, { opacity: 0, transform: 'scale(.4)', offset: Math.min(1, b.t / m.dur) }, { opacity: 1, transform: 'scale(1)', offset: Math.min(1, (b.t + 350) / m.dur) }], { duration: m.dur, delay: -m.el, fill: 'both' }); });      // (1.97.4) huy hiệu hồ sơ / tài liệu hiện đúng lúc lấy xong an.onfinish = () => { if (m.back) el.remove(); else el.classList.add('arr'); };
     if (m.back) soon = Math.max(soon, m.dur - m.el); });
-  clearTimeout(OF.twTo); if (soon) OF.twTo = setTimeout(() => { if (OF.view === 'tower') ofTwPaint(); }, soon + 1700);
+  if (V0) { clearTimeout(OF.pipTo); if (soon) OF.pipTo = setTimeout(() => { OF.pipH = ''; ofPipPaint(); }, soon + 1700); }      // (1.97.6) cửa sổ nhỏ Tòa nhà
+  else { clearTimeout(OF.twTo); if (soon) OF.twTo = setTimeout(() => { if (OF.view === 'tower') ofTwPaint(); }, soon + 1700); }
   const C = OF.twCab, cg = $('.of-twcabg', V), now = Date.now(); if (!C || !cg || !cg.animate || RM) return;
   const rides = Array.from(new Set(Object.keys(C.R).map(k => C.R[k]))).filter(r => r.free > now).sort((a, b) => a.st - b.st); if (!rides.length) return;
   const mono = L => { let p = -Infinity; L.forEach(x => { if (x[0] < p) x[0] = p; p = x[0]; }); return L; };      // (1.97.4) mốc không lùi (gọi thang lúc cabin còn bận chuyến trước)
@@ -29998,6 +30044,52 @@ function ofTwAnim() {
   const sh = [[t0, rides[0].zs]]; rides.forEach(r => sh.push([r.st, r.za], [r.a1 + 2200, r.zb])); mono(sh);
   $$('.of-twfn', V).forEach(tx => { const fz = +tx.dataset.fz, kf = []; let pv = null; sh.forEach(([t, z]) => { const v = z === fz ? 1 : 0; if (pv != null && pv !== v) kf.push({ opacity: pv, offset: of(t) }); kf.push({ opacity: v, offset: of(t) }); pv = v; }); kf.push({ opacity: pv, offset: 1 }); tx.animate(kf, opt); });
 }
+/** (1.97.6) BIỂN GIÁM SÁT trong Tòa nhà — cùng nội dung biển agent-hq của Văn phòng (ofBbHtml), dàn ngang 3 cột trên đầu tòa nhà */
+function ofTwBoard() {
+  if (!OF.d || typeof ofAgbModel !== 'function') return ''; let M; try { M = ofAgbModel(OF.d, OF.sch ? OF.sch.rooms : [], {}, ymdLocal(0)); } catch (e) { return ''; }
+  return '<section class="of-bb dock wide tw" aria-label="Biển giám sát agent">' + ofBbHtml(M, Object.assign({}, ofBbCfg(), { sz: 1 }), false, 1) + '</section>';
+}
+/** (1.97.6) CỬA SỔ NHỎ “TÒA NHÀ AI” — mở ở BẤT KỲ trang nào (đang gán bài, duyệt bài…) để xem mini agent chạy tới lớp giao bài cho gia sư, như xem một trò chơi:
+    · nút trên thanh trên cùng (cạnh Văn phòng AI) · kéo tiêu đề để dời, kéo góc để đổi cỡ, nhớ chỗ / cỡ / bật-tắt trên máy · thu nhỏ còn thanh tiêu đề · bấm tòa nhà → mở Tòa nhà đầy đủ
+    · sơ đồ Văn phòng cho tầng thượng: dùng trang Văn phòng đã dựng; chưa có → dựng NGẦM ngoài màn hình (viewOffice), mở Văn phòng thật thì bản ngầm tự bỏ
+    · dữ liệu: trang Văn phòng tự tải (ofLoad) khi không bị ẩn; bị ẩn thì cửa sổ nhỏ tự hỏi máy chủ mỗi 8 giây */
+function ofPipOk() { return typeof aiQuickOk === 'function' && aiQuickOk(); }
+function ofPipToggle(on) {
+  on = on == null ? !$('#ofPip') : !!on; lsSet('ofPip', on ? 1 : 0); const tb = $('#tbPip'); if (tb) tb.classList.toggle('on', on);
+  if (!on) { const p = $('#ofPip'); if (p) p.remove(); clearTimeout(OF.pipT); clearTimeout(OF.pipTo); OF.pipH = ''; const h = $('#ofPipHost'); if (h) h.remove(); return; }
+  if ($('#ofPip') || !ofPipOk()) return;
+  const p = document.createElement('section'), cf = lsGet('ofPipPos', null) || {}; p.id = 'ofPip'; p.className = 'of-pip' + (cf.min ? ' min' : ''); p.setAttribute('aria-label', 'Tòa nhà AI — xem trực tiếp');
+  if (cf.w) { p.style.width = cf.w + 'px'; p.style.height = cf.h + 'px'; } if (cf.x != null) { p.style.left = Math.max(0, Math.min(innerWidth - 160, cf.x)) + 'px'; p.style.top = Math.max(0, Math.min(innerHeight - 44, cf.y)) + 'px'; p.style.right = 'auto'; p.style.bottom = 'auto'; }
+  p.innerHTML = '<header class="pp-h" title="Kéo để dời cửa sổ"><i class="bi bi-buildings"></i><b>Tòa nhà AI</b><small id="ofPipS">đang mở…</small><span class="sp"></span>' +
+    '<button type="button" data-pip="full" title="Mở Tòa nhà đầy đủ" aria-label="Mở Tòa nhà đầy đủ"><i class="bi bi-arrows-angle-expand"></i></button><button type="button" data-pip="min" title="Thu nhỏ / mở lại" aria-label="Thu nhỏ"><i class="bi bi-dash-lg"></i></button><button type="button" data-pip="x" title="Đóng" aria-label="Đóng"><i class="bi bi-x-lg"></i></button></header><div class="pp-b" id="ofPipV"></div>';
+  document.body.appendChild(p);
+  const save = () => { const r = p.getBoundingClientRect(), o = lsGet('ofPipPos', null) || {}; lsSet('ofPipPos', Object.assign(o, { x: Math.round(r.left), y: Math.round(r.top), w: p.classList.contains('min') ? o.w : Math.round(r.width), h: p.classList.contains('min') ? o.h : Math.round(r.height), min: p.classList.contains('min') ? 1 : 0 })); };
+  p.addEventListener('click', e => { const b = e.target.closest('[data-pip]'); if (b) { e.stopPropagation(); const k = b.dataset.pip;
+      if (k === 'x') return ofPipToggle(false); if (k === 'min') { p.classList.toggle('min'); save(); OF.pipH = ''; return ofPipPaint(); }
+      lsSet('ofView', 'tower'); return typeof aiOfficeGo === 'function' ? aiOfficeGo() : go('asst/office'); }
+    if (e.target.closest('.pp-b') && Date.now() - (OF.pipDrag || 0) > 300) { lsSet('ofView', 'tower'); return typeof aiOfficeGo === 'function' ? aiOfficeGo() : go('asst/office'); } });      // bấm tòa nhà → Tòa nhà đầy đủ
+  let dr = null; $('.pp-h', p).addEventListener('pointerdown', e => { if (e.button || e.target.closest('button')) return; const r = p.getBoundingClientRect(); dr = { dx: e.clientX - r.left, dy: e.clientY - r.top }; p.classList.add('drag'); e.preventDefault(); });
+  addEventListener('pointermove', e => { if (!dr || !p.isConnected) return; p.style.left = Math.max(0, Math.min(innerWidth - 120, e.clientX - dr.dx)) + 'px'; p.style.top = Math.max(0, Math.min(innerHeight - 40, e.clientY - dr.dy)) + 'px'; p.style.right = 'auto'; p.style.bottom = 'auto'; OF.pipDrag = Date.now(); });
+  addEventListener('pointerup', () => { if (!dr) return; dr = null; p.classList.remove('drag'); save(); });
+  if (window.ResizeObserver) { let t = 0; new ResizeObserver(() => { clearTimeout(t); t = setTimeout(() => { if (p.isConnected && !p.classList.contains('min')) { save(); OF.pipH = ''; ofPipPaint(); } }, 250); }).observe(p); }
+  ofPipTick();
+}
+function ofPipTick() {
+  clearTimeout(OF.pipT); if (!$('#ofPip')) return;
+  if (!$('#ofR')) { let h = $('#ofPipHost'); if (!h && typeof viewOffice === 'function') { h = document.createElement('div'); h.id = 'ofPipHost'; h.className = 'of-piphost'; h.setAttribute('aria-hidden', 'true'); document.body.appendChild(h); try { viewOffice(h); } catch (e) { console.warn('ofPip', e); } } }      // dựng ngầm Văn phòng (tầng thượng thật + dữ liệu)
+  const R = $('#ofR');
+  if (R && R.closest('[hidden]') && Date.now() - (OF.pipAt || 0) > 8000) { OF.pipAt = Date.now();      // trang Văn phòng đang ẩn (đang ở trang khác) → tự hỏi máy chủ
+    rpc('asstOffice', {}, { quiet: true }).then(d => { if (d && d.agents) { OF.d = Object.assign(d, { lay: (OF.d && OF.d.lay) || d.lay }); const by = {}; (d.run || []).forEach(r => { const k = r.ag || 'chat'; (by[k] = by[k] || []).push(r); }); OF.byAg = by; OF.pipH = ''; ofPipPaint(); } }).catch(() => {});
+    try { ofLobLoad(); ofTpLoad(); if (!OF.scBusy && Date.now() - (OF.scAt || 0) > 55000) ofSchLoad(); } catch (e) { } }
+  ofPipPaint(); OF.pipT = setTimeout(ofPipTick, 3000);
+}
+function ofPipPaint() {
+  const V = $('#ofPipV'), P = $('#ofPip'); if (!V || !P) return; const st = $('#ofPipS');
+  if (P.classList.contains('min')) { V.innerHTML = ''; OF.pipH = ''; } else if (OF.d) { let html = ''; try { html = ofTower(ofTwFloors()); } catch (e) { console.warn('ofPip', e); }
+    if (html && (html !== OF.pipH || !V.firstChild)) { OF.pipH = html; V.innerHTML = html; ofTwAnim(V); } }
+  if (st && OF.d) { const nr = (OF.d.run || []).length, mv = Object.keys(OF.twMv || {}).length, el = Object.keys((OF.twCab || {}).R || {}).some(k => OF.twCab.R[k].free > Date.now());
+    st.textContent = nr ? nr + ' việc đang chạy' + (mv ? ' · ' + mv + ' mini agent' : '') + (el ? ' · thang máy đang chạy' : '') : mv ? mv + ' mini agent ở các lớp' : 'đang rảnh'; }
+}
 /** thẻ tóm tắt từng tầng (bên phải tòa nhà · điện thoại: dưới tòa nhà) — Sảnh chỉ hiện rút gọn các việc GẤP cần giải quyết */
 function ofTwCards(FL) {
   return FL.map(fl => '<section class="of-twc' + (fl.bad ? ' bad' : fl.hot ? ' hot' : '') + '"><button type="button" class="hd" data-oftw="' + fl.k + '"><span class="ic"><i class="bi ' + fl.ic + '"></i></span><span class="t"><b>' + fl.n + '</b><small>' + fl.lvl + '</small></span><i class="bi bi-chevron-right go"></i></button>' +
@@ -30008,9 +30100,10 @@ function ofTwCards(FL) {
 function ofTwPaint() {
   const V = $('#ofTwV'); if (!V || OF.view !== 'tower') return;
   if (!OF.scBusy && Date.now() - (OF.scAt || 0) > 55000) ofSchLoad();
-  const FL = ofTwFloors(), html = '<div class="of-lob-bar of-tw-bar"><b><i class="bi bi-buildings"></i>Tòa nhà tổng quan</b><small class="muted">Bấm một tầng để vào khu · ⌘ / Ctrl + lăn chuột để phóng to · cập nhật trực tiếp</small></div><div class="of-tw"><div class="of-stage of-tw-st">' + ofTower(FL) + '</div><div class="of-twcs">' + ofTwCards(FL) + '</div></div>';
+  const FL = ofTwFloors(), html = '<div class="of-lob-bar of-tw-bar"><b><i class="bi bi-buildings"></i>Tòa nhà tổng quan</b><small class="muted">Bấm một tầng để vào khu · ⌘ / Ctrl + lăn chuột để phóng to · cập nhật trực tiếp</small></div>' + ofTwBoard() + '<div class="of-tw"><div class="of-stage of-tw-st">' + ofTower(FL) + '</div><div class="of-twcs">' + ofTwCards(FL) + '</div></div>';
   if (html === OF.twH && V.firstChild) return; OF.twH = html; V.innerHTML = html; ofTwZBind(V); ofTwZSet(); ofTwAnim();      // (1.97.0) giữ độ phóng · mini agent đi tiếp đúng chỗ sau khi vẽ lại
   V.onclick = e => { if (Date.now() - (OF.twDragAt || 0) < 350) return; const rs = e.target.closest('[data-ofres]'); if (rs) { e.stopPropagation(); return ofResult(rs.dataset.ofres, rs.dataset.ofag); }      // (1.97.0) mini agent có kết quả → xem & duyệt
+    const bb = e.target.closest('[data-ofbb="more"]'); if (bb) { e.stopPropagation(); return ofAgbToggle(true); } const bj = e.target.closest('[data-ofagbgo]'); if (bj) { e.stopPropagation(); return ofAgbGo(bj.dataset.ofagbgo); }      // (1.97.6) biển giám sát trong Tòa nhà
     const gr = e.target.closest('[data-ofgo]'); if (gr) { e.stopPropagation(); const r = gr.dataset.ofgo; return r === 'school' ? ofTwGo('school') : go(r); }      // (1.97.3) phòng tầng trệt
     const f = e.target.closest('[data-oftw]'); if (!f) return; e.stopPropagation(); ofTwGo(f.dataset.oftw); };
 }
@@ -31851,8 +31944,11 @@ function svMemoV(b) {
 .kt-mat > i{ flex:none; font-size:16px; color:var(--brand-600) } .kt-mat > span{ flex:1; min-width:0 }
 .kt-mat.miss{ background:color-mix(in oklab, var(--warn) 9%, var(--surface)); } .kt-mat.miss > i{ color:var(--warn) }
 .kt-mat a{ font-weight:700; color:var(--brand-700); text-decoration:none } .kt-mat a:hover{ text-decoration:underline }
-.kt-lc{ display:flex; gap:10px; align-items:center } .kt-lc label{ font-size:12px; font-weight:700; color:var(--muted); white-space:nowrap }
-.kt-lc input{ flex:1; min-width:0; height:36px; border:1px solid var(--border); border-radius:10px; background:var(--surface); color:var(--ink); font-size:13.5px; padding:0 12px }
+/* (1.97.5) hàng nhãn + ô nhập của lớp: MỘT LƯỚI — cột nhãn chung nên mọi ô nhập bắt đầu thẳng một cột */
+.kt-lcs{ display:grid; grid-template-columns:max-content minmax(0, 1fr); gap:8px 14px; align-items:center }
+.kt-lcs > label, .kt-eg > label{ font-size:12px; font-weight:700; color:var(--muted); white-space:nowrap }
+.kt-lcs input{ width:100%; min-width:0; height:36px; border:1px solid var(--border); border-radius:10px; background:var(--surface); color:var(--ink); font-size:13.5px; padding:0 12px }
+.kt-lcs > div{ display:flex; gap:8px; align-items:center; flex-wrap:wrap; min-width:0 }
 .kt-goi{ border-left:3px solid var(--brand-500, var(--brand-600)); padding:4px 0 4px 12px; font-size:13px; display:flex; flex-direction:column; gap:4px }
 .kt-goi b{ color:var(--brand-700); font-size:12.5px } .kt-goi ul{ margin:0; padding-left:18px; color:var(--ink-2) }
 /* (1.90) gợi ý nhận xét theo bài (đọc từ tệp PDF bài học) · cảnh báo câu trùng */
@@ -31907,9 +32003,9 @@ function svMemoV(b) {
 .kt-f{ display:flex; flex-direction:column; gap:4px; min-width:0 }
 .kt-f > span{ display:flex; gap:8px; align-items:center; font-size:11.5px; font-weight:800; color:var(--muted); white-space:nowrap; text-transform:uppercase; letter-spacing:.04em }
 .kt-f > span button{ border:0; background:none; color:var(--brand-700); font-size:11.5px; font-weight:700; cursor:pointer; padding:0; text-transform:none; letter-spacing:0 }
-.kt-f textarea{ width:100%; min-height:70px; resize:vertical; border-radius:12px; border:1px solid transparent; background:var(--surface-2); color:var(--ink); font:inherit; font-size:13.5px; line-height:1.55; padding:9px 11px; transition:border-color .15s, background .15s }
+.kt-f textarea{ width:100%; min-height:70px; resize:none; overflow:hidden; border-radius:12px; border:1px solid transparent; background:var(--surface-2); color:var(--ink); font:inherit; font-size:13.5px; line-height:1.55; padding:9px 11px; transition:border-color .15s, background .15s }
 .kt-f textarea:hover{ border-color:var(--border) }
-.kt-f textarea:focus, .kt-note:focus, .kt-lc input:focus{ outline:none; border-color:color-mix(in oklab, var(--brand-600) 55%, var(--border)); background:var(--surface); box-shadow:0 0 0 3px color-mix(in oklab, var(--brand-600) 14%, transparent) }
+.kt-f textarea:focus, .kt-note:focus, .kt-lcs input:focus, .kt-ta:focus, .kt-skin:focus{ outline:none; border-color:color-mix(in oklab, var(--brand-600) 55%, var(--border)); background:var(--surface); box-shadow:0 0 0 3px color-mix(in oklab, var(--brand-600) 14%, transparent) }
 .kt-f.ai textarea{ background:color-mix(in oklab, var(--brand-600) 6%, var(--surface-2)) }
 .kt-err{ color:var(--danger); font-size:12.5px; display:flex; gap:6px; align-items:flex-start }
 .kt-his{ font-size:12.5px; color:var(--ink-2) } .kt-his summary{ cursor:pointer; color:var(--muted); font-weight:700; white-space:nowrap; list-style:none } .kt-his summary::-webkit-details-marker{ display:none }
@@ -32196,7 +32292,61 @@ function svMemoV(b) {
 .kt-mxcl{ display:grid; grid-template-columns:repeat(auto-fill, minmax(240px, 1fr)); gap:10px; max-height:62vh; overflow:auto }
 .kt-mxch{ display:flex; gap:6px; align-items:baseline; padding:10px 14px; border-bottom:1px solid var(--border) } .kt-mxch small{ color:var(--muted) } .kt-mxch .sp{ flex:1 }
 .kt-mxcl ol{ margin:0; padding:8px 14px 10px 32px; font-size:13px } .kt-mxcl li{ margin:3px 0 } .kt-mxcl li span{ margin-right:6px } .kt-mxcl li small{ color:var(--muted) }
+/* (1.97.5) lưới ô chọn của một bé: Tiếp thu · BTVN · Thái độ · Kỹ năng đạt · Chưa đạt · Ghi chú — cột nhãn chung */
+.kt-eg{ display:grid; grid-template-columns:max-content minmax(0, 1fr); gap:8px 14px; align-items:start; font-size:12.5px }
+.kt-eg > label, .kt-eg > .kt-sks > label{ line-height:30px }      /* nhãn ngang hàng ĐẦU của ô (ô nhiều dòng chip vẫn thẳng) */
+.kt-eg > div{ display:flex; gap:6px; align-items:center; flex-wrap:wrap; min-width:0 }
+.kt-eg > div > label{ color:var(--muted); font-weight:700; white-space:nowrap; font-size:12px }
+.kt-eg select{ height:28px; border-radius:999px; border:1px solid var(--border); background:var(--surface); color:var(--ink); font-size:12px; padding:0 8px }
+.kt-eg .kt-note{ height:32px }
+.kt-eg > .kt-sks{ display:contents }
+.kt-eg > label.kt-lx{ color:color-mix(in oklab, var(--warn) 80%, var(--ink)) }
+.kt-lsug.x{ border-color:color-mix(in oklab, var(--warn) 40%, var(--border)); background:color-mix(in oklab, var(--warn) 8%, var(--surface)); color:color-mix(in oklab, var(--warn) 75%, var(--ink)) }
+.kt-lsug.x:hover:not(:disabled){ background:color-mix(in oklab, var(--warn) 16%, var(--surface)) }
+.kt-lsug.x[aria-pressed="true"]{ background:var(--warn); border-color:var(--warn); color:#fff }
+.kt-lsug.x .bi-x-lg{ display:none } .kt-lsug.x[aria-pressed="true"] .bi-check2{ display:none } .kt-lsug.x[aria-pressed="true"] .bi-x-lg{ display:inline; font-size:10px }
+.kt-skin{ height:28px; flex:1 1 150px; min-width:130px; max-width:280px; border:1px dashed var(--border); border-radius:999px; background:transparent; color:var(--ink); font-size:12px; padding:0 12px }
+.kt-skin::placeholder{ color:var(--muted) }
+/* (1.97.5) chuyển Thẻ / Bảng — hai nút cố định kích thước, bấm không xô thanh trên */
+.kt-vsw{ display:inline-flex; background:var(--surface-3); border-radius:999px; padding:2px; flex:none }
+.kt-vsw button{ height:30px; width:74px; border:0; border-radius:999px; background:none; font-size:12.5px; font-weight:700; color:var(--muted); cursor:pointer; display:inline-flex; gap:5px; align-items:center; justify-content:center; white-space:nowrap }
+.kt-vsw button[aria-pressed="true"]{ background:var(--surface); color:var(--brand-700); box-shadow:0 1px 4px rgba(16,24,40,.14) }
+/* (1.97.5) GIAO DIỆN BẢNG — mỗi hàng một bé, nhóm theo lớp; ô chữ tự giãn theo nội dung */
+.kt-tbar{ display:flex; gap:8px; align-items:center; flex-wrap:wrap; padding:10px 14px; border-radius:14px; background:var(--surface); border:1px solid var(--border); min-height:52px; font-size:13px }
+.kt-tbar b{ white-space:nowrap } .kt-tbar .sp{ flex:1 } .kt-tbar .kt-sel{ height:32px; font-size:12.5px; padding:0 10px }
+.kt-tw{ overflow:auto; max-height:calc(100dvh - 230px); border:1px solid var(--border); border-radius:16px; background:var(--surface) }
+.kt-tbl{ border-collapse:separate; border-spacing:0; width:max-content; min-width:100%; font-size:13px; table-layout:fixed }
+.kt-tbl th{ position:sticky; top:0; z-index:3; background:var(--surface-2); color:var(--muted); font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:.04em; text-align:left; padding:9px 10px; border-bottom:1px solid var(--border); white-space:nowrap }
+.kt-tbl td{ padding:8px 10px; border-bottom:1px solid var(--border); vertical-align:top; background:var(--surface) }
+.kt-tbl .c-sel{ width:38px; text-align:center; padding-left:12px; padding-right:4px }
+.kt-tbl .c-name{ position:sticky; left:0; z-index:2; box-shadow:1px 0 0 var(--border) } .kt-tbl th.c-name{ z-index:4 }
+.kt-tbl th.c-sel{ position:sticky; left:0; z-index:4 } .kt-tbl td.c-sel{ position:sticky; left:0; z-index:2 }
+.kt-tbl th.c-name, .kt-tbl td.c-name{ left:38px }
+.kt-tbl input[type="checkbox"]{ width:17px; height:17px; accent-color:var(--brand-600); cursor:pointer; margin:4px 0 0 }
+.kt-tn{ display:flex; gap:9px; align-items:center; min-width:0 } .kt-tn .kt-av{ width:30px; height:30px; font-size:11px }
+.kt-tn .kt-rn b{ font-size:13.5px; white-space:normal } .kt-tbl td.c-name .kt-pill{ margin-top:6px }
+.kt-tbl tr.kt-tg td{ background:color-mix(in oklab, var(--brand-600) 5%, var(--surface-2)); padding:10px }
+.kt-tgh{ position:sticky; left:50px; display:flex; gap:8px 12px; align-items:center; flex-wrap:wrap; width:max-content; max-width:min(1180px, calc(var(--tw, 900px) - 80px)) }      /* --tw = bề rộng khung bảng đang thấy (đặt bằng JS) */
+.kt-tgh > b{ font-size:14.5px; white-space:nowrap } .kt-tgh .kt-meta{ display:inline-flex; gap:10px; color:var(--muted); font-size:12.5px; white-space:nowrap }
+.kt-tgh .kt-tlc{ display:inline-flex; gap:8px; align-items:center; font-size:12px; font-weight:700; color:var(--muted); white-space:nowrap }
+.kt-tgh .kt-tlc input{ width:300px; max-width:52vw; height:32px; border:1px solid var(--border); border-radius:9px; background:var(--surface); color:var(--ink); font-size:13px; padding:0 10px; font-weight:400 }
+.kt-tbl .kt-cell{ display:flex; gap:5px; flex-wrap:wrap; align-items:center }
+.kt-tbl .kt-cell select{ height:28px; border-radius:8px; border:1px solid var(--border); background:var(--surface); color:var(--ink); font-size:12px; padding:0 6px; max-width:100% }
+.kt-tbl .kt-cell small{ color:var(--muted); font-size:11.5px; font-weight:700 }
+.kt-tbl .kt-cell select[data-kpct]{ width:62px } .kt-tbl .kt-cell [data-thw], .kt-tbl .kt-cell [data-tt]{ width:100% }
+.kt-tbl .kt-chip, .kt-tbl .kt-lsug{ height:25px; padding:0 8px; font-size:11.5px }
+.kt-tbl .kt-skin{ height:25px; min-width:110px; flex-basis:110px; font-size:11.5px }
+.kt-ta{ display:block; width:100%; min-height:58px; resize:none; overflow:hidden; border-radius:10px; border:1px solid transparent; background:var(--surface-2); color:var(--ink); font:inherit; font-size:13px; line-height:1.5; padding:7px 9px }
+.kt-ta:hover{ border-color:var(--border) } td.ai .kt-ta{ background:color-mix(in oklab, var(--brand-600) 6%, var(--surface-2)) }
+.kt-tbl tr.absent td{ color:var(--muted) } .kt-tbl tr.absent .kt-av{ opacity:.6 }
+.kt-tbl tr.sel td{ background:color-mix(in oklab, var(--brand-600) 4%, var(--surface)) }
+.kt-tbl .c-st{ white-space:nowrap } .kt-tbl .c-st .kt-acts{ margin-top:8px; gap:6px; flex-wrap:nowrap }
+.kt-tbl .c-st .btn{ padding:0 10px }
 @media (max-width:640px){
+  .kt-lcs{ grid-template-columns:minmax(0, 1fr); gap:4px } .kt-lcs > label:not(:first-child){ margin-top:6px }
+  .kt-eg{ gap:6px 10px }
+  .kt-tw{ max-height:none } .kt-tbl td.c-name, .kt-tbl th.c-name{ width:150px } .kt-tgh{ left:12px; max-width:calc(100vw - 60px) } .kt-tgh .kt-tlc input{ width:200px }
+  .kt-vsw button{ width:62px }
   .kt-pad{ padding:14px } .kt-rh{ padding:10px 14px } .kt-ed{ padding:4px 14px 14px } .kt-fs{ grid-template-columns:minmax(0, 1fr) }
   .kt-sugs{ grid-template-columns:minmax(0, 1fr) } .kt-hello h2{ font-size:22px } .kt-mu{ max-width:92% }
   .kt-comp{ bottom:calc(84px + var(--sab, 0px)) } .kt-chat{ min-height:calc(100dvh - 210px) } .kt-cmp{ bottom:calc(84px + var(--sab, 0px)) }
@@ -32206,6 +32356,9 @@ function svMemoV(b) {
 /* ══════════ (1.84) ỨNG DỤNG KIẾN TRẺ — route kt · kt/ask · kt/learned · kt/style · kt/conn ══════════ */
 const KT = { b: null, day: '', teacher: lsGet('ktTea', ''), d: null, ed: {}, ai: {}, push: {}, op: {}, sj: lsGet('ktSj', 'MATH'), ln: null, open: {}, pick: {}, sel: {}, chat: lsGet('ktChat', { conv: '', msgs: [] }), ask: { sj: lsGet('ktAskSj', ''), span: lsGet('ktAskSpan', 150), eng: lsGet('ktAskEng', '') } };
 const KT_TABS = [['ask', 'bi-stars', 'Trợ lý'], ['', 'bi-chat-heart', 'Nhận xét'], ['learned', 'bi-journal-check', 'Lớp đã học'], ['prof', 'bi-person-vcard', 'Hồ sơ học sinh'], ['jobs', 'bi-activity', 'Việc AI'], ['style', 'bi-feather', 'Văn phong'], ['conn', 'bi-plug', 'Kết nối']];
+/** (1.96.3) tick BTVN — cùng tên với form kientre.click; n / s / v / m: không có % BTVN để chấm (bấm là xoá ô %) */
+const KT_HWB = [['q', 'Quên làm', 'Con quên làm / làm chưa xong BTVN — có câu nhắc BTVN'], ['s', 'Quên đem bài tập', 'Con quên đem bài tập / sách vở — nhắc mang đủ buổi sau'],
+  ['v', 'Hôm trước vắng', 'Buổi trước con vắng — không chấm, không chê BTVN'], ['m', 'Học sinh mới', 'Con mới vào lớp — chưa có BTVN, không so với buổi trước']], KT_HW_NOPCT = 'nsvm', KT_HW_ONE = 'svm';      // svm = 3 ô bên kientre.click (forgotHomework · absentPreviousSession · isNewStudent), chỉ một ô · (1.97.5) “Không có BTVN” chuyển lên ô CẢ LỚP (ktCNh)
 const KT_FL = [['td', 'Thái độ học tập'], ['bt', 'Bài tập trên lớp'], ['yeu', 'Kiến thức còn yếu'], ['nx', 'Nhận xét chung']];
 const KT_AVC = ['#4F46E5', '#0EA5E9', '#14B8A6', '#F59E0B', '#EC4899', '#8B5CF6', '#22C55E', '#EF4444'];
 function ktToday() { const d = new Date(Date.now() + 7 * 3600e3); return d.toISOString().slice(0, 10); }
@@ -32252,7 +32405,7 @@ function ktDayView(B) {
   }
   KT.day = KT.day || ktToday();
   B.innerHTML = '<div class="kt-top"><div class="kt-day"><button data-kd="-1" aria-label="Ngày trước"><i class="bi bi-chevron-left"></i></button><label><span id="ktDl"></span><input type="date" id="ktDate" value="' + KT.day + '" aria-label="Chọn ngày"></label><button data-kd="1" aria-label="Ngày sau"><i class="bi bi-chevron-right"></i></button></div>' +
-    '<button class="kt-lnk" data-kd="0">Hôm nay</button><button class="kt-lnk" id="ktTodoBtn" aria-pressed="false" title="Các lớp chưa nhận xét tính tới ngày đang chọn — AI viết và đẩy đồng loạt"><i class="bi bi-list-check"></i> Chưa nhận xét</button><span id="ktTeaBox"></span><span class="sp"></span><span class="kt-stat" id="ktStat"></span><button class="kt-ico" id="ktReload" aria-label="Tải lại"><i class="bi bi-arrow-clockwise"></i></button></div><div id="ktDay" class="kt"></div>';
+    '<button class="kt-lnk" data-kd="0">Hôm nay</button><button class="kt-lnk" id="ktTodoBtn" aria-pressed="false" title="Các lớp chưa nhận xét tính tới ngày đang chọn — AI viết và đẩy đồng loạt"><i class="bi bi-list-check"></i> Chưa nhận xét</button><span class="kt-vsw" role="group" aria-label="Cách xem"><button type="button" data-kvw="card" aria-pressed="' + (KT.view !== 'tbl') + '" title="Mỗi lớp một thẻ, mở từng bé để nhận xét"><i class="bi bi-view-stacked"></i>Thẻ</button><button type="button" data-kvw="tbl" aria-pressed="' + (KT.view === 'tbl') + '" title="Bảng: mỗi hàng một bé, nhiều lớp — chọn nhiều bé để đặt nhanh, AI viết, Đẩy hàng loạt"><i class="bi bi-table"></i>Bảng</button></span><span id="ktTeaBox"></span><span class="sp"></span><span class="kt-stat" id="ktStat"></span><button class="kt-ico" id="ktReload" aria-label="Tải lại"><i class="bi bi-arrow-clockwise"></i></button></div><div id="ktDay" class="kt"></div>';
   const D = $('#ktDay', B), lab = () => { const td = KT.mode === 'todo'; $('#ktTodoBtn', B).setAttribute('aria-pressed', td);      // (1.95.1) giữ nguyên ô ngày: ngày đang chọn = ngày cuối của khoảng
     $('#ktDl', B).innerHTML = ktThu(KT.day) + ', ' + ktDm(KT.day) + ' <small>' + (KT.day === ktToday() ? 'Hôm nay' : KT.day.slice(0, 4)) + '</small>'; $('[data-kd="0"]', B).hidden = KT.day === ktToday(); };
   const load = async () => { lab(); const td = KT.mode === 'todo';
@@ -32263,7 +32416,9 @@ function ktDayView(B) {
     if (KT.d.via === 'office' && !KT._viaT) { KT._viaT = 1; toast('kientre.click chặn tài khoản giáo viên đọc lịch — app đọc bằng phiên giáo vụ (đúng các lớp của bạn)', 'info', 6000); }
   };
   $$('[data-kd]', B).forEach(b => { b.onclick = () => { const k = Number(b.dataset.kd); KT.day = k ? ktAdd(KT.day, k) : ktToday(); $('#ktDate', B).value = KT.day; load(); }; });
-  $('#ktTodoBtn', B).onclick = () => { KT.mode = KT.mode === 'todo' ? '' : 'todo'; load(); };      // (1.95) bật / tắt chế độ Chưa nhận xét
+  $('#ktTodoBtn', B).onclick = () => { KT.mode = KT.mode === 'todo' ? '' : 'todo'; load(); };
+  $$('[data-kvw]', B).forEach(b => { b.onclick = () => { if (KT.view === b.dataset.kvw) return; KT.view = b.dataset.kvw; lsSet('ktView', KT.view);      // (1.97.5) Thẻ ↔ Bảng — giữ nguyên dữ liệu đang sửa
+    $$('[data-kvw]', B).forEach(x => x.setAttribute('aria-pressed', x.dataset.kvw === KT.view)); if (KT.d) ktPaintDay(D); }; });      // (1.95) bật / tắt chế độ Chưa nhận xét
   KT.reload = load;      // (1.95.1) ô khoảng ngày nằm trong thanh Chưa nhận xét
   $('#ktDate', B).onchange = e => { if (e.target.value) { KT.day = e.target.value; load(); } };
   $('#ktReload', B).onclick = load;
@@ -32283,7 +32438,19 @@ function ktSKey(s) { return ktSDay(s) + '|' + s.cls; }
 function ktEd(s, st) {
   const k = ktKey(s, st); if (KT.ed[k]) return KT.ed[k];
   const dr = st.dr || null, f = Object.assign({}, st.f || {}, dr ? dr.f : {});
-  return KT.ed[k] = { f: f, inp: Object.assign({ td: [] }, dr ? dr.inp : {}), ai: dr && dr.ai, alt: null, st: dr ? dr.st : '', err: dr ? dr.err : '', dirty: false };
+  if (!f.lc) { const lc = (s && s.lc) || ktLcAuto(s); if (lc) f.lc = lc; }      // (1.96.3) Nội dung buổi điền sẵn theo tên tài liệu
+  const inp = Object.assign({ td: [] }, dr ? dr.inp : {});
+  if (!Array.isArray(inp.hw) && st.fl && st.fl.length) inp.hw = st.fl.slice();      // (1.96.3) ô đã tick bên kientre.click
+  else if (!Array.isArray(inp.hw) && !ktAbs(st) && !ktHasCmt(st.f)) {      // bản ghi đã có nhận xét bên kientre.click → theo ô tick bên đó (không tự tick)
+    if (st.nw) inp.hw = ['m'];      // (1.97.5) buổi đầu tiên của con ở môn này → tự tick “Học sinh mới”
+    else if (st.pa) inp.hw = ['v'];      // (1.96.3) buổi trước của lớp con vắng → tự tick “Hôm trước vắng” (giáo viên bỏ tick được, lưu theo nháp)
+  }
+  return KT.ed[k] = { f: f, inp: inp, ai: dr && dr.ai, alt: null, st: dr ? dr.st : '', err: dr ? dr.err : '', dirty: false };
+}
+/** (1.96.3) NỘI DUNG BUỔI ĐIỀN SẴN: tên tài liệu của buổi bỏ số thứ tự / đuôi tệp — “15_Bảng nhân 6, Bảng chia 6” → “Bảng nhân 6, Bảng chia 6” */
+function ktLcAuto(s) {
+  const t = m => String((m && m.t) || '').replace(/\.(pdf|docx?|pptx?)$/i, '').replace(/^\s*(?:(?:topic|bài|buổi|lesson|b)\s*)?\d+[a-z]?\s*[_.\-–:)]+\s*/i, '').replace(/[_]+/g, ' ').replace(/\s+/g, ' ').trim();
+  return [t(s && s.mat), t(s && s.mat2)].filter(Boolean).filter((x, i, a) => a.indexOf(x) === i).join('. ');
 }
 const ktHasCmt = f => !!(f && (f.nx || f.td || f.bt));
 const ktAbs = st => /vắng|absent/i.test(st.att || '');
@@ -32296,12 +32463,13 @@ function ktPaintDay(D) {
   if (d.todo && !d.sess.length) { D.innerHTML = '<div class="kt-card kt-empty"><i class="bi bi-check2-circle"></i><div>Không còn lớp nào chưa nhận xét trong <b>' + ktTodoLab(d.n) + '</b> (' + ktDm(d.fr) + ' – ' + ktDm(d.to) + ').</div><select class="kt-sel" data-ktn aria-label="Khoảng ngày">' + KT_TODO_N.map(n => '<option value="' + n + '"' + (n === KT.todoN ? ' selected' : '') + '>' + ktTodoLab(n) + '</option>').join('') + '</select></div>';
     const sn = $('[data-ktn]', D); sn.onchange = () => { KT.todoN = Number(sn.value) || 7; lsSet('ktTodoN', KT.todoN); if (KT.reload) KT.reload(); }; return; }
   if (!d.sess.length) { D.innerHTML = '<div class="kt-card kt-empty"><i class="bi bi-calendar2-x"></i><div>Không có buổi học nào ' + ktThu(d.day) + ' ' + ktDm(d.day) + ' của <b>' + esc(d.teacher) + '</b> trên kientre.click.' + (d.teaOk === 0 ? '<br><small class="kt-sub">Chưa tìm thấy tên “' + esc(d.teacher) + '” trong danh sách giáo viên của kientre.click — app đã đọc cả ngày và lọc theo họ tên (không theo thứ tự chữ). Nếu bên đó ghi tên khác, sửa tên tài khoản Google hoặc báo giáo vụ.</small>' : '') + '</div></div>'; return; }
-  D.innerHTML = (KT.b && !KT.b.ai ? '<div class="kt-sub"><i class="bi bi-info-circle"></i> Trợ lý AI chưa bật — vẫn nhận xét tay và đẩy được.</div>' : '') + (d.todo ? '<div class="kt-todo-bar" id="ktTodoBar"></div>' : '') + d.sess.map((s, i) => ktSessHtml(s, i)).join('');
-  d.sess.forEach((s, i) => ktBindSess(D, s, i)); ktTodoPaint();
+  const tbl = KT.view === 'tbl';      // (1.97.5) giao diện Bảng
+  D.innerHTML = (KT.b && !KT.b.ai ? '<div class="kt-sub"><i class="bi bi-info-circle"></i> Trợ lý AI chưa bật — vẫn nhận xét tay và đẩy được.</div>' : '') + (d.todo ? '<div class="kt-todo-bar" id="ktTodoBar"></div>' : '') + (tbl ? ktTblHtml(d) : d.sess.map((s, i) => ktSessHtml(s, i)).join(''));
+  if (tbl) ktTblBind(D); else { d.sess.forEach((s, i) => ktBindSess(D, s, i)); ktAutoH(D); } ktTodoPaint();
   d.sess.forEach(s => { if (ktLesId(s)) ktLesLoad(s); });      // (1.90) đọc bài (bộ đệm theo mã tệp + ngày sửa) → nút gợi ý
 }
 function ktSessHtml(s, i) {
-  const m = s.mat, A = KT.ai[ktSKey(s)] || {}, busy = A.busy, lcv = s.st.map(st => ktEd(s, st).f.lc).find(Boolean) || s.lc || A.lc || '';
+  const m = s.mat, A = KT.ai[ktSKey(s)] || {}, busy = A.busy, lcv = s.st.map(st => ktEd(s, st).f.lc).find(Boolean) || s.lc || A.lc || ktLcAuto(s) || '';
   const live = s.st.filter(st => !ktAbs(st)), done = live.filter(st => ktDone(s, st)).length, todo = live.filter(st => { const e = ktEd(s, st); return ktHasCmt(e.f) && !ktDone(s, st); }).length;
   const td = KT.d && KT.d.todo, on = !td || ktTSel(s), nk = ktCSk(s).length;
   return '<div class="kt-card' + (on ? '' : ' off') + '" data-kss="' + i + '"><div class="kt-pad"><div class="kt-h">' + (td ? '<input type="checkbox" class="kt-tsel" data-ktsel' + (on ? ' checked' : '') + ' aria-label="Chọn lớp ' + esc(s.cls) + ' để làm đồng loạt">' : '') + ktRing(done, live.length) + '<div class="kt-t"><b>' + (td ? '<span class="kt-dayp"><i class="bi bi-calendar3"></i>' + ktThu(s.day) + ', ' + ktDm(s.day) + '</span> ' : '') + esc(s.cls) + (s.sjT ? ' <span class="kt-pill">' + esc(s.sjT) + '</span>' : '') + (s.extra ? ' <span class="kt-pill warn">Học bù</span>' : '') + '</b>' +
@@ -32309,16 +32477,18 @@ function ktSessHtml(s, i) {
     '<div class="kt-acts">' + (s.core ? '<a class="btn sm ghost" href="https://kientre.click/staff/session/' + encodeURIComponent(s.core) + '/checkin" target="_blank" rel="noopener" title="Mở buổi này trên kientre.click (trang check-in / điểm danh của giáo viên)"><i class="bi bi-box-arrow-up-right"></i> kientre.click</a>' : '') + (busy ? '<span class="kt-wait"><i class="bi bi-arrow-repeat"></i> AI đang viết…</span>' : '<button class="btn sm" data-kai="all" title="' + (nk ? 'AI viết cả lớp xoay quanh ' + nk + ' kỹ năng đã chọn (bé nào có kỹ năng riêng thì theo của bé)' : 'AI viết cả lớp') + '"><i class="bi bi-stars"></i> AI viết cả lớp' + (nk ? ' · ' + nk + ' kỹ năng' : '') + '</button>') + '<button class="btn sm pri" data-kpu="all"' + (todo ? '' : ' disabled') + '><i class="bi bi-send"></i> Đẩy' + (todo ? ' ' + todo : '') + '</button></div></div>' +
     '<div class="kt-mat' + (m ? '' : ' miss') + '">' + (m ? '<i class="bi bi-file-earmark-text"></i><span>' + (m.u ? '<a href="' + esc(m.u) + '" target="_blank" rel="noopener">' + esc(m.t || 'Tài liệu') + '</a>' : esc(m.t)) + (m.hw ? ' · <a href="' + esc(m.hw) + '" target="_blank" rel="noopener">BTVN</a>' : '') + '</span>' : '<i class="bi bi-lightbulb"></i><span>Buổi này <b>chưa có tài liệu</b> trên kientre.click — bấm “AI viết” để AI gợi ý nội dung buổi.</span>') + '</div>' +
     (A.goi && A.goi.length ? '<div class="kt-goi"><b>AI gợi ý nội dung buổi</b><ul>' + A.goi.map(g => '<li>' + esc(g) + '</li>').join('') + '</ul></div>' : '') + ktLesHtml(s, busy) +
-    '<div class="kt-lc"><label for="ktLc' + i + '">Nội dung buổi</label><input id="ktLc' + i + '" data-klc value="' + esc(lcv) + '" placeholder="VD: Ôn tập phân số, số thập phân"></div>' +
-    '<div class="kt-lc"><label for="ktCn' + i + '">Ghi nhanh cả lớp</label><input id="ktCn' + i + '" data-kcn value="' + esc(ktCnGet(s)) + '" placeholder="VD: Khoa ngoan, còn lơ là, Lam học tốt, Linh tiếp thu được" title="Gõ tên bé rồi nhận xét ngắn — AI viết theo đúng ghi chú của từng bé"></div></div>' +
+    '<div class="kt-lcs"><label for="ktLc' + i + '">Nội dung buổi</label><input id="ktLc' + i + '" data-klc value="' + esc(lcv) + '" placeholder="VD: Ôn tập phân số, số thập phân">' +
+    '<label for="ktCn' + i + '">Ghi nhanh cả lớp</label><input id="ktCn' + i + '" data-kcn value="' + esc(ktCnGet(s)) + '" placeholder="VD: Khoa ngoan, còn lơ là, Lam học tốt, Linh tiếp thu được" title="Gõ tên bé rồi nhận xét ngắn — AI viết theo đúng ghi chú của từng bé">' +
+    '<label>Buổi trước</label><div>' + ktCNhBtn(s) + '</div></div></div>' +
     '<div class="kt-list">' + s.st.map((st, j) => ktStuHtml(s, st, j)).join('') + '</div></div>';
 }
 /** (1.95.2) trạng thái check-in / check-out của giáo viên (chỉ đọc từ kientre.click — check-in kèm vị trí làm bên đó) */
 function ktCkHtml(s) {
   const c = s.ck; if (!c) return '';
   const hm = iso => { const d = new Date(iso); return isNaN(d) ? '' : String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+  if (c.out || c.fb) return '';      // (1.96.3) đã check-out = buổi xong hẳn → không hiện gì
   return '<span class="kt-pill' + (c.in ? ' ok' : ' warn') + '" title="Giáo viên check-in trên kientre.click">' + (c.in ? 'Check-in ' + hm(c.in) : 'Chưa check-in') + '</span>' +
-    '<span class="kt-pill' + (c.out || c.fb ? ' ok' : '') + '" title="Check-out = giáo viên đã xong nhận xét buổi trên kientre.click">' + (c.out ? 'Check-out ' + hm(c.out) : c.fb ? 'Đã check-out' : 'Chưa check-out') + '</span>';
+    '<span class="kt-pill" title="Check-out = giáo viên đã xong nhận xét buổi trên kientre.click">Chưa check-out</span>';
 }
 function ktStatus(s, st) {
   const e = ktEd(s, st), k = ktKey(s, st), pu = KT.push[k];
@@ -32339,14 +32509,16 @@ function ktStuHtml(s, st, j) {
     const sg = (val, lab) => '<button type="button" data-kp="tt" data-kv="' + val + '" aria-pressed="' + (String(e.inp.tt) === String(val)) + '">' + lab + '</button>';
     const TDS = { a: 'Tích cực', b: 'Tập trung', c: 'Hơi lơ là', d: 'Làm việc riêng', e: 'Làm chậm', f: 'Cẩn thận', g: 'Chưa cẩn thận' }, TD = (KT.b && KT.b.td) || {};
     const pct = (nm, v) => '<select data-kpct="' + nm + '" aria-label="' + (nm === 'lam' ? '% làm BTVN' : '% đúng BTVN') + '"><option value="">—</option>' + [0, 25, 50, 75, 100].map(x => '<option' + (String(v) === String(x) ? ' selected' : '') + ' value="' + x + '">' + x + '%</option>').join('') + '</select>';
-    ed = '<div class="kt-ed">' + (ab ? '' : '<div class="kt-q"><div><label>Tiếp thu</label><span class="kt-seg">' + sg(4, 'Tốt') + sg(3, 'Khá') + sg(2, 'TB') + sg(1, 'Cần kèm') + '</span></div>' +
-        '<div><label>BTVN</label>' + (st.nohw ? '<span class="kt-pill">Không có</span>' : pct('lam', e.f.lam != null ? e.f.lam : e.inp.lam) + '<label>đúng</label>' + pct('dung', e.f.dung != null ? e.f.dung : e.inp.dung) +
-          [['n', 'Không có BTVN', 'Buổi trước không giao BTVN — AI không nhắc tới BTVN'], ['q', 'Quên làm', 'Bé quên làm / làm chưa xong BTVN — có câu nhắc BTVN'], ['s', 'Quên sách vở', 'Bé quên mang sách / vở']].map(H => '<button type="button" class="kt-chip" data-kp="hw" data-kv="' + H[0] + '" title="' + H[2] + '" aria-pressed="' + ((e.inp.hw || []).indexOf(H[0]) >= 0) + '">' + H[1] + '</button>').join('')) + '</div></div>' +      // (1.95.2) tick BTVN
-        '<div class="kt-q"><div><label>Thái độ</label>' + Object.keys(TDS).map(x => '<button type="button" class="kt-chip" data-kp="td" data-kv="' + x + '" title="' + esc(TD[x] || '') + '" aria-pressed="' + ((e.inp.td || []).indexOf(x) >= 0) + '">' + TDS[x] + '</button>').join('') + '</div></div>' +
-        '<input class="kt-note" data-knote value="' + esc(e.inp.note || '') + '" placeholder="Ghi chú nhanh cho AI" title="VD: hay sai dấu phẩy, làm nhanh bài nâng cao">') +
+    const cnh = ktCNh(s);      // (1.97.5) lưới nhãn chung — mọi hàng bắt đầu thẳng một cột
+    ed = '<div class="kt-ed">' + (ab ? '' : '<div class="kt-eg"><label>Tiếp thu</label><div><span class="kt-seg">' + sg(4, 'Tốt') + sg(3, 'Khá') + sg(2, 'TB') + sg(1, 'Cần kèm') + '</span></div>' +
+        '<label>BTVN</label><div>' + (cnh ? '<span class="kt-pill" title="Đã tick “Buổi trước không có BTVN” cho cả lớp">Không có · cả lớp</span>' : pct('lam', e.f.lam != null ? e.f.lam : e.inp.lam) + '<label>đúng</label>' + pct('dung', e.f.dung != null ? e.f.dung : e.inp.dung)) +
+          ktHwB(cnh).map(H => '<button type="button" class="kt-chip" data-kp="hw" data-kv="' + H[0] + '" title="' + esc(ktHwTip(st, H)) + '" aria-pressed="' + ((e.inp.hw || []).indexOf(H[0]) >= 0) + '">' + H[1] + '</button>').join('') + '</div>' +      // (1.95.2) tick BTVN · (1.96.3) thêm Hôm trước vắng, Học sinh mới
+        '<label>Thái độ</label><div>' + Object.keys(TDS).map(x => '<button type="button" class="kt-chip" data-kp="td" data-kv="' + x + '" title="' + esc(TD[x] || '') + '" aria-pressed="' + ((e.inp.td || []).indexOf(x) >= 0) + '">' + TDS[x] + '</button>').join('') + '</div>' +
+        '<div class="kt-sks" data-ksks>' + ktSkRowsHtml(s, e) + '</div>' +      // (1.97.5) kỹ năng đạt · chưa đạt · ô nhập thêm
+        '<label>Ghi chú</label><div><input class="kt-note" data-knote value="' + esc(e.inp.note || '') + '" placeholder="Ghi chú nhanh cho AI" title="VD: hay sai dấu phẩy, làm nhanh bài nâng cao"></div></div>') +
       '<div class="kt-fs">' + KT_FL.map(F => '<div class="kt-f' + (e.ai && e.ai[F[0]] && e.ai[F[0]] === e.f[F[0]] ? ' ai' : '') + '"><span>' + F[1] + (e.alt && e.alt[F[0]] ? '<button type="button" data-kalt="' + F[0] + '">Phương án khác</button>' : '') + '</span><textarea data-kf="' + F[0] + '" rows="3" placeholder="' + (F[0] === 'yeu' ? 'Để trống nếu không có' : '') + '">' + esc(e.f[F[0]] || '') + '</textarea></div>').join('') + '</div>' +
-      (e.err && e.st === 'err' ? '<div class="kt-err"><i class="bi bi-exclamation-triangle"></i><span>' + esc(e.err) + '</span></div>' : '') + (ab ? '' : ktDupHtml(e) + ktSugRow(s, e)) +
-      '<div class="kt-acts">' + (st.h && st.h.length ? '<details class="kt-his"><summary><i class="bi bi-clock-history"></i> ' + st.h.length + ' buổi trước</summary>' + st.h.map(h => '<div><small>' + ktDm(h.d) + (h.lc ? ' · ' + esc(h.lc) : '') + '</small>' + [h.td, h.bt, h.yeu && 'Yếu: ' + h.yeu, h.nx].filter(Boolean).map(esc).join('<br>') + '</div>').join('') + '</details>' : '') + '<span class="sp"></span>' +
+      (e.err && e.st === 'err' ? '<div class="kt-err"><i class="bi bi-exclamation-triangle"></i><span>' + esc(e.err) + '</span></div>' : '') + (ab ? '' : ktDupHtml(e)) +
+      '<div class="kt-acts">' + (st.h && st.h.length ? '<details class="kt-his"><summary><i class="bi bi-clock-history"></i> ' + st.h.length + ' buổi trước</summary>' + st.h.map(h => '<div><small>' + ktDm(h.d) + (h.att ? ' · <b>' + esc(h.att) + '</b>' : '') + (h.lc ? ' · ' + esc(h.lc) : '') + '</small>' + [h.td, h.bt, h.yeu && 'Yếu: ' + h.yeu, h.nx].filter(Boolean).map(esc).join('<br>') + '</div>').join('') + '</details>' : '') + '<span class="sp"></span>' +
         (ab ? '' : '<button class="btn sm ghost" data-kai="one"><i class="bi bi-stars"></i> ' + ktAiLab(e) + '</button>') + '<button class="btn sm" data-kpu="one"><i class="bi bi-send"></i> Đẩy</button></div></div>';
   }
   return '<div class="kt-row' + (open ? ' open' : '') + (ab ? ' absent' : '') + '" data-kst="' + j + '"><div class="kt-rh" data-ktg>' + ktAv(st.name) + '<div class="kt-rn"><b>' + esc(st.name) + '</b><small>' + esc(st.code) + '</small></div>' + att + ap + '<span class="sp"></span>' + ktStatus(s, st) + '<i class="bi bi-chevron-down kt-chev"></i></div>' + ed + '</div>';
@@ -32356,22 +32528,25 @@ function ktBindSess(D, s, i) {
   const lcIn = $('[data-klc]', C);
   lcIn.oninput = () => { s.st.forEach(st => { const e = ktEd(s, st); e.f.lc = lcIn.value; e.dirty = true; }); ktSaveCls(s); };
   const cnIn = $('[data-kcn]', C); if (cnIn) cnIn.oninput = () => ktCnSet(s, cnIn.value);      // (1.95.2) ghi nhanh cả lớp
+  const nh = $('[data-kcnh]', C); if (nh) nh.onclick = () => ktCNhSet(s, !ktCNh(s));      // (1.97.5) Buổi trước không có BTVN — cả lớp
   $$('[data-kst]', C).forEach(el => {
     const st = s.st[Number(el.dataset.kst)], e = ktEd(s, st), k = ktKey(s, st), save = () => { e.dirty = true; if (e.st === 'pushed' || e.st === 'err') e.st = 'edit'; ktSave(s, st, true); };
     $('[data-ktg]', el).onclick = () => { KT.op[k] = !el.classList.contains('open'); ktRepaintSess(s); };
     $$('[data-kp]', el).forEach(b => { b.onclick = () => { const g = b.dataset.kp, v = b.dataset.kv;
       if (g === 'tt') { e.inp.tt = String(e.inp.tt) === v ? '' : v; $$('[data-kp="tt"]', el).forEach(x => x.setAttribute('aria-pressed', String(e.inp.tt) === x.dataset.kv)); }
       else { const L = e.inp[g] = e.inp[g] || [], q = L.indexOf(v); if (q >= 0) L.splice(q, 1); else L.push(v); b.setAttribute('aria-pressed', q < 0);      // td = thái độ · (1.95.2) hw = tick BTVN
-        if (g === 'hw' && v === 'n' && q < 0) { e.f.lam = e.f.dung = e.inp.lam = e.inp.dung = null; $$('[data-kpct]', el).forEach(x => { x.value = ''; }); } }
-      ktSave(s, st, false); }; });
+        if (g === 'hw' && q < 0 && KT_HW_ONE.indexOf(v) >= 0) KT_HW_ONE.split('').filter(x => x !== v).forEach(x => { const i = L.indexOf(x); if (i >= 0) L.splice(i, 1); const xb = $('[data-kp="hw"][data-kv="' + x + '"]', el); if (xb) xb.setAttribute('aria-pressed', false); });      // (1.96.3) 3 ô của kientre.click loại trừ nhau
+        if (g === 'hw' && KT_HW_NOPCT.indexOf(v) >= 0 && q < 0) { e.f.lam = e.f.dung = e.inp.lam = e.inp.dung = null; $$('[data-kpct]', el).forEach(x => { x.value = ''; }); } }
+      if (g === 'hw') { save(); ktRepaintSess(s); } else ktSave(s, st, false); }; });      // (1.96.3) tick BTVN cũng được đẩy sang kientre.click → tính là sửa
     $$('[data-kpct]', el).forEach(x => { x.onchange = () => { const n = x.value === '' ? null : Number(x.value); e.f[x.dataset.kpct] = n; e.inp[x.dataset.kpct] = n; save(); }; });
     const nt = $('[data-knote]', el); if (nt) nt.oninput = () => { e.inp.note = nt.value; ktSave(s, st, false); };
-    $$('[data-kf]', el).forEach(t => { t.oninput = () => { e.f[t.dataset.kf] = t.value; t.parentElement.classList.remove('ai'); if (e.dup) { e.dup = e.dup.filter(d => (e.f[d.k] || '').indexOf(d.s) >= 0); const dv = $('[data-kdup]', el); if (dv && !e.dup.length) dv.remove(); } save(); }; });
-    $$('[data-kalt]', el).forEach(b => { b.onclick = () => { const q = b.dataset.kalt, cur = e.f[q]; e.f[q] = e.alt[q]; e.alt[q] = cur; const t = $('[data-kf="' + q + '"]', el); t.value = e.f[q] || ''; save(); }; });
+    $$('[data-kf]', el).forEach(t => { t.oninput = () => { e.f[t.dataset.kf] = t.value; ktFit(t); t.parentElement.classList.remove('ai'); if (e.dup) { e.dup = e.dup.filter(d => (e.f[d.k] || '').indexOf(d.s) >= 0); const dv = $('[data-kdup]', el); if (dv && !e.dup.length) dv.remove(); } save(); }; });
+    $$('[data-kalt]', el).forEach(b => { b.onclick = () => { const q = b.dataset.kalt, cur = e.f[q]; e.f[q] = e.alt[q]; e.alt[q] = cur; const t = $('[data-kf="' + q + '"]', el); t.value = e.f[q] || ''; ktFit(t); save(); }; });
     const ai = $('[data-kai="one"]', el); if (ai) ai.onclick = () => ktAiRun(s, [st]);
-    // (1.95) kỹ năng của bé: bấm để chọn / bỏ (chọn được nhiều) → “AI viết” xoay quanh các kỹ năng đã chọn
-    $$('[data-ksug]', el).forEach(b => { b.onclick = () => { const g = s.les.goi[Number(b.dataset.ksug)]; if (!g) return; const L = e.inp.sk = (e.inp.sk || []).filter(x => s.les.goi.some(y => y.nhan === x)), q = L.indexOf(g.nhan);
-      if (q >= 0) L.splice(q, 1); else L.push(g.nhan); b.setAttribute('aria-pressed', q < 0); if (ai) ai.innerHTML = '<i class="bi bi-stars"></i> ' + ktAiLab(e); ktSave(s, st, false); }; });
+    // (1.95) kỹ năng của bé: chọn được nhiều · (1.97.5) hai hàng Đạt / Chưa đạt + ô nhập thêm → chỉ vẽ lại khối kỹ năng (giữ chỗ gõ)
+    const sks = $('[data-ksks]', el);
+    if (sks) { const redo = fo => { ktSave(s, st, false); sks.innerHTML = ktSkRowsHtml(s, e); ktSkWire(sks, s, e, redo); if (ai) ai.innerHTML = '<i class="bi bi-stars"></i> ' + ktAiLab(e); if (fo) { const t = $('[data-kskin="' + fo + '"]', sks); if (t) t.focus(); } };
+      ktSkWire(sks, s, e, redo); }
     const rw = $('[data-kredo]', el); if (rw) rw.onclick = () => ktAiRun(s, [st], { avoid: (e.dup || []).map(d => d.s).concat((e.dup || []).map(d => d.r)) });
     const pu = $('[data-kpu="one"]', el); if (pu) pu.onclick = () => ktPushRun(s, [st]);
   });
@@ -32390,9 +32565,10 @@ function ktSave(s, st, edit) {
   clearTimeout(e._t); e._t = setTimeout(() => { queueRpc('ktDraft', { day: ktSDay(s), cls: s.cls, code: st.code, name: st.name, f: e.f, inp: e.inp, edit: edit || e.dirty ? 1 : 0 }, { key: 'ktd:' + k, label: 'Lưu nháp nhận xét ' + st.name }).catch(() => {}); }, 700);
 }
 function ktSaveCls(s) { clearTimeout(s._lt); s._lt = setTimeout(() => s.st.forEach(st => ktSave(s, st, true)), 600); }
-function ktRepaintSess(s) { const D = $('#ktDay'); if (!D || !KT.d) return; const i = KT.d.sess.indexOf(s); if (i < 0) return; const C = $('[data-kss="' + i + '"]', D); if (!C) return ktPaintDay(D);
+function ktRepaintSess(s) { const D = $('#ktDay'); if (!D || !KT.d) return; const i = KT.d.sess.indexOf(s); if (i < 0) return; if (KT.view === 'tbl') return ktTblRepaint(s, i);      // (1.97.5) giao diện Bảng
+  const C = $('[data-kss="' + i + '"]', D); if (!C) return ktPaintDay(D);
   const op = $$('details[open]', C).map(x => x.closest('[data-kst]') && x.closest('[data-kst]').dataset.kst), fo = document.activeElement && C.contains(document.activeElement) && document.activeElement.dataset.kf ? [document.activeElement.closest('[data-kst]').dataset.kst, document.activeElement.dataset.kf] : null;
-  C.outerHTML = ktSessHtml(s, i); ktBindSess(D, s, i);
+  C.outerHTML = ktSessHtml(s, i); ktBindSess(D, s, i); ktAutoH($('[data-kss="' + i + '"]', D));
   op.forEach(j => { const d = $('[data-kss="' + i + '"] [data-kst="' + j + '"] details', D); if (d) d.open = true; });
   if (fo) { const t = $('[data-kss="' + i + '"] [data-kst="' + fo[0] + '"] [data-kf="' + fo[1] + '"]', D); if (t) t.focus(); }
   ktPaintStat(); }
@@ -32417,18 +32593,57 @@ function ktLesHtml(s, busy) {
     (ktCSk(s).length ? '<span class="kt-skn">Đã chọn ' + ktCSk(s).length + '<button type="button" data-kskc>Bỏ chọn</button></span>' : '') + '</div>' +
     (kk.length ? '<details><summary>Kiến thức trong bài (' + kk.length + ')</summary><ul>' + kk.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></details>' : '') + '</div>';
 }
-function ktSugRow(s, e) {
-  const L = s.les; if (!L || !(L.goi || []).length) return ''; const sel = (e && e.inp.sk) || [];
-  return '<div class="kt-les">' + '<div class="kt-les-h"><i class="bi bi-stars"></i>Viết theo kỹ năng<span class="kt-skn">&nbsp;· chọn được nhiều</span></div><div class="kt-lsugs">' + L.goi.map((g, k) => '<button type="button" class="kt-lsug" data-ksug="' + k + '" aria-pressed="' + (sel.indexOf(g.nhan) >= 0) + '" title="' + esc(g.y || g.nhan) + '"><i class="bi bi-check2"></i>' + esc(g.nhan) + '</button>').join('') + '</div></div>';
+/* ══ (1.97.5) KỸ NĂNG ĐẠT · CHƯA ĐẠT của từng bé — e.inp.sk (đạt) · e.inp.skx (chưa đạt), lưu theo bản nháp.
+   Chip = kỹ năng rút từ bài (s.les.goi) + ý giáo viên gõ thêm (ô “+ Thêm…”, Enter / dấu phẩy). Một kỹ năng chỉ ở MỘT hàng: chọn bên này thì bỏ bên kia.
+   Kỹ năng gõ thêm bấm bỏ là xoá hẳn. Dùng chung cho giao diện Thẻ và Bảng. ══ */
+const KT_SKL = { sk: ['Kỹ năng đạt', '+ Thêm kỹ năng đạt', 'Con làm được — AI khen đúng kỹ năng này'], skx: ['Chưa đạt', '+ Thêm ý chưa đạt', 'Con chưa đạt — AI nêu ở Bài tập (sau “Tuy nhiên”) và ghi vào Kiến thức còn yếu'] };
+function ktSkG(s) { return ((s && s.les && s.les.goi) || []).map(g => g.nhan); }
+function ktSkChips(s, e, key) {
+  const G = ktSkG(s), L = (e.inp[key] || []), all = G.concat(L.filter(x => G.indexOf(x) < 0)), g = n => ((s.les && s.les.goi) || []).find(x => x.nhan === n);
+  return all.map(n => '<button type="button" class="kt-lsug' + (key === 'skx' ? ' x' : '') + '" data-ksk="' + key + '" data-kn="' + esc(n) + '" aria-pressed="' + (L.indexOf(n) >= 0) + '" title="' + esc((g(n) && g(n).y ? g(n).y + ' — ' : (G.indexOf(n) < 0 ? 'Ý bạn gõ thêm — bấm để bỏ. ' : '')) + KT_SKL[key][2]) + '"><i class="bi bi-check2"></i>' + (key === 'skx' ? '<i class="bi bi-x-lg"></i>' : '') + esc(n) + '</button>').join('') +
+    '<input class="kt-skin" data-kskin="' + key + '" placeholder="' + KT_SKL[key][1] + '" aria-label="' + KT_SKL[key][1] + '" title="Gõ rồi Enter — nhiều ý cách nhau bằng dấu phẩy">';
 }
+function ktSkRowsHtml(s, e) { return '<label title="' + KT_SKL.sk[2] + '">' + KT_SKL.sk[0] + '</label><div>' + ktSkChips(s, e, 'sk') + '</div><label class="kt-lx" title="' + KT_SKL.skx[2] + '">' + KT_SKL.skx[0] + '</label><div>' + ktSkChips(s, e, 'skx') + '</div>'; }
+/** gắn nút / ô nhập kỹ năng trong root · redo(fo) = lưu + vẽ lại (fo = ô nhập cần giữ chỗ gõ) */
+function ktSkWire(root, s, e, redo) {
+  const put = (key, names) => { const oth = key === 'sk' ? 'skx' : 'sk', L = (e.inp[key] || []).slice();
+    names.forEach(n => { if (L.indexOf(n) < 0) L.push(n); }); e.inp[key] = L; e.inp[oth] = (e.inp[oth] || []).filter(x => names.indexOf(x) < 0); };
+  $$('[data-ksk]', root).forEach(b => { b.onclick = () => { const key = b.dataset.ksk, n = b.dataset.kn, L = e.inp[key] || [];
+    if (L.indexOf(n) >= 0) e.inp[key] = L.filter(x => x !== n); else put(key, [n]); redo(); }; });
+  $$('[data-kskin]', root).forEach(t => {
+    const add = () => { const N = t.value.split(/[,;\n]+/).map(x => x.replace(/\s+/g, ' ').trim().slice(0, 80)).filter(Boolean); if (!N.length) return false; t.value = ''; put(t.dataset.kskin, N); return true; };
+    t.onkeydown = ev => { if (ev.key === 'Enter' || ev.key === ',') { ev.preventDefault(); if (add()) redo(t.dataset.kskin); } };
+    t.onblur = () => { if (add()) setTimeout(() => redo(), 180); };      // rời ô mà chưa Enter vẫn giữ ý đã gõ (vẽ lại sau, không nuốt cú bấm kế tiếp)
+  });
+}
+/* (1.97.5) BUỔI TRƯỚC KHÔNG CÓ BTVN — ô của CẢ LỚP như bước 1 form kientre.click. Lưu vào bản nháp từng bé (inp.cnh = 1 / 0);
+   chưa bấm lần nào → theo kientre.click (s.nohw). Tick → bỏ % BTVN của mọi bé, AI không nhắc BTVN, Đẩy gửi kèm ô của lớp. */
+function ktCNh(s) { const e = (s.st || []).map(st => ktEd(s, st)).find(x => x.inp.cnh === 0 || x.inp.cnh === 1); return e ? e.inp.cnh === 1 : !!s.nohw; }
+function ktCNhSet(s, v) {
+  s.st.forEach(st => { const e = ktEd(s, st); e.inp.cnh = v ? 1 : 0;
+    if (v) { e.f.lam = e.f.dung = e.inp.lam = e.inp.dung = null; e.inp.hw = (e.inp.hw || []).filter(x => x !== 'n' && x !== 'q' && x !== 's'); }
+    if (!ktAbs(st)) { e.dirty = true; if (e.st === 'pushed' || e.st === 'err') e.st = 'edit'; } });
+  ktSaveCls(s); ktRepaintSess(s);
+}
+function ktCNhBtn(s) { return '<button type="button" class="kt-chip" data-kcnh aria-pressed="' + ktCNh(s) + '" title="Tick = buổi trước không giao BTVN cho CẢ LỚP: không cần nhập % BTVN từng bé, AI không nhắc tới BTVN; Đẩy sẽ tick ô này bên kientre.click">Không có bài tập về nhà · cả lớp</button>'; }
+/** nút tick BTVN của một bé — lớp không có BTVN thì chỉ còn Hôm trước vắng · Học sinh mới */
+function ktHwB(cnh) { return cnh ? KT_HWB.filter(H => H[0] === 'v' || H[0] === 'm') : KT_HWB; }
+function ktHwTip(st, H) { return H[0] === 'v' && st.pa ? 'Tự tick: buổi ' + ktDm(st.pa) + ' con vắng (theo điểm danh kientre.click) — bấm để bỏ' : H[0] === 'm' && st.nw ? 'Tự tick: hôm nay là buổi đầu tiên con học môn này (theo điểm danh kientre.click) — bấm để bỏ' : H[2]; }
+/** Nội dung buổi đang gõ (ô của thẻ hoặc của bảng) */
+function ktLcVal(s) { const i = KT.d ? KT.d.sess.indexOf(s) : -1, el = i >= 0 && ($('#ktDay [data-kss="' + i + '"] [data-klc]') || $('#ktDay [data-tss="' + i + '"] [data-klc]'));
+  return el ? el.value.trim() : ((s.st || []).map(st => ktEd(s, st).f.lc).find(Boolean) || s.lc || ''); }
+/** ô chữ tự giãn theo nội dung — không cuộn trong ô, không phải kéo tay */
+function ktFit(t) { if (!t || !t.isConnected) return; t.style.height = 'auto'; t.style.height = (t.scrollHeight + 2) + 'px'; }
+function ktAutoH(root) { $$('.kt-f textarea, textarea.kt-ta', root || document).forEach(ktFit);
+  if (!KT._fitR) { KT._fitR = 1; let tm; window.addEventListener('resize', () => { clearTimeout(tm); tm = setTimeout(() => ktAutoH($('#ktDay')), 200); }); } }
 /* (1.95) KỸ NĂNG CHỌN NHIỀU — cả lớp: KT.csk[ngày|lớp] · từng bé: e.inp.sk (lưu theo bản nháp). Tên kỹ năng (nhan) → { nhan, y } gửi AI. */
 const KT_TODO_N = [3, 7, 14, 30];
-KT.csk = {}; KT.tsel = {}; KT.todoN = KT_TODO_N.indexOf(Number(lsGet('ktTodoN', 7))) >= 0 ? Number(lsGet('ktTodoN', 7)) : 7;
+KT.csk = {}; KT.tsel = {}; KT.tsl = {}; KT.view = lsGet('ktView', '') === 'tbl' ? 'tbl' : 'card';      // (1.97.5) tsl = bé đang chọn trong Bảng KT.todoN = KT_TODO_N.indexOf(Number(lsGet('ktTodoN', 7))) >= 0 ? Number(lsGet('ktTodoN', 7)) : 7;
 function ktTodoLab(n) { return n === 30 ? '1 tháng qua' : n + ' ngày qua'; }
 function ktCSk(s) { const L = KT.csk[ktSKey(s)] || [], G = (s.les && s.les.goi) || []; return L.filter(x => G.some(g => g.nhan === x)); }
-function ktSkObj(s, L) { const G = (s.les && s.les.goi) || []; return (L || []).map(n => G.find(g => g.nhan === n)).filter(Boolean).map(g => ({ nhan: g.nhan, y: g.y || '' })); }
-function ktStSk(s, e) { return ((e.inp.sk || []).filter(x => ((s.les && s.les.goi) || []).some(g => g.nhan === x))); }
-function ktAiLab(e) { const n = (e.inp.sk || []).length; return 'AI viết' + (n ? ' · ' + n + ' kỹ năng' : ''); }
+function ktSkObj(s, L) { const G = (s.les && s.les.goi) || []; return (L || []).map(n => G.find(g => g.nhan === n) || (n ? { nhan: n } : null)).filter(Boolean).map(g => ({ nhan: g.nhan, y: g.y || '' })); }      // (1.97.5) nhận cả ý gõ thêm
+function ktStSk(s, e) { return (e.inp.sk || []).filter(Boolean); }
+function ktAiLab(e) { const n = (e.inp.sk || []).length + (e.inp.skx || []).length; return 'AI viết' + (n ? ' · ' + n + ' kỹ năng' : ''); }
 /* (1.95.2) GHI NHANH CẢ LỚP — “Khoa ngoan, còn lơ là, Lam học tốt…”: lưu trên máy theo ngày|lớp (giữ 60 mục gần nhất), máy chủ tách theo tên bé (ktClsNote_) */
 function ktCnAll() { const o = lsGet('ktCn', {}); return o && typeof o === 'object' ? o : {}; }
 function ktCnGet(s) { const o = ktCnAll()[ktSKey(s)]; return o ? String(o.t || '') : ''; }
@@ -32480,10 +32695,10 @@ async function ktAiRun(s, L, o) {
   const one = L.length === 1 && s.st.length > 1, slot = one ? ktKey(s, L[0]) : ktSKey(s);      // (1.95) theo ngày|lớp — chế độ Chưa nhận xét có thể có cùng lớp ở nhiều ngày
   if (KT.ai[slot] && KT.ai[slot].busy) return;
   KT.ai[slot] = Object.assign(KT.ai[slot] || {}, { busy: 1, codes: L.map(x => x.code) }); ktRepaintSess(s);
-  const lcIn = $('#ktDay [data-kss="' + KT.d.sess.indexOf(s) + '"] [data-klc]');
+  const lcV = ktLcVal(s);      // (1.97.5) ô Nội dung buổi của thẻ hoặc của bảng
   const prev = []; s.st.forEach(st => (st.h || []).forEach(h => { if (h.lc && !prev.some(x => x.lc === h.lc)) prev.push({ d: h.d, lc: h.lc }); }));      // nội dung các buổi trước của lớp (từ lịch sử các bé) — AI gợi ý buổi thiếu tài liệu
-  const p = { day: ktSDay(s), cls: s.cls, sjT: s.sjT, lesson: s.lesson, prog: s.prog, grades: s.grades, mat: s.mat, mat2: s.mat2, lc: lcIn ? lcIn.value : s.lc, hw: s.hw, prev: prev.sort((a, b) => String(b.d).localeCompare(String(a.d))).slice(0, 6).map(x => ktDm(x.d) + ': ' + x.lc),
-    items: L.map(st => { const e = ktEd(s, st), own = ktStSk(s, e); return { code: st.code, name: st.name, call: st.call, att: st.att, nohw: st.nohw, sk: own.length && !one ? ktSkObj(s, own) : null, inp: Object.assign({}, e.inp, { lam: e.f.lam != null ? e.f.lam : e.inp.lam, dung: e.f.dung != null ? e.f.dung : e.inp.dung }), f: st.f, h: st.h }; }),
+  const p = { day: ktSDay(s), cls: s.cls, sjT: s.sjT, lesson: s.lesson, prog: s.prog, grades: s.grades, mat: s.mat, mat2: s.mat2, lc: lcV || s.lc, hw: s.hw, prev: prev.sort((a, b) => String(b.d).localeCompare(String(a.d))).slice(0, 6).map(x => ktDm(x.d) + ': ' + x.lc),
+    items: L.map(st => { const e = ktEd(s, st), own = ktStSk(s, e); return { code: st.code, name: st.name, call: st.call, att: st.att, nohw: ktCNh(s) ? 1 : 0, sk: own.length && !one ? ktSkObj(s, own) : null, skx: (e.inp.skx || []).length ? ktSkObj(s, e.inp.skx) : null, inp: Object.assign({}, e.inp, { lam: e.f.lam != null ? e.f.lam : e.inp.lam, dung: e.f.dung != null ? e.f.dung : e.inp.dung }), f: st.f, h: st.h }; }),
     // (1.90) bản đang có của các bạn khác trong buổi → AI tránh lặp · nút gợi ý đã bấm · câu bị kiểm là trùng (Viết lại khác)
     peers: s.st.filter(st => L.indexOf(st) < 0 && !ktAbs(st)).map(st => { const f = ktEd(s, st).f; return { code: st.code, name: st.name, td: f.td || '', bt: f.bt || '', nx: f.nx || '' }; }).filter(x => x.td || x.bt || x.nx),
     cnote: ktCnGet(s), focus: o.focus || (one ? ktSkObj(s, ktStSk(s, ktEd(s, L[0]))) : ktSkObj(s, ktCSk(s))), avoid: o.avoid || [] };      // (1.95) nhiều kỹ năng: một bé → kỹ năng của bé; cả lớp → kỹ năng lớp, bé có kỹ năng riêng gửi kèm (sk)
@@ -32496,7 +32711,7 @@ async function ktAiRun(s, L, o) {
       ['td', 'bt', 'yeu', 'nx'].forEach(q => { e.f[q] = it.f[q] || ''; }); e.ai = it.f; e.alt = it.alt; e.dup = it.dup || null; e.st = 'ai'; e.dirty = false; KT.op[ktKey(s, st)] = true; });
     if (A.lc && !s.st.some(st => ktEd(s, st).f.lc)) s.st.forEach(st => { ktEd(s, st).f.lc = A.lc; });
     const nd = (A.items || []).filter(it => it.dup && it.dup.length).length;
-    ktRepaintSess(s); ktTodoPaint(); toast((KT.d && KT.d.todo ? s.cls + ': ' : '') + 'AI đã viết ' + (A.items || []).length + ' nhận xét' + (A.rw ? ' · đã tự viết lại ' + A.rw + ' bản bị trùng' : '') + (nd ? ' · ' + nd + ' bản còn câu giống nhận xét cũ (xem cảnh báo)' : '') + ' — đọc, sửa rồi bấm Đẩy', nd ? 'warn' : 'ok');
+    ktRepaintSess(s); ktTodoPaint(); toast((KT.d && KT.d.todo ? s.cls + ': ' : '') + 'AI đã viết ' + (A.items || []).length + ' nhận xét' + (A.rw ? ' · đã tự viết lại ' + A.rw + ' bản bị trùng' : '') + (A.xN ? ' · đã bỏ ' + A.xN + ' ý lặp giữa các ô' : '') + (nd ? ' · ' + nd + ' bản còn câu giống nhận xét cũ (xem cảnh báo)' : '') + ' — đọc, sửa rồi bấm Đẩy', nd ? 'warn' : 'ok');
   };
   try { const r = await rpc('ktAi', p, { quiet: true }); ktWatch(r.log, done); }
   catch (e) { KT.ai[slot].busy = 0; ktRepaintSess(s); fail(e); }
@@ -32505,16 +32720,143 @@ async function ktAiRun(s, L, o) {
 function ktPushRun(s, L, o) { o = o || {};
   L = L.filter(st => ktHasCmt(ktEd(s, st).f) || ktEd(s, st).f.lam != null);
   if (!L.length) return toast('Chưa có nhận xét để đẩy — bấm “AI viết” hoặc gõ nhận xét trước', 'warn');
-  const lcIn = $('#ktDay [data-kss="' + KT.d.sess.indexOf(s) + '"] [data-klc]'), lc = lcIn ? lcIn.value.trim() : '';
+  const lc = ktLcVal(s);
   const items = L.map(st => { const e = ktEd(s, st), f = Object.assign({}, e.f); if (lc) f.lc = lc; KT.push[ktKey(s, st)] = 'run';
     return { cls: s.cls, code: st.code, name: st.name, sid: st.sid || s.sid, rid: st.rid, st: st.st, f: f, inp: e.inp, ai: e.ai, lc: lc }; });
   ktRepaintSess(s);
-  queueRpc('ktPush', { day: ktSDay(s), teacher: KT.teacher, items: items }, { label: 'Đẩy ' + items.length + ' nhận xét sang kientre.click' }).then(r => {
+  const cs = s.core && s.st.some(st => { const c = ktEd(s, st).inp.cnh; return c === 0 || c === 1; }) ? { core: s.core, lc: lc, nohw: ktCNh(s) ? 1 : 0 } : null;      // (1.97.5) ô của cả lớp — chỉ khi giáo viên đã bấm
+  queueRpc('ktPush', Object.assign({ day: ktSDay(s), teacher: KT.teacher, items: items }, cs ? { cs: cs } : {}), { label: 'Đẩy ' + items.length + ' nhận xét sang kientre.click' }).then(r => {
     let ok = 0; (r.res || []).forEach(x => { const st = s.st.find(y => y.code === x.code); if (!st) return; const e = ktEd(s, st);
       if (x.ok) { ok++; e.st = 'pushed'; e.dirty = false; e.err = ''; st.rid = x.rid; st.st = 'marked'; st.f = Object.assign({}, e.f); KT.op[ktKey(s, st)] = false; } else { e.st = 'err'; e.err = x.err; KT.op[ktKey(s, st)] = true; } });
     items.forEach(it => { delete KT.push[ktSDay(s) + '|' + s.cls + '|' + it.code]; });
-    ktRepaintSess(s); toast((KT.d && KT.d.todo ? s.cls + ' ' + ktDm(ktSDay(s)) + ': ' : '') + (ok === items.length ? 'Đã đẩy ' + ok + ' nhận xét sang kientre.click' + ((r.res || []).some(x => x.via === 'office') ? ' (qua phiên giáo vụ — tài khoản giáo viên bị chặn ghi)' : '') : 'Đẩy được ' + ok + '/' + items.length + ' — xem lỗi dưới từng bé'), ok === items.length ? 'ok' : 'warn');
+    ktRepaintSess(s); toast((KT.d && KT.d.todo ? s.cls + ' ' + ktDm(ktSDay(s)) + ': ' : '') + (ok === items.length ? 'Đã đẩy ' + ok + ' nhận xét sang kientre.click' + ((r.res || []).some(x => x.warn) ? ' · ' + (r.res || []).find(x => x.warn).warn : '') + ((r.res || []).some(x => x.via === 'office') ? ' (qua phiên giáo vụ — tài khoản giáo viên bị chặn ghi)' : '') : 'Đẩy được ' + ok + '/' + items.length + ' — xem lỗi dưới từng bé') + (r.cw ? ' · ' + r.cw : ''), ok === items.length && !r.cw ? 'ok' : 'warn');
   }).catch(e => { items.forEach(it => { delete KT.push[ktSDay(s) + '|' + s.cls + '|' + it.code]; }); ktRepaintSess(s); if (e.code === 'KTAUTH') toast(e.message, 'err', 0, 'kt/conn'); else fail(e); });
+}
+
+/* ══ (1.97.5) GIAO DIỆN BẢNG — mỗi hàng một bé, nhóm theo lớp (nhiều lớp / nhiều ngày ở chế độ Chưa nhận xét).
+   Dùng CHUNG trạng thái với giao diện Thẻ (ktEd, bản nháp, AI viết, Đẩy) → chuyển qua lại không mất gì.
+   Ô chữ tự giãn theo nội dung (ktFit) — đọc trọn nhận xét dài, không kéo ô. Tích chọn nhiều bé → đặt nhanh Tiếp thu / BTVN / Thái độ / cờ, AI viết, Đẩy hàng loạt. ══ */
+const KT_TCOL = [['c-sel', 38, ''], ['c-name', 172, 'Học sinh'], ['', 100, 'Tiếp thu'], ['', 218, 'BTVN'], ['', 226, 'Thái độ'], ['', 230, 'Kỹ năng đạt'], ['', 230, 'Chưa đạt'],
+  ['', 260, 'Thái độ học tập'], ['', 280, 'Bài tập trên lớp'], ['', 220, 'Kiến thức còn yếu'], ['', 280, 'Nhận xét chung'], ['c-st', 150, 'Trạng thái']];
+const KT_TDS = { a: 'Tích cực', b: 'Tập trung', c: 'Hơi lơ là', d: 'Làm việc riêng', e: 'Làm chậm', f: 'Cẩn thận', g: 'Chưa cẩn thận' };
+function ktTblHtml(d) {
+  return '<div class="kt-tbar" id="ktTblBar"></div><div class="kt-tw"><table class="kt-tbl"><colgroup>' + KT_TCOL.map(c => '<col style="width:' + c[1] + 'px">').join('') + '</colgroup>' +
+    '<thead><tr>' + KT_TCOL.map((c, k) => '<th class="' + c[0] + '">' + (k ? c[2] : '<input type="checkbox" data-tall aria-label="Chọn mọi bé">') + '</th>').join('') + '</tr></thead>' +
+    d.sess.map((s, i) => ktTblSessHtml(s, i)).join('') + '</table></div>';
+}
+function ktTblLive(s) { return s.st.filter(st => !ktAbs(st)); }
+function ktTblSessHtml(s, i) {
+  const A = KT.ai[ktSKey(s)] || {}, busy = A.busy, live = ktTblLive(s), done = live.filter(st => ktDone(s, st)).length, nPu = ktPushable(s).length, td = KT.d && KT.d.todo;
+  const all = live.length && live.every(st => KT.tsl[ktKey(s, st)]), lcv = s.st.map(st => ktEd(s, st).f.lc).find(Boolean) || s.lc || A.lc || ktLcAuto(s) || '';
+  return '<tbody data-tss="' + i + '"><tr class="kt-tg"><td class="c-sel"><input type="checkbox" data-tcls' + (all ? ' checked' : '') + ' aria-label="Chọn cả lớp ' + esc(s.cls) + '"></td><td colspan="' + (KT_TCOL.length - 1) + '"><div class="kt-tgh">' +
+    (td ? '<span class="kt-dayp"><i class="bi bi-calendar3"></i>' + ktThu(s.day) + ', ' + ktDm(s.day) + '</span>' : '') + '<b>' + esc(s.cls) + '</b>' + (s.sjT ? '<span class="kt-pill">' + esc(s.sjT) + '</span>' : '') + (s.extra ? '<span class="kt-pill warn">Học bù</span>' : '') +
+    '<span class="kt-meta">' + [s.time && '<span><i class="bi bi-clock"></i> ' + esc(s.time) + '</span>', s.lesson && '<span>' + esc(s.lesson) + '</span>', '<span>' + done + '/' + live.length + ' đã nhận xét</span>'].filter(Boolean).join('') + '</span>' +
+    '<label class="kt-tlc">Nội dung buổi<input data-klc value="' + esc(lcv) + '" placeholder="VD: Ôn tập phân số"></label>' + ktCNhBtn(s) +
+    (busy ? '<span class="kt-wait"><i class="bi bi-arrow-repeat"></i> AI đang viết…</span>' : '<button class="btn sm" data-kai="all"><i class="bi bi-stars"></i> AI viết lớp</button>') +
+    '<button class="btn sm pri" data-kpu="all"' + (nPu ? '' : ' disabled') + '><i class="bi bi-send"></i> Đẩy' + (nPu ? ' ' + nPu : '') + '</button></div></td></tr>' +
+    s.st.map((st, j) => ktTblRowHtml(s, st, j)).join('') + '</tbody>';
+}
+function ktTblRowHtml(s, st, j) {
+  const e = ktEd(s, st), k = ktKey(s, st), ab = ktAbs(st), sel = !ab && !!KT.tsl[k], cnh = ktCNh(s);
+  const name = '<td class="c-name"><div class="kt-tn">' + ktAv(st.name) + '<div class="kt-rn"><b>' + esc(st.name) + '</b><small>' + esc(st.code) + '</small></div></div>' +
+    (st.st === 'missing' ? '<span class="kt-pill warn">Chưa điểm danh</span>' : ab ? '<span class="kt-pill bad">' + esc(st.att) + '</span>' : '') + '</td>';
+  const stc = '<td class="c-st">' + ktStatus(s, st) + '</td>';
+  if (ab) return '<tr class="absent" data-tst="' + j + '"><td class="c-sel"></td>' + name + '<td colspan="' + (KT_TCOL.length - 3) + '"><small class="kt-sub">Con vắng buổi này — không nhận xét</small></td>' + stc + '</tr>';
+  const opt = (v, cur, lab) => '<option value="' + v + '"' + (String(cur == null ? '' : cur) === String(v) ? ' selected' : '') + '>' + lab + '</option>';
+  const pct = (nm, v) => '<select data-kpct="' + nm + '" aria-label="' + (nm === 'lam' ? '% làm BTVN' : '% đúng BTVN') + '">' + opt('', v, '—') + [0, 25, 50, 75, 100].map(x => opt(x, v, x + '%')).join('') + '</select>';
+  const hw = e.inp.hw || [], hv = ['s', 'v', 'm', 'q'].find(x => hw.indexOf(x) >= 0) || '';
+  const tx = F => '<td class="' + (e.ai && e.ai[F[0]] && e.ai[F[0]] === e.f[F[0]] ? 'ai' : '') + '"><textarea class="kt-ta" data-kf="' + F[0] + '" rows="2" aria-label="' + F[1] + ' — ' + esc(st.name) + '" placeholder="' + (F[0] === 'yeu' ? 'Để trống nếu không có' : '') + '">' + esc(e.f[F[0]] || '') + '</textarea></td>';
+  return '<tr data-tst="' + j + '"' + (sel ? ' class="sel"' : '') + '><td class="c-sel"><input type="checkbox" data-tsel' + (sel ? ' checked' : '') + ' aria-label="Chọn ' + esc(st.name) + '"></td>' + name +
+    '<td><div class="kt-cell"><select data-tt aria-label="Tiếp thu">' + opt('', e.inp.tt, '—') + [[4, 'Tốt'], [3, 'Khá'], [2, 'TB'], [1, 'Cần kèm']].map(x => opt(x[0], e.inp.tt, x[1])).join('') + '</select></div></td>' +
+    '<td><div class="kt-cell">' + (cnh ? '<span class="kt-pill">Không có · cả lớp</span>' : '<small>làm</small>' + pct('lam', e.f.lam != null ? e.f.lam : e.inp.lam) + '<small>đúng</small>' + pct('dung', e.f.dung != null ? e.f.dung : e.inp.dung)) +
+      '<select data-thw aria-label="Ghi chú BTVN" title="' + esc(hv ? ktHwTip(st, KT_HWB.find(H => H[0] === hv)) : 'Quên làm · Quên đem bài tập · Hôm trước vắng · Học sinh mới') + '">' + opt('', hv, 'BTVN bình thường') + ktHwB(cnh).map(H => opt(H[0], hv, H[1])).join('') + '</select></div></td>' +
+    '<td><div class="kt-cell">' + Object.keys(KT_TDS).map(x => '<button type="button" class="kt-chip" data-kp="td" data-kv="' + x + '" aria-pressed="' + ((e.inp.td || []).indexOf(x) >= 0) + '">' + KT_TDS[x] + '</button>').join('') + '</div></td>' +
+    '<td><div class="kt-cell" data-tsk="sk">' + ktSkChips(s, e, 'sk') + '</div></td><td><div class="kt-cell" data-tsk="skx">' + ktSkChips(s, e, 'skx') + '</div></td>' +
+    KT_FL.map(tx).join('') +
+    '<td class="c-st">' + ktStatus(s, st) + '<div class="kt-acts"><button class="btn sm ghost" data-kai="one" title="AI viết riêng bé này"><i class="bi bi-stars"></i> ' + ktAiLab(e).replace('AI viết', 'AI') + '</button><button class="btn sm" data-kpu="one" title="Đẩy nhận xét của bé này"><i class="bi bi-send"></i></button></div></td></tr>';
+}
+function ktTblBind(D) {
+  const d = KT.d; d.sess.forEach((s, i) => ktTblBindSess(D, s, i));
+  const ta = $('[data-tall]', D); if (ta) { ta.onchange = () => { d.sess.forEach(s => ktTblLive(s).forEach(st => { KT.tsl[ktKey(s, st)] = ta.checked; })); ktTblSyncSel(D); }; }
+  ktTblSyncSel(D); ktAutoH(D); ktTblW();
+}
+/** bề rộng khung bảng đang thấy → --tw (đầu nhóm lớp gói gọn trong phần nhìn thấy, không tràn sang phải) */
+function ktTblW() { const w = $('#ktDay .kt-tw'); if (w) w.style.setProperty('--tw', w.clientWidth + 'px');
+  if (!KT._twR) { KT._twR = 1; let tm; window.addEventListener('resize', () => { clearTimeout(tm); tm = setTimeout(ktTblW, 150); }); } }
+/** cập nhật ô tích (hàng / lớp / tất cả) + thanh thao tác mà không vẽ lại bảng */
+function ktTblSyncSel(D) {
+  D = D || $('#ktDay'); if (!D || !KT.d) return; let n = 0, t = 0;
+  KT.d.sess.forEach((s, i) => { const B = $('[data-tss="' + i + '"]', D); if (!B) return; const L = ktTblLive(s);
+    L.forEach(st => { t++; if (KT.tsl[ktKey(s, st)]) n++; });
+    const c = $('[data-tcls]', B); if (c) { const k = L.filter(st => KT.tsl[ktKey(s, st)]).length; c.checked = !!L.length && k === L.length; c.indeterminate = k > 0 && k < L.length; }
+    $$('tr[data-tst]', B).forEach(tr => { const st = s.st[Number(tr.dataset.tst)], on = !!(st && KT.tsl[ktKey(s, st)]); tr.classList.toggle('sel', on); const x = $('[data-tsel]', tr); if (x) x.checked = on; }); });
+  const ta = $('[data-tall]', D); if (ta) { ta.checked = t > 0 && n === t; ta.indeterminate = n > 0 && n < t; }
+  ktTblBar();
+}
+function ktTblBindSess(D, s, i) {
+  const B = $('[data-tss="' + i + '"]', D); if (!B) return;
+  const lcIn = $('[data-klc]', B); if (lcIn) lcIn.oninput = () => { s.st.forEach(st => { const e = ktEd(s, st); e.f.lc = lcIn.value; e.dirty = true; }); ktSaveCls(s); };
+  const nh = $('[data-kcnh]', B); if (nh) nh.onclick = () => ktCNhSet(s, !ktCNh(s));
+  const tc = $('[data-tcls]', B); if (tc) tc.onchange = () => { ktTblLive(s).forEach(st => { KT.tsl[ktKey(s, st)] = tc.checked; }); ktTblSyncSel(D); };
+  const aa = $('[data-kai="all"]', B); if (aa) aa.onclick = () => ktAiRun(s, ktTodoAi(s));
+  const pa = $('[data-kpu="all"]', B); if (pa) pa.onclick = () => ktPushRun(s, ktPushable(s));
+  $$('tr[data-tst]', B).forEach(tr => {
+    const j = Number(tr.dataset.tst), st = s.st[j], e = ktEd(s, st), k = ktKey(s, st);
+    const save = () => { e.dirty = true; if (e.st === 'pushed' || e.st === 'err') e.st = 'edit'; ktSave(s, st, true); };
+    const x = $('[data-tsel]', tr); if (x) x.onchange = () => { KT.tsl[k] = x.checked; ktTblSyncSel(D); };
+    const tt = $('[data-tt]', tr); if (tt) tt.onchange = () => { e.inp.tt = tt.value; ktSave(s, st, false); };
+    $$('[data-kpct]', tr).forEach(q => { q.onchange = () => { const n = q.value === '' ? null : Number(q.value); e.f[q.dataset.kpct] = n; e.inp[q.dataset.kpct] = n; save(); }; });
+    const hw = $('[data-thw]', tr); if (hw) hw.onchange = () => { ktHwPut(e, hw.value); save(); ktTblRepaint(s, i, { j: j, sel: '[data-thw]' }); };
+    $$('[data-kp="td"]', tr).forEach(b => { b.onclick = () => { const L = e.inp.td = e.inp.td || [], q = L.indexOf(b.dataset.kv); if (q >= 0) L.splice(q, 1); else L.push(b.dataset.kv); b.setAttribute('aria-pressed', q < 0); ktSave(s, st, false); }; });
+    $$('[data-tsk]', tr).forEach(c => { const redo = fo => { ktSave(s, st, false); ktTblRepaint(s, i, { j: j, sel: fo ? '[data-kskin="' + fo + '"]' : null }); }; ktSkWire(c, s, e, redo); });
+    $$('[data-kf]', tr).forEach(t => { t.oninput = () => { e.f[t.dataset.kf] = t.value; ktFit(t); t.parentElement.classList.remove('ai'); save(); }; });
+    const ai = $('[data-kai="one"]', tr); if (ai) ai.onclick = () => ktAiRun(s, [st]);
+    const pu = $('[data-kpu="one"]', tr); if (pu) pu.onclick = () => ktPushRun(s, [st]);
+  });
+}
+/** tick BTVN một lựa chọn (bảng / thao tác nhiều bé): '' = bình thường · q · s · v · m (s/v/m loại trừ nhau như kientre.click) */
+function ktHwPut(e, v) {
+  e.inp.hw = v ? [v] : [];
+  if (KT_HW_NOPCT.indexOf(v) >= 0 && v) { e.f.lam = e.f.dung = e.inp.lam = e.inp.dung = null; }
+}
+/** vẽ lại phần của MỘT lớp trong bảng · o = { j: hàng, sel: ô cần giữ chỗ gõ } — tự giữ ô chữ đang gõ */
+function ktTblRepaint(s, i, o) {
+  const D = $('#ktDay'), B = D && $('[data-tss="' + i + '"]', D); if (!B) return D && ktPaintDay(D);
+  o = o || {}; const a = document.activeElement, fo = a && B.contains(a) && a.closest('tr[data-tst]') ? { j: a.closest('tr[data-tst]').dataset.tst, kf: a.dataset.kf, ss: a.selectionStart } : null;
+  B.outerHTML = ktTblSessHtml(s, i); ktTblBindSess(D, s, i);
+  const N = $('[data-tss="' + i + '"]', D); ktAutoH(N); ktTblSyncSel(D); ktPaintStat();
+  if (o.sel != null && o.j != null) { const t = $('tr[data-tst="' + o.j + '"] ' + o.sel, N); if (t) t.focus(); }
+  else if (fo && fo.kf) { const t = $('tr[data-tst="' + fo.j + '"] [data-kf="' + fo.kf + '"]', N); if (t) { t.focus(); try { t.setSelectionRange(fo.ss, fo.ss); } catch (e) {} } }
+}
+/** thanh thao tác trên bảng: chọn nhiều bé (nhiều lớp) → đặt nhanh, AI viết, Đẩy */
+function ktTblBar() {
+  const bar = $('#ktTblBar'), d = KT.d; if (!bar || !d) return;
+  const S = []; d.sess.forEach(s => ktTblLive(s).forEach(st => { if (KT.tsl[ktKey(s, st)]) S.push({ s: s, st: st }); }));
+  const by = () => { const m = new Map(); S.forEach(x => { if (!m.has(x.s)) m.set(x.s, []); m.get(x.s).push(x.st); }); return m; };
+  const nPu = S.filter(x => ktPushable(x.s).indexOf(x.st) >= 0).length, nCls = by().size;
+  if (!S.length) { bar.innerHTML = '<i class="bi bi-check2-square" style="color:var(--brand-600)"></i><span class="kt-sub">Tích ô đầu hàng (hoặc đầu lớp) để chọn nhiều bé — đặt Tiếp thu, BTVN, Thái độ một lần cho cả nhóm, AI viết và Đẩy hàng loạt.</span>'; return; }
+  const sel = (k, lab, L) => '<select class="kt-sel" data-bk="' + k + '" aria-label="' + lab + '"><option value="">' + lab + '</option>' + L.map(x => '<option value="' + x[0] + '">' + x[1] + '</option>').join('') + '</select>';
+  bar.innerHTML = '<b>Đã chọn ' + S.length + ' bé' + (nCls > 1 ? ' · ' + nCls + ' lớp' : '') + '</b>' +
+    sel('tt', 'Tiếp thu…', [[4, 'Tốt'], [3, 'Khá'], [2, 'TB'], [1, 'Cần kèm']]) + sel('lam', 'BTVN làm…', [0, 25, 50, 75, 100].map(x => [x, x + '%'])) + sel('dung', 'BTVN đúng…', [0, 25, 50, 75, 100].map(x => [x, x + '%'])) +
+    sel('td', 'Thêm thái độ…', Object.keys(KT_TDS).map(x => [x, KT_TDS[x]])) + sel('hw', 'Ghi chú BTVN…', [['-', 'BTVN bình thường']].concat(KT_HWB.map(H => [H[0], H[1]]))) +
+    '<span class="sp"></span><button class="btn sm ghost" data-bclr>Bỏ chọn</button><button class="btn sm" data-bai' + (KT.b && KT.b.ai ? '' : ' disabled') + '><i class="bi bi-stars"></i> AI viết ' + S.length + ' bé</button>' +
+    '<button class="btn sm pri" data-bpu' + (nPu ? '' : ' disabled') + '><i class="bi bi-send"></i> Đẩy ' + nPu + '</button>';
+  $$('[data-bk]', bar).forEach(q => { q.onchange = () => { const k = q.dataset.bk, v = q.value; if (v === '') return;
+    S.forEach(x => { const e = ktEd(x.s, x.st), dirty = () => { e.dirty = true; if (e.st === 'pushed' || e.st === 'err') e.st = 'edit'; };
+      if (k === 'tt') e.inp.tt = v;
+      else if (k === 'lam' || k === 'dung') { if (ktCNh(x.s) || ['s', 'v', 'm'].some(h => (e.inp.hw || []).indexOf(h) >= 0)) return; e.f[k] = e.inp[k] = Number(v); dirty(); }
+      else if (k === 'td') { const L = e.inp.td = e.inp.td || []; if (L.indexOf(v) < 0) L.push(v); }
+      else if (k === 'hw') { if (ktCNh(x.s) && (v === 'q' || v === 's')) return; ktHwPut(e, v === '-' ? '' : v); dirty(); }
+      ktSave(x.s, x.st, e.dirty); });
+    by().forEach((L, s) => ktTblRepaint(s, d.sess.indexOf(s)));
+    toast('Đã đặt cho ' + S.length + ' bé', 'ok'); }; });
+  $('[data-bclr]', bar).onclick = () => { KT.tsl = {}; ktTblSyncSel(); };
+  $('[data-bai]', bar).onclick = async () => { const m = by(); for (const [s, L] of m) { const T = L.filter(st => !(ktEd(s, st).st === 'pushed' && !ktEd(s, st).dirty)); if (T.length) await ktAiRun(s, T, { quiet: 1 }); }
+    toast('Đã giao AI viết ' + S.length + ' bé (' + m.size + ' lớp) — lớp nào xong hiện ngay; đọc, sửa rồi Đẩy', 'info'); };
+  $('[data-bpu]', bar).onclick = () => { const m = by(), P = []; m.forEach((L, s) => { const Q = ktPushable(s).filter(st => L.indexOf(st) >= 0); if (Q.length) P.push([s, Q]); });
+    const n = P.reduce((a, x) => a + x[1].length, 0); if (!n) return;
+    if (!window.confirm('Đẩy ' + n + ' nhận xét của ' + P.length + ' lớp sang kientre.click?\nBé đang để “Bản AI” cũng được đẩy — hãy chắc đã đọc qua.')) return;
+    P.forEach(x => ktPushRun(x[0], x[1], { quiet: 1 })); toast('Đang đẩy ' + n + ' nhận xét — chạy ngầm, tắt tab vẫn được', 'info'); };
 }
 
 /* ══ (1.85) PANEL DỮ LIỆU SONG SONG — khung chat chỉ để đọc câu trả lời; mọi số liệu đã lọc xem ở đây
