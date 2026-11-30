@@ -12,7 +12,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Kiến Trẻ">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <script>window.KT_EXEC = "https://script.google.com/macros/s/AKfycbxKXWv9Jg4KnV2ydW9tXWEsZsJIy1Ai07aHrY-cqF1i0t-RYl7xEcjsv2HuNtLC_7c/exec"; window.KT_BUILD = "2026-11-30T07:50:24.899Z";</script>
+  <script>window.KT_EXEC = "https://script.google.com/macros/s/AKfycbxKXWv9Jg4KnV2ydW9tXWEsZsJIy1Ai07aHrY-cqF1i0t-RYl7xEcjsv2HuNtLC_7c/exec"; window.KT_BUILD = "2026-11-30T08:13:20.661Z";</script>
   <script>
 /* Kiến Trẻ — APP CHẠY THẲNG TRÊN TÊN MIỀN (kientre-internal.click)
    Trang này là chính giao diện app (dựng từ src/ bằng tools/build-static.js), nằm trên GitHub Pages — không còn khung Apps Script:
@@ -32323,6 +32323,11 @@ function svMemoV(b) {
 .kt-dt{ position:static !important; opacity:1 !important; border:0; background:none; color:var(--ink); font:inherit; font-size:13px; width:auto !important }
 .kt-seg button i{ margin-right:3px }
 .kt-tl{ display:flex; gap:6px; align-items:center; flex-wrap:wrap } .kt-tl > .kt-sub{ font-weight:700; margin-right:4px }
+/* (1.97.19) bảng của báo cáo hồ sơ / nhật ký: KHÔNG theo .kt-tbl của màn Nhận xét (width:max-content; table-layout:fixed → tràn khỏi khung) */
+.kt-pf .kt-tbl, .kt-tbl.kt-log, .kt-tbl.kt-bdh{ width:100%; min-width:0; table-layout:auto }
+.kt-pf .kt-tbl td{ background:none } .kt-tbl.kt-log{ min-width:720px }
+.kt-tbl.kt-bdh{ table-layout:fixed } .kt-bdh td.k{ width:40px; color:var(--muted); white-space:nowrap } .kt-bdh td.t{ white-space:normal; font-weight:600 } .kt-bdh td.d{ width:64px; white-space:nowrap; color:var(--ink-2) } .kt-bdh td.d + td.d{ width:120px }
+.kt-bdh-m{ margin:10px 0 4px; font-size:12px; font-weight:800; color:var(--brand-700); text-transform:uppercase; letter-spacing:.04em }
 .kt-log td.b{ white-space:normal; min-width:130px } .kt-log td.c{ white-space:normal; min-width:280px; line-height:1.5 } .kt-log td.c > div{ margin-bottom:3px }
 .kt-lb{ font-size:10.5px; text-transform:uppercase; letter-spacing:.04em; color:var(--brand-700); font-weight:800; margin-right:3px }
 .kt-ph{ display:flex; gap:6px; flex-wrap:wrap; margin-top:6px } .kt-ph img{ width:64px; height:64px; object-fit:cover; border-radius:10px; border:1px solid var(--border); display:block; background:var(--surface-2) } .kt-ph a:hover img{ border-color:var(--brand-400) }
@@ -33701,7 +33706,7 @@ function ktProfView(B) {
       '<div class="kt-acts"><button class="btn pri sm" id="ktPfAi"' + (busy ? ' disabled' : '') + '><i class="bi bi-stars"></i> ' + (S ? 'Nhận xét lại' : 'AI nhận xét') + '</button>' +
         '<button class="btn sm" id="ktPfPdf"><i class="bi bi-file-earmark-pdf"></i> Xuất PDF</button>' + (S ? '<button class="btn sm ghost" id="ktPfCp"><i class="bi bi-clipboard"></i> Chép tóm tắt</button>' : '') +
         '<span class="sp"></span><span class="kt-sub">' + (S ? 'PDF gồm tóm tắt AI, biểu đồ BTVN và nhật ký buổi học' : 'Bấm AI nhận xét rồi xuất PDF để gửi phụ huynh' + (busy ? ' · chuyển tab vẫn chạy, xem ở Việc AI' : '')) + '</span></div>' +
-      '<div id="ktPfAo"></div></div>' + ktProfChart(R) + (S ? ktProfSumHtml(S, R.src) : '') + ktProfLogHtml(R);
+      '<div id="ktPfAo"></div></div>' + ktProfChart(R) + (S ? ktProfSumHtml(S, R.src) : '') + ktProfBaiHtml(R) + ktProfLogHtml(R);
     $('#ktPfBk', V).onclick = pick;
     $$('[data-kpsj]', V).forEach(b => { b.onclick = () => { const x = b.dataset.kpsj, L = (P.sjSel || []).slice(); if (!x) P.sjSel = []; else { const i = L.indexOf(x); if (i >= 0) L.splice(i, 1); else L.push(x); P.sjSel = L.length === SJ.length ? [] : L; } paint(); }; });
     const cpp = $('[data-kpph]', V); if (cpp) cpp.onclick = () => navigator.clipboard.writeText(S.thuPhuHuynh).then(() => toast('Đã chép nhận xét gửi phụ huynh', 'ok'));
@@ -33731,11 +33736,20 @@ function ktProfView(B) {
   else if (P.op) { V.innerHTML = '<div class="kt-card kt-pad">' + (typeof loadFx === 'function' ? loadFx('Đang gom nhận xét cũ của ' + P.name + '…', { c: 'cmt' }) : 'Đang tải…') + '</div>'; }
   else if (P.list) pick(); else load();
 }
+/** (1.97.19) LỊCH SỬ LỚP + ĐỦ BÀI ĐÃ HỌC (máy chủ tính từ lịch học — cả buổi chưa có nhận xét, cả lớp cũ) */
+function ktProfBaiRows(R) { return (R.baiDaHoc || []).filter(m => m.bai && m.bai.length); }
+function ktProfBaiHtml(R) {
+  const H = R.hist || [], B = ktProfBaiRows(R); if (!H.length && !B.length) return '';
+  return '<div class="kt-card kt-pad"><div class="kt-t"><b><i class="bi bi-journal-bookmark"></i> Lịch sử lớp &amp; các bài đã học</b><span class="kt-sub">Từ lịch học kientre.click — đủ mọi buổi bé có tên, kể cả buổi chưa có nhận xét và lớp cũ' + (R.lichLoi ? ' · chưa đọc được lịch: ' + esc(R.lichLoi) : '') + '</span></div>' +
+    (H.length ? '<div class="kt-tl" style="margin:8px 0 4px"><span class="kt-sub"><i class="bi bi-signpost-2"></i> ' + (H.length > 1 ? 'Chuyển lớp' : 'Lớp') + '</span>' + H.map((h, i) => '<span class="kt-pill' + (i === H.length - 1 ? ' ai' : '') + '">' + esc(h.cls) + ' · ' + ktDm(h.fr) + ' → ' + ktDm(h.to) + ' · ' + h.n + ' buổi</span>').join('<i class="bi bi-arrow-right kt-sub"></i>') + '</div>' : '') +
+    B.map(m => '<div class="kt-bdh-m">' + esc(m.mon) + ' · ' + m.bai.length + ' bài</div><div class="kt-scroll"><table class="kt-tbl kt-bdh"><tbody>' +
+      m.bai.map((x, i) => '<tr><td class="k">' + (i + 1) + '</td><td class="t">' + esc(x.ten) + (x.soBuoi > 1 ? ' <span class="kt-sub">· ' + x.soBuoi + ' buổi</span>' : '') + '</td><td class="d">' + ktDm(x.ngay) + '</td>' + (H.length > 1 ? '<td class="d">' + esc(x.lop) + '</td>' : '') + '</tr>').join('') + '</tbody></table></div>').join('') + '</div>';
+}
 /** (1.84.5) hồ sơ chỉ gồm các môn đang chọn — tính lại số buổi, vắng, % BTVN */
 function ktProfView1(R, sel) {
   if (!sel || !sel.length) return R;
   const L = R.items.filter(it => sel.indexOf(it.sj) >= 0), av = a => { const v = a.filter(x => x != null); return v.length ? Math.round(v.reduce((x, y) => x + y, 0) / v.length) : null; };
-  return Object.assign({}, R, { items: L, n: L.length, nCmt: L.filter(it => it.nx || it.td || it.bt || it.yeu).length, vang: L.filter(it => /vắng|vang|absent|nghỉ|nghi/i.test(String(it.att || ''))).length, hw: av(L.map(it => it.lam)), ok: av(L.map(it => it.dung)), mon: sel });
+  return Object.assign({}, R, { baiDaHoc: (R.baiDaHoc || []).filter(m => sel.indexOf(m.mon) >= 0), items: L, n: L.length, nCmt: L.filter(it => it.nx || it.td || it.bt || it.yeu).length, vang: L.filter(it => /vắng|vang|absent|nghỉ|nghi/i.test(String(it.att || ''))).length, hw: av(L.map(it => it.lam)), ok: av(L.map(it => it.dung)), mon: sel });
 }
 /** số liệu BTVN theo buổi (cũ → mới, tối đa 16 buổi có số) — dùng cho màn hình và PDF */
 function ktProfHw(R) { const L = R.items.filter(it => it.lam != null || it.dung != null).slice(0, 16).reverse(); return L.length >= 2 ? { type: 'line', title: 'Bài tập về nhà theo buổi', unit: '%', labels: L.map(it => ktDm(it.d)), series: [{ name: 'Làm', data: L.map(it => it.lam) }, { name: 'Đúng', data: L.map(it => it.dung) }] } : null; }
@@ -33762,7 +33776,7 @@ function ktProfLogHtml(R) {
   const multi = (R.hist || []).length > 1;
   return '<div class="kt-card"><div class="kt-pad" style="padding-bottom:0"><div class="kt-t"><b><i class="bi bi-clock-history"></i> Nhật ký buổi học &amp; nhận xét cũ</b><span class="kt-sub">' + R.items.length + ' buổi · ' + R.nCmt + ' buổi có nhận xét' + (multi ? ' · gồm cả lớp cũ' : '') + '</span></div></div>' +
     '<div class="kt-scroll tall"><table class="kt-tbl kt-log"><thead><tr><th>Ngày</th><th>Bài</th><th>Nhận xét</th><th>BTVN</th></tr></thead><tbody>' +
-    R.items.map(it => '<tr><td class="n">' + ktThu(it.d) + ' ' + ktDm(it.d) + (multi && it.cls ? '<br><span class="kt-sub">' + esc(it.cls) + '</span>' : '') + '</td><td class="b">' + esc(it.bai || it.lc || '—') + (it.tea ? '<br><span class="kt-sub">' + esc(it.tea) + '</span>' : '') + '</td>' +
+    R.items.map(it => '<tr><td class="n">' + ktThu(it.d) + ' ' + ktDm(it.d) + (multi && it.cls ? '<br><span class="kt-sub">' + esc(it.cls) + '</span>' : '') + '</td><td class="b">' + esc(it.bai || it.lc || '—') + (it.buoi && it.buoi !== it.bai ? '<br><span class="kt-sub">' + esc(it.buoi) + '</span>' : '') + (it.tea ? '<br><span class="kt-sub">' + esc(it.tea) + '</span>' : '') + '</td>' +
       '<td class="c">' + (ktProfCmt(it).map(x => '<div><b class="kt-lb">' + x[0] + '</b> ' + esc(x[1]) + '</div>').join('') || '<span class="kt-sub">' + esc(it.att || '—') + '</span>') + ktPhotos(it.ph) + '</td>' +
       '<td class="n">' + (it.lam != null ? it.lam + '%' + (it.dung != null ? '<br><span class="kt-sub">đúng ' + it.dung + '%</span>' : '') : '—') + '</td></tr>').join('') + '</tbody></table></div></div>';
 }
@@ -33772,7 +33786,8 @@ function ktProfCmt(it) { return [['Tiếp thu', it.tt], ['Thái độ', it.td], 
 /** bản tóm tắt dạng chữ (nút Chép) */
 function ktProfText(R, S) {
   const L = ['HỒ SƠ HỌC SINH · ' + R.stu.name + (R.stu.cls ? ' · ' + R.stu.cls : ''), ktDm(R.fr) + ' → ' + ktDm(R.to) + ' · ' + R.n + ' buổi · ' + R.nCmt + ' buổi có nhận xét', ''];
-  if ((R.hist || []).length > 1) L.push('Quá trình học: ' + R.hist.map(h => h.cls + ' (' + ktDm(h.fr) + '–' + ktDm(h.to) + ')').join(' → '), '');
+  if ((R.hist || []).length) L.push((R.hist.length > 1 ? 'Quá trình học: ' : 'Lớp: ') + R.hist.map(h => h.cls + ' (' + ktDm(h.fr) + '–' + ktDm(h.to) + ', ' + h.n + ' buổi)').join(' → '), '');
+  ktProfBaiRows(R).forEach(m => { L.push('BÀI ĐÃ HỌC · ' + m.mon.toUpperCase() + ' (' + m.bai.length + ' bài)'); m.bai.forEach((x, i) => L.push((i + 1) + '. ' + x.ten + ' — ' + ktDm(x.ngay) + ((R.hist || []).length > 1 ? ' · ' + x.lop : ''))); L.push(''); });
   if (!S) return L.join('\n');
   if (S.mucDo) L.push('Sức học: ' + S.mucDo);
   if (S.tongQuan) L.push(S.tongQuan, '');
@@ -33791,7 +33806,10 @@ function ktProfPdf(R, S) {
   if (!S) return toast('Chưa có phần nhận xét — bấm “Lập báo cáo” / “AI phân tích” trước rồi xuất PDF', 'warn');      // (1.84.6) PDF chỉ chứa phần nhận xét tổng hợp
   const li = L => '<ul>' + L.map(x => '<li>' + x + '</li>').join('') + '</ul>', sec = (t, inner, cls) => inner ? '<section' + (cls ? ' class="' + cls + '"' : '') + '><h2>' + t + '</h2>' + inner + '</section>' : '';
   const hw = ktProfHw(R), multi = (R.hist || []).length > 1;
-  const tl = multi ? sec('Quá trình học', '<div class="ktr-tl">' + R.hist.map((h, i) => '<span' + (i === R.hist.length - 1 ? ' class="cur"' : '') + '>' + esc(h.cls) + ' · ' + ktDm(h.fr) + ' → ' + ktDm(h.to) + ' · ' + h.n + ' buổi</span>').join('<i>→</i>') + '</div>') : '';
+  const H0 = R.hist || [], BD = ktProfBaiRows(R);      // (1.97.19) PDF luôn có lịch sử lớp + đủ bài đã học
+  const bai = BD.length ? sec('Các bài đã học', BD.map(m => '<h3 style="margin:8px 0 4px">' + esc(m.mon) + ' · ' + m.bai.length + ' bài</h3><table><thead><tr><th style="width:7%">#</th><th>Tên bài</th><th style="width:14%">Ngày học</th>' + (multi ? '<th style="width:20%">Lớp</th>' : '') + '</tr></thead><tbody>' +
+    m.bai.map((x, i) => '<tr><td class="n">' + (i + 1) + '</td><td class="b">' + esc(x.ten) + '</td><td class="d">' + ktDm(x.ngay) + '</td>' + (multi ? '<td class="d">' + esc(x.lop) + '</td>' : '') + '</tr>').join('') + '</tbody></table>').join(''), 'flow') : '';
+  const tl = H0.length ? sec(multi ? 'Quá trình học' : 'Lớp đang học', '<div class="ktr-tl">' + R.hist.map((h, i) => '<span' + (i === R.hist.length - 1 ? ' class="cur"' : '') + '>' + esc(h.cls) + ' · ' + ktDm(h.fr) + ' → ' + ktDm(h.to) + ' · ' + h.n + ' buổi</span>').join('<i>→</i>') + '</div>') : '';
   const sum = (S.tongQuan ? '<p class="ktr-lead">' + esc(S.tongQuan) + '</p>' : '') +
     sec('Kiến thức đã học', (S.daHoc || []).length ? '<table><tbody>' + S.daHoc.map(x => '<tr><td class="k">' + esc(x.mang) + '</td><td>' + esc(x.ketQua) + '</td></tr>').join('') + '</tbody></table>' : '') +
     ((S.diemManh || []).length || (S.canKem || []).length ? '<div class="ktr-two">' + ((S.diemManh || []).length ? '<section class="ktr-bx ok"><h2>Điểm mạnh</h2>' + li(S.diemManh.map(esc)) + '</section>' : '') +
@@ -33808,7 +33826,7 @@ function ktProfPdf(R, S) {
   rptPdf({ kicker: 'Nhận xét quá trình học' + (R.mon ? ' · ' + R.mon.join(', ') : ''), title: R.stu.name, sub: [R.stu.cls, R.stu.grades && 'Khối ' + R.stu.grades, R.stu.prog, R.src === 'kgs' ? 'Học gia sư (Kiến Gia Sư)' : 'Học lớp (kientre.click)'].filter(Boolean).join(' · '),
     badge: S && S.mucDo ? { k: 'Sức học', v: S.mucDo } : null,
     kpi: [{ n: R.n, t: 'buổi đã học' }, { n: R.nCmt, t: 'buổi có nhận xét' }, { n: R.vang, t: 'buổi vắng' }, { n: R.hw != null ? R.hw + '%' : '–', t: 'BTVN làm' }, { n: R.ok != null ? R.ok + '%' : '–', t: 'BTVN đúng' }, { n: ktDm(R.fr) + ' → ' + ktDm(R.to), t: 'khoảng thời gian' }],
-    body: ((R.tea || []).length ? '<p class="mu" style="margin:0 0 10px"><b>Thầy cô đã dạy:</b> ' + esc(R.tea.join(' · ')) + '</p>' : '') + tl + sum + chart + thu + log,
+    body: ((R.tea || []).length ? '<p class="mu" style="margin:0 0 10px"><b>Thầy cô đã dạy:</b> ' + esc(R.tea.join(' · ')) + '</p>' : '') + tl + sum + bai + chart + thu + log,
     file: 'Nhan xet qua trinh hoc - ' + R.stu.name + ' - ' + R.fr + ' den ' + R.to,
     foot: 'Tổng hợp từ nhận xét buổi học của thầy cô' + (R.src === 'kgs' ? ' Kiến Gia Sư' : ' Kiến Trẻ') + ' · ' + ktDm(R.fr) + '/' + String(R.fr).slice(0, 4) + ' → ' + ktDm(R.to) + '/' + String(R.to).slice(0, 4) + '.' });
 }
