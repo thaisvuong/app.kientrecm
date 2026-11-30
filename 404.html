@@ -12,7 +12,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Kiến Trẻ">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <script>window.KT_EXEC = "https://script.google.com/macros/s/AKfycbxKXWv9Jg4KnV2ydW9tXWEsZsJIy1Ai07aHrY-cqF1i0t-RYl7xEcjsv2HuNtLC_7c/exec"; window.KT_BUILD = "2026-11-30T08:13:20.661Z";</script>
+  <script>window.KT_EXEC = "https://script.google.com/macros/s/AKfycbxKXWv9Jg4KnV2ydW9tXWEsZsJIy1Ai07aHrY-cqF1i0t-RYl7xEcjsv2HuNtLC_7c/exec"; window.KT_BUILD = "2026-11-30T16:43:32.109Z";</script>
   <script>
 /* Kiến Trẻ — APP CHẠY THẲNG TRÊN TÊN MIỀN (kientre-internal.click)
    Trang này là chính giao diện app (dựng từ src/ bằng tools/build-static.js), nằm trên GitHub Pages — không còn khung Apps Script:
@@ -32449,6 +32449,18 @@ function svMemoV(b) {
 .kt-tbl tr.absent td{ color:var(--muted) } .kt-tbl tr.absent .kt-av{ opacity:.6 }
 .kt-tbl tr.sel td{ background:color-mix(in oklab, var(--brand-600) 4%, var(--surface)) }
 .kt-tbl .c-st{ white-space:nowrap } .kt-tbl .c-st .kt-acts{ margin-top:8px; gap:6px; flex-wrap:nowrap }
+/* (1.97.20) lý do “Chưa đẩy được” in ngay trong bảng — không phải mở giao diện Thẻ mới thấy */
+.kt-terr{ margin-top:6px; color:var(--danger); font-size:11.5px; line-height:1.4; white-space:normal }
+/* (1.97.20) Thái độ chia hai bên: khen | cần nhắc — mỗi bên xếp từ tích cực nhất xuống */
+.kt-tdw{ display:flex; flex-wrap:wrap; gap:6px 10px; align-items:flex-start }
+.kt-tdg{ display:flex; flex-wrap:wrap; gap:5px; min-width:0; flex:1 1 200px }
+.kt-tdg.neg{ padding-left:10px; border-left:1px dashed var(--border) }
+.kt-chip.kt-td.neg[aria-pressed="true"]{ background:color-mix(in oklab, var(--warn) 14%, var(--surface)); border-color:color-mix(in oklab, var(--warn) 45%, var(--border)); color:var(--warn) }
+.kt-seg.wrap{ flex-wrap:wrap; gap:2px }
+/* (1.97.20) ô do AI đoán sẵn — viền đứt cho tới khi giáo viên chạm vào */
+.kt-chip.gs[aria-pressed="true"], .kt-lsug.gs[aria-pressed="true"]{ border-style:dashed; border-width:1.5px }
+.kt-seg button.gs[aria-pressed="true"]{ box-shadow:0 0 0 1.5px var(--brand-600) inset, 0 1px 4px rgba(16,24,40,.14); background:color-mix(in oklab, var(--brand-600) 8%, var(--surface)) }
+.kt-tbl .kt-seg{ width:100% } .kt-tbl .kt-seg button{ height:25px; padding:0 9px; font-size:11.5px }
 .kt-tbl .c-st .btn{ padding:0 10px }
 @media (max-width:640px){
   .kt-lcs{ grid-template-columns:minmax(0, 1fr); gap:4px } .kt-lcs > label:not(:first-child){ margin-top:6px }
@@ -32561,6 +32573,25 @@ function ktLcAuto(s) {
   return [t(s && s.mat), t(s && s.mat2)].filter(Boolean).filter((x, i, a) => a.indexOf(x) === i).join('. ');
 }
 const ktHasCmt = f => !!(f && (f.nx || f.td || f.bt));
+/* (1.97.20) Ô DO AI ĐOÁN (e.inp.gi) — AI đọc nhận xét cũ của con ở MỌI MÔN rồi chọn sẵn Tiếp thu / Thái độ / Kỹ năng đạt · chưa đạt.
+   Nút đoán viền đứt; giáo viên chạm vào nhóm nào là nhóm đó thành lựa chọn của giáo viên (bỏ viền đứt). Lưu theo bản nháp nên tải lại trang vẫn còn. */
+function ktGi(e, k) { return !!(e && e.inp && e.inp.gi && e.inp.gi[k]); }
+function ktGiC(e, k) { return ktGi(e, k) ? ' gs' : ''; }
+function ktGiOff(e, k, scope, sel) {
+  if (!ktGi(e, k)) return;
+  delete e.inp.gi[k]; if (!Object.keys(e.inp.gi).length) delete e.inp.gi;
+  if (scope && sel) $$(sel, scope).forEach(x => x.classList.remove('gs'));
+}
+function ktGiN(e) { return e && e.inp && e.inp.gi ? Object.keys(e.inp.gi).length : 0; }
+/** bản đoán của AI → điền vào các ô giáo viên CHƯA chọn (ô đã chọn giữ nguyên) */
+function ktGiPut(e, g) {
+  const G = {};
+  if (g.tt && !e.inp.tt) { e.inp.tt = g.tt; G.tt = 1; }
+  if (g.td && !(e.inp.td || []).length) { e.inp.td = g.td.slice(); G.td = 1; }
+  if (g.sk && !(e.inp.sk || []).length) { e.inp.sk = g.sk.slice(); G.sk = 1; }
+  if (g.skx && !(e.inp.skx || []).length) { const x = g.skx.filter(y => (e.inp.sk || []).indexOf(y) < 0); if (x.length) { e.inp.skx = x; G.skx = 1; } }
+  if (Object.keys(G).length) e.inp.gi = Object.assign({}, e.inp.gi || {}, G);
+}
 const ktAbs = st => /vắng|absent/i.test(st.att || '');
 const ktDone = (s, st) => { const e = ktEd(s, st); return (e.st === 'pushed' && !e.dirty) || (!e.dirty && e.st !== 'ai' && e.st !== 'edit' && e.st !== 'err' && ktHasCmt(st.f)); };
 function ktPaintDay(D) {
@@ -32603,8 +32634,8 @@ function ktStatus(s, st) {
   if (pu === 'run') return '<span class="kt-wait"><i class="bi bi-arrow-repeat"></i> Đang đẩy…</span>';
   if ((KT.ai[k] && KT.ai[k].busy) || (KT.ai[ktSKey(s)] && KT.ai[ktSKey(s)].busy && (KT.ai[ktSKey(s)].codes || []).indexOf(st.code) >= 0)) return '<span class="kt-wait"><i class="bi bi-stars"></i> AI đang viết…</span>';
   if (e.st === 'pushed' && !e.dirty) return '<span class="kt-pill ok"><i class="bi bi-check2"></i> Đã đẩy</span>';
-  if (e.st === 'err') return '<span class="kt-pill bad">Chưa đẩy được</span>';
-  if (e.st === 'ai' && !e.dirty) return '<span class="kt-pill ai"><i class="bi bi-stars"></i> Bản AI</span>';
+  if (e.st === 'err') return '<span class="kt-pill bad" title="' + esc(e.err || 'kientre.click không nhận — mở bé này để xem lý do') + '">Chưa đẩy được</span>';      // (1.97.20) rê chuột thấy lý do
+  if (e.st === 'ai' && !e.dirty) return '<span class="kt-pill ai"' + (ktGiN(e) ? ' title="AI còn chọn sẵn Tiếp thu / Thái độ / Kỹ năng theo nhận xét cũ của con (các ô viền đứt) — sửa lại nếu chưa đúng"' : '') + '><i class="bi bi-stars"></i> Bản AI' + (ktGiN(e) ? ' · đoán' : '') + '</span>';
   if (e.dirty || e.st === 'edit') return '<span class="kt-pill warn">Nháp</span>';
   return ktHasCmt(st.f) ? '<span class="kt-pill ok">Có nhận xét</span>' : ktAbs(st) ? '' : '<span class="kt-pill">Chưa viết</span>';
 }
@@ -32614,14 +32645,14 @@ function ktStuHtml(s, st, j) {
   const ap = /APPROV/i.test(st.ap || '') ? '<span class="kt-pill ok">Đã duyệt</span>' : '';
   let ed = '';
   if (open) {
-    const sg = (val, lab) => '<button type="button" data-kp="tt" data-kv="' + val + '" aria-pressed="' + (String(e.inp.tt) === String(val)) + '">' + lab + '</button>';
+    const sg = (val, lab) => '<button type="button" class="' + ktGiC(e, 'tt').trim() + '" data-kp="tt" data-kv="' + val + '" aria-pressed="' + (String(e.inp.tt) === String(val)) + '">' + lab + '</button>';
     const TDS = KT_TDS, TD = (KT.b && KT.b.td) || {};
     const pct = (nm, v) => '<select data-kpct="' + nm + '" aria-label="' + (nm === 'lam' ? '% làm BTVN' : '% đúng BTVN') + '"><option value="">—</option>' + [0, 25, 50, 75, 100].map(x => '<option' + (String(v) === String(x) ? ' selected' : '') + ' value="' + x + '">' + x + '%</option>').join('') + '</select>';
     const cnh = ktCNh(s);      // (1.97.5) lưới nhãn chung — mọi hàng bắt đầu thẳng một cột
     ed = '<div class="kt-ed">' + (ab ? '' : '<div class="kt-eg"><label>Tiếp thu</label><div><span class="kt-seg">' + sg(4, 'Tốt') + sg(3, 'Khá') + sg(2, 'TB') + sg(1, 'Cần kèm') + '</span></div>' +
         '<label>BTVN</label><div>' + (cnh ? '<span class="kt-pill" title="Đã tick “Buổi trước không có BTVN” cho cả lớp">Không có · cả lớp</span>' : pct('lam', e.f.lam != null ? e.f.lam : e.inp.lam) + '<label>đúng</label>' + pct('dung', e.f.dung != null ? e.f.dung : e.inp.dung)) +
           ktHwB(cnh).map(H => '<button type="button" class="kt-chip" data-kp="hw" data-kv="' + H[0] + '" title="' + esc(ktHwTip(st, H)) + '" aria-pressed="' + ((e.inp.hw || []).indexOf(H[0]) >= 0) + '">' + H[1] + '</button>').join('') + '</div>' +      // (1.95.2) tick BTVN · (1.96.3) thêm Hôm trước vắng, Học sinh mới
-        '<label>Thái độ</label><div>' + Object.keys(TDS).map(x => '<button type="button" class="kt-chip" data-kp="td" data-kv="' + x + '" title="' + esc(TD[x] || '') + '" aria-pressed="' + ((e.inp.td || []).indexOf(x) >= 0) + '">' + TDS[x] + '</button>').join('') + '</div>' +
+        '<label>Thái độ</label><div class="kt-tdw">' + ktTdChips(e, TD) + '</div>' +      // (1.97.20) chia hai bên: khen · cần nhắc
         '<div class="kt-sks" data-ksks>' + ktSkRowsHtml(s, e) + '</div>' +      // (1.97.5) kỹ năng đạt · chưa đạt · ô nhập thêm
         '<label>Ghi chú</label><div><input class="kt-note" data-knote value="' + esc(e.inp.note || '') + '" placeholder="Ghi chú nhanh cho AI" title="VD: hay sai dấu phẩy, làm nhanh bài nâng cao"></div></div>') +
       '<div class="kt-fs">' + KT_FL.map(F => '<div class="kt-f' + (e.ai && e.ai[F[0]] && e.ai[F[0]] === e.f[F[0]] ? ' ai' : '') + '"><span>' + F[1] + (e.alt && e.alt[F[0]] ? '<button type="button" data-kalt="' + F[0] + '">Phương án khác</button>' : '') + '</span><textarea data-kf="' + F[0] + '" rows="3" placeholder="' + (F[0] === 'nx' ? 'Không bắt buộc' : '') + '">' + esc(e.f[F[0]] || '') + '</textarea></div>').join('') + '</div>' +
@@ -32641,6 +32672,7 @@ function ktBindSess(D, s, i) {
     const st = s.st[Number(el.dataset.kst)], e = ktEd(s, st), k = ktKey(s, st), save = () => { e.dirty = true; if (e.st === 'pushed' || e.st === 'err') e.st = 'edit'; ktSave(s, st, true); };
     $('[data-ktg]', el).onclick = () => { KT.op[k] = !el.classList.contains('open'); ktRepaintSess(s); };
     $$('[data-kp]', el).forEach(b => { b.onclick = () => { const g = b.dataset.kp, v = b.dataset.kv;
+      ktGiOff(e, g, el, '[data-kp="' + g + '"]');      // (1.97.20) giáo viên đã chạm → không còn là ô AI đoán
       if (g === 'tt') { e.inp.tt = String(e.inp.tt) === v ? '' : v; $$('[data-kp="tt"]', el).forEach(x => x.setAttribute('aria-pressed', String(e.inp.tt) === x.dataset.kv)); }
       else { const L = e.inp[g] = e.inp[g] || [], q = L.indexOf(v); if (q >= 0) L.splice(q, 1); else L.push(v); b.setAttribute('aria-pressed', q < 0);      // td = thái độ · (1.95.2) hw = tick BTVN
         if (g === 'hw' && q < 0 && KT_HW_ONE.indexOf(v) >= 0) KT_HW_ONE.split('').filter(x => x !== v).forEach(x => { const i = L.indexOf(x); if (i >= 0) L.splice(i, 1); const xb = $('[data-kp="hw"][data-kv="' + x + '"]', el); if (xb) xb.setAttribute('aria-pressed', false); });      // (1.96.3) 3 ô của kientre.click loại trừ nhau
@@ -32709,7 +32741,7 @@ const KT_SKL = { sk: ['Kỹ năng đạt', '+ Thêm kỹ năng đạt', 'Con là
 function ktSkG(s) { return ((s && s.les && s.les.goi) || []).map(g => g.nhan); }
 function ktSkChips(s, e, key) {
   const G = ktSkG(s), L = (e.inp[key] || []), all = G.concat(L.filter(x => G.indexOf(x) < 0)), g = n => ((s.les && s.les.goi) || []).find(x => x.nhan === n);
-  return all.map(n => '<button type="button" class="kt-lsug' + (key === 'skx' ? ' x' : '') + '" data-ksk="' + key + '" data-kn="' + esc(n) + '" aria-pressed="' + (L.indexOf(n) >= 0) + '" title="' + esc((g(n) && g(n).y ? g(n).y + ' — ' : (G.indexOf(n) < 0 ? 'Ý bạn gõ thêm — bấm để bỏ. ' : '')) + KT_SKL[key][2]) + '"><i class="bi bi-check2"></i>' + (key === 'skx' ? '<i class="bi bi-x-lg"></i>' : '') + esc(n) + '</button>').join('') +
+  return all.map(n => '<button type="button" class="kt-lsug' + (key === 'skx' ? ' x' : '') + ktGiC(e, key) + '" data-ksk="' + key + '" data-kn="' + esc(n) + '" aria-pressed="' + (L.indexOf(n) >= 0) + '" title="' + esc((g(n) && g(n).y ? g(n).y + ' — ' : (G.indexOf(n) < 0 ? 'Ý bạn gõ thêm — bấm để bỏ. ' : '')) + KT_SKL[key][2] + (ktGi(e, key) ? ' · AI đoán theo sức học của con — sửa nếu chưa đúng' : '')) + '"><i class="bi bi-check2"></i>' + (key === 'skx' ? '<i class="bi bi-x-lg"></i>' : '') + esc(n) + '</button>').join('') +
     '<input class="kt-skin" data-kskin="' + key + '" placeholder="' + KT_SKL[key][1] + '" aria-label="' + KT_SKL[key][1] + '" title="Gõ rồi Enter — nhiều ý cách nhau bằng dấu phẩy">';
 }
 function ktSkRowsHtml(s, e) { return '<label title="' + KT_SKL.sk[2] + '">' + KT_SKL.sk[0] + '</label><div>' + ktSkChips(s, e, 'sk') + '</div><label class="kt-lx" title="' + KT_SKL.skx[2] + '">' + KT_SKL.skx[0] + '</label><div>' + ktSkChips(s, e, 'skx') + '</div>'; }
@@ -32718,9 +32750,10 @@ function ktSkWire(root, s, e, redo) {
   const put = (key, names) => { const oth = key === 'sk' ? 'skx' : 'sk', L = (e.inp[key] || []).slice();
     names.forEach(n => { if (L.indexOf(n) < 0) L.push(n); }); e.inp[key] = L; e.inp[oth] = (e.inp[oth] || []).filter(x => names.indexOf(x) < 0); };
   $$('[data-ksk]', root).forEach(b => { b.onclick = () => { const key = b.dataset.ksk, n = b.dataset.kn, L = e.inp[key] || [];
+    ktGiOff(e, key, root, '[data-ksk="' + key + '"]');      // (1.97.20) giáo viên đã chạm → hết là ô AI đoán
     if (L.indexOf(n) >= 0) e.inp[key] = L.filter(x => x !== n); else put(key, [n]); redo(null, 1); }; });      // (1.97.10) chỉ đổi màu nút tại chỗ — không vẽ lại khối kỹ năng
   $$('[data-kskin]', root).forEach(t => {
-    const add = () => { const N = t.value.split(/[,;\n]+/).map(x => x.replace(/\s+/g, ' ').trim().slice(0, 80)).filter(Boolean); if (!N.length) return false; t.value = ''; put(t.dataset.kskin, N); return true; };
+    const add = () => { const N = t.value.split(/[,;\n]+/).map(x => x.replace(/\s+/g, ' ').trim().slice(0, 80)).filter(Boolean); if (!N.length) return false; t.value = ''; ktGiOff(e, t.dataset.kskin); put(t.dataset.kskin, N); return true; };
     t.onkeydown = ev => { if (ev.key === 'Enter' || ev.key === ',') { ev.preventDefault(); if (add()) redo(t.dataset.kskin); } };
     t.onblur = () => { if (add()) setTimeout(() => redo(), 180); };      // rời ô mà chưa Enter vẫn giữ ý đã gõ (vẽ lại sau, không nuốt cú bấm kế tiếp)
   });
@@ -32845,10 +32878,11 @@ async function ktAiRun(s, L, o) {
     const A = o.actions; if (!one) { KT.ai[ktSKey(s)].lc = A.lc; KT.ai[ktSKey(s)].goi = A.goi; }
     (A.items || []).forEach(it => { const st = s.st.find(x => x.code === it.code); if (!st) return; const e = ktEd(s, st);
       if (e.dirty && e.st !== 'ai' && ktHasCmt(e.f) && !one) { e.alt = it.f; return; }      // bé đã sửa tay → giữ bản tay, bản AI thành “phương án khác”
-      ['td', 'bt', 'yeu', 'nx'].forEach(q => { e.f[q] = it.f[q] || ''; }); e.ai = it.f; e.alt = it.alt; e.dup = it.dup || null; e.st = 'ai'; e.dirty = false; KT.op[ktKey(s, st)] = true; });
+      ['td', 'bt', 'yeu', 'nx'].forEach(q => { e.f[q] = it.f[q] || ''; }); e.ai = it.f; e.alt = it.alt; e.dup = it.dup || null; e.st = 'ai'; e.dirty = false; KT.op[ktKey(s, st)] = true;
+      if (it.gi) ktGiPut(e, it.gi); });      // (1.97.20) AI chọn sẵn Tiếp thu / Thái độ / Kỹ năng — chỉ điền ô còn trống
     if (A.lc && !s.st.some(st => ktEd(s, st).f.lc)) s.st.forEach(st => { ktEd(s, st).f.lc = A.lc; });
-    const nd = (A.items || []).filter(it => it.dup && it.dup.length).length;
-    ktRepaintSess(s); ktTodoPaint(); toast((KT.d && KT.d.todo ? s.cls + ': ' : '') + 'AI đã viết ' + (A.items || []).length + ' nhận xét' + (A.rw ? ' · đã tự viết lại ' + A.rw + ' bản bị trùng' : '') + (A.xN ? ' · đã bỏ ' + A.xN + ' ý lặp giữa các ô' : '') + (nd ? ' · ' + nd + ' bản còn câu giống nhận xét cũ (xem cảnh báo)' : '') + ' — đọc, sửa rồi bấm Đẩy', nd ? 'warn' : 'ok');
+    const nd = (A.items || []).filter(it => it.dup && it.dup.length).length, ng = L.filter(st => ktGiN(ktEd(s, st))).length;      // (1.97.20) số bé có ô AI chọn sẵn
+    ktRepaintSess(s); ktTodoPaint(); toast((KT.d && KT.d.todo ? s.cls + ': ' : '') + 'AI đã viết ' + (A.items || []).length + ' nhận xét' + (ng ? ' · chọn sẵn Tiếp thu / Thái độ / Kỹ năng cho ' + ng + ' bé (ô viền đứt) theo nhận xét cũ của con' : '') + (A.rw ? ' · đã tự viết lại ' + A.rw + ' bản bị trùng' : '') + (A.xN ? ' · đã bỏ ' + A.xN + ' ý lặp giữa các ô' : '') + (nd ? ' · ' + nd + ' bản còn câu giống nhận xét cũ (xem cảnh báo)' : '') + ' — đọc, sửa rồi bấm Đẩy', nd ? 'warn' : 'ok');
   };
   try { const r = await rpc('ktAi', p, { quiet: true }); ktWatch(r.log, done); }
   catch (e) { KT.ai[slot].busy = 0; ktRepaintSess(s); fail(e); }
@@ -32873,10 +32907,16 @@ function ktPushRun(s, L, o) { o = o || {};
 /* ══ (1.97.5) GIAO DIỆN BẢNG — mỗi hàng một bé, nhóm theo lớp (nhiều lớp / nhiều ngày ở chế độ Chưa nhận xét).
    Dùng CHUNG trạng thái với giao diện Thẻ (ktEd, bản nháp, AI viết, Đẩy) → chuyển qua lại không mất gì.
    Ô chữ tự giãn theo nội dung (ktFit) — đọc trọn nhận xét dài, không kéo ô. Tích chọn nhiều bé → đặt nhanh Tiếp thu / BTVN / Thái độ / cờ, AI viết, Đẩy hàng loạt. ══ */
-const KT_TCOL = [['c-sel', 38, ''], ['c-name', 172, 'Học sinh'], ['', 100, 'Tiếp thu'], ['', 218, 'BTVN'], ['', 262, 'Thái độ'], ['', 230, 'Kỹ năng đạt'], ['', 230, 'Chưa đạt'],
+const KT_TCOL = [['c-sel', 38, ''], ['c-name', 172, 'Học sinh'], ['', 132, 'Tiếp thu'], ['', 218, 'BTVN'], ['', 262, 'Thái độ'], ['', 230, 'Kỹ năng đạt'], ['', 230, 'Chưa đạt'],
   ['', 270, 'Thái độ học tập'], ['', 300, 'Khả năng vận dụng trên lớp'], ['', 280, 'Nhận xét'], ['c-st', 150, 'Trạng thái']];
 const KT_TDS = { a: 'Tích cực', b: 'Tập trung', h: 'Ngoan', i: 'Hay hỏi bài', j: 'Làm nhanh', f: 'Cẩn thận', k: 'Có tiến bộ', o: 'Hợp tác tốt',
   c: 'Hơi lơ là', d: 'Làm việc riêng', e: 'Làm chậm', g: 'Chưa cẩn thận', n: 'Trình bày chưa gọn', l: 'Rụt rè', p: 'Cần nhắc nhở', m: 'Mệt' };      // (1.97.9) thêm lựa chọn — khớp KT_TD máy chủ
+/* (1.97.20) THÁI ĐỘ CHIA HAI BÊN: nhóm khen (xanh) và nhóm cần nhắc (cam), mỗi nhóm xếp từ tích cực nhất → kém dần. */
+const KT_TD_POS = ['a', 'i', 'b', 'o', 'h', 'f', 'j', 'k'], KT_TD_NEG = ['l', 'm', 'n', 'g', 'e', 'c', 'p', 'd'];
+function ktTdChips(e, TD) {
+  const on = e.inp.td || [], g = ktGiC(e, 'td'), chip = (x, neg) => '<button type="button" class="kt-chip kt-td' + (neg ? ' neg' : '') + g + '" data-kp="td" data-kv="' + x + '" title="' + esc(((TD && TD[x]) || '') + (g ? ' · AI đoán theo nhận xét cũ — sửa nếu chưa đúng' : '')) + '" aria-pressed="' + (on.indexOf(x) >= 0) + '">' + KT_TDS[x] + '</button>';
+  return '<span class="kt-tdg">' + KT_TD_POS.map(x => chip(x, 0)).join('') + '</span><span class="kt-tdg neg">' + KT_TD_NEG.map(x => chip(x, 1)).join('') + '</span>';
+}
 function ktTblHtml(d) {
   return '<div class="kt-tbar" id="ktTblBar"></div><div class="kt-tw"><table class="kt-tbl"><colgroup>' + KT_TCOL.map(c => '<col style="width:' + c[1] + 'px">').join('') + '</colgroup>' +
     '<thead><tr>' + KT_TCOL.map((c, k) => '<th class="' + c[0] + '">' + (k ? c[2] : '<input type="checkbox" data-tall aria-label="Chọn mọi bé">') + '</th>').join('') + '</tr></thead>' +
@@ -32905,13 +32945,13 @@ function ktTblRowHtml(s, st, j) {
   const hw = e.inp.hw || [], hv = ['s', 'v', 'm', 'q'].find(x => hw.indexOf(x) >= 0) || '';
   const tx = F => '<td class="' + (e.ai && e.ai[F[0]] && e.ai[F[0]] === e.f[F[0]] ? 'ai' : '') + '"><textarea class="kt-ta" data-kf="' + F[0] + '" rows="2" aria-label="' + F[1] + ' — ' + esc(st.name) + '" placeholder="' + (F[0] === 'nx' ? 'Không bắt buộc' : '') + '">' + esc(e.f[F[0]] || '') + '</textarea></td>';
   return '<tr data-tst="' + j + '"' + (sel ? ' class="sel"' : '') + '><td class="c-sel"><input type="checkbox" data-tsel' + (sel ? ' checked' : '') + ' aria-label="Chọn ' + esc(st.name) + '"></td>' + name +
-    '<td><div class="kt-cell"><select data-tt aria-label="Tiếp thu">' + opt('', e.inp.tt, '—') + [[4, 'Tốt'], [3, 'Khá'], [2, 'TB'], [1, 'Cần kèm']].map(x => opt(x[0], e.inp.tt, x[1])).join('') + '</select></div></td>' +
+    '<td><div class="kt-cell"><span class="kt-seg wrap">' + [[4, 'Tốt'], [3, 'Khá'], [2, 'TB'], [1, 'Cần kèm']].map(x => '<button type="button" class="' + ktGiC(e, 'tt').trim() + '" data-tt data-kv="' + x[0] + '" aria-pressed="' + (String(e.inp.tt) === String(x[0])) + '">' + x[1] + '</button>').join('') + '</span></div></td>' +      // (1.97.20) nút ra ngoài — không phải mở danh sách
     '<td><div class="kt-cell">' + (cnh ? '<span class="kt-pill">Không có · cả lớp</span>' : '<small>làm</small>' + pct('lam', e.f.lam != null ? e.f.lam : e.inp.lam) + '<small>đúng</small>' + pct('dung', e.f.dung != null ? e.f.dung : e.inp.dung)) +
       '<select data-thw aria-label="Ghi chú BTVN" title="' + esc(hv ? ktHwTip(st, KT_HWB.find(H => H[0] === hv)) : 'Quên làm · Quên đem bài tập · Hôm trước vắng · Học sinh mới') + '">' + opt('', hv, 'BTVN bình thường') + ktHwB(cnh).map(H => opt(H[0], hv, H[1])).join('') + '</select></div></td>' +
-    '<td><div class="kt-cell">' + Object.keys(KT_TDS).map(x => '<button type="button" class="kt-chip" data-kp="td" data-kv="' + x + '" aria-pressed="' + ((e.inp.td || []).indexOf(x) >= 0) + '">' + KT_TDS[x] + '</button>').join('') + '</div></td>' +
+    '<td><div class="kt-cell kt-tdw">' + ktTdChips(e, (KT.b && KT.b.td) || {}) + '</div></td>' +      // (1.97.20) chia hai bên: khen · cần nhắc
     '<td><div class="kt-cell" data-tsk="sk">' + ktSkChips(s, e, 'sk') + '</div></td><td><div class="kt-cell" data-tsk="skx">' + ktSkChips(s, e, 'skx') + '</div></td>' +
     KT_FL.map(tx).join('') +
-    '<td class="c-st">' + ktStatus(s, st) + '<div class="kt-acts"><button class="btn sm ghost" data-kai="one" title="AI viết riêng bé này"><i class="bi bi-stars"></i> ' + ktAiLab(e).replace('AI viết', 'AI') + '</button><button class="btn sm" data-kpu="one" title="Đẩy nhận xét của bé này"><i class="bi bi-send"></i></button></div></td></tr>';
+    '<td class="c-st">' + ktStatus(s, st) + (e.st === 'err' && e.err ? '<div class="kt-terr"><i class="bi bi-exclamation-triangle"></i> ' + esc(e.err) + '</div>' : '') + '<div class="kt-acts"><button class="btn sm ghost" data-kai="one" title="AI viết riêng bé này"><i class="bi bi-stars"></i> ' + ktAiLab(e).replace('AI viết', 'AI') + '</button><button class="btn sm" data-kpu="one" title="Đẩy nhận xét của bé này"><i class="bi bi-send"></i></button></div></td></tr>';
 }
 function ktTblBind(D) {
   const d = KT.d; d.sess.forEach((s, i) => ktTblBindSess(D, s, i));
@@ -32942,10 +32982,10 @@ function ktTblBindSess(D, s, i) {
     const j = Number(tr.dataset.tst), st = s.st[j], e = ktEd(s, st), k = ktKey(s, st);
     const save = () => { e.dirty = true; if (e.st === 'pushed' || e.st === 'err') e.st = 'edit'; ktSave(s, st, true); };
     const x = $('[data-tsel]', tr); if (x) x.onchange = () => { KT.tsl[k] = x.checked; ktTblSyncSel(D); };
-    const tt = $('[data-tt]', tr); if (tt) tt.onchange = () => { e.inp.tt = tt.value; ktSave(s, st, false); };
+    $$('[data-tt]', tr).forEach(b => { b.onclick = () => { ktGiOff(e, 'tt', tr, '[data-tt]'); e.inp.tt = String(e.inp.tt) === b.dataset.kv ? '' : b.dataset.kv; $$('[data-tt]', tr).forEach(x => x.setAttribute('aria-pressed', String(e.inp.tt) === x.dataset.kv)); ktSave(s, st, false); }; });      // (1.97.20) bấm lại = bỏ chọn
     $$('[data-kpct]', tr).forEach(q => { q.onchange = () => { const n = q.value === '' ? null : Number(q.value); e.f[q.dataset.kpct] = n; e.inp[q.dataset.kpct] = n; save(); }; });
     const hw = $('[data-thw]', tr); if (hw) hw.onchange = () => { ktHwPut(e, hw.value); save(); ktTblRepaint(s, i, { j: j, sel: '[data-thw]' }); };
-    $$('[data-kp="td"]', tr).forEach(b => { b.onclick = () => { const L = e.inp.td = e.inp.td || [], q = L.indexOf(b.dataset.kv); if (q >= 0) L.splice(q, 1); else L.push(b.dataset.kv); b.setAttribute('aria-pressed', q < 0); ktSave(s, st, false); }; });
+    $$('[data-kp="td"]', tr).forEach(b => { b.onclick = () => { ktGiOff(e, 'td', tr, '[data-kp="td"]'); const L = e.inp.td = e.inp.td || [], q = L.indexOf(b.dataset.kv); if (q >= 0) L.splice(q, 1); else L.push(b.dataset.kv); b.setAttribute('aria-pressed', q < 0); ktSave(s, st, false); }; });
     $$('[data-tsk]', tr).forEach(c => { const redo = (fo, soft) => { ktSave(s, st, false); if (soft) return ktSkSync(tr, e);      // (1.97.10) tick kỹ năng không vẽ lại cả bảng của lớp
       ktTblRepaint(s, i, { j: j, sel: fo ? '[data-kskin="' + fo + '"]' : null }); }; ktSkWire(c, s, e, redo); });
     $$('[data-kf]', tr).forEach(t => { t.oninput = () => { e.f[t.dataset.kf] = t.value; ktFit(t); t.parentElement.classList.remove('ai'); save(); }; });
@@ -32977,11 +33017,12 @@ function ktTblBar() {
   const sel = (k, lab, L) => '<select class="kt-sel" data-bk="' + k + '" aria-label="' + lab + '"><option value="">' + lab + '</option>' + L.map(x => '<option value="' + x[0] + '">' + x[1] + '</option>').join('') + '</select>';
   bar.innerHTML = '<b>Đã chọn ' + S.length + ' bé' + (nCls > 1 ? ' · ' + nCls + ' lớp' : '') + '</b>' +
     sel('tt', 'Tiếp thu…', [[4, 'Tốt'], [3, 'Khá'], [2, 'TB'], [1, 'Cần kèm']]) + sel('lam', 'BTVN làm…', [0, 25, 50, 75, 100].map(x => [x, x + '%'])) + sel('dung', 'BTVN đúng…', [0, 25, 50, 75, 100].map(x => [x, x + '%'])) +
-    sel('td', 'Thêm thái độ…', Object.keys(KT_TDS).map(x => [x, KT_TDS[x]])) + sel('hw', 'Ghi chú BTVN…', [['-', 'BTVN bình thường']].concat(KT_HWB.map(H => [H[0], H[1]]))) +
+    sel('td', 'Thêm thái độ…', KT_TD_POS.concat(KT_TD_NEG).map(x => [x, (KT_TD_NEG.indexOf(x) >= 0 ? '− ' : '+ ') + KT_TDS[x]])) + sel('hw', 'Ghi chú BTVN…', [['-', 'BTVN bình thường']].concat(KT_HWB.map(H => [H[0], H[1]]))) +
     '<span class="sp"></span><button class="btn sm ghost" data-bclr>Bỏ chọn</button><button class="btn sm" data-bai' + (KT.b && KT.b.ai ? '' : ' disabled') + '><i class="bi bi-stars"></i> AI viết ' + S.length + ' bé</button>' +
     '<button class="btn sm pri" data-bpu' + (nPu ? '' : ' disabled') + '><i class="bi bi-send"></i> Đẩy ' + nPu + '</button>';
   $$('[data-bk]', bar).forEach(q => { q.onchange = () => { const k = q.dataset.bk, v = q.value; if (v === '') return;
     S.forEach(x => { const e = ktEd(x.s, x.st), dirty = () => { e.dirty = true; if (e.st === 'pushed' || e.st === 'err') e.st = 'edit'; };
+      ktGiOff(e, k === 'lam' || k === 'dung' || k === 'hw' ? 'hw' : k);
       if (k === 'tt') e.inp.tt = v;
       else if (k === 'lam' || k === 'dung') { if (ktCNh(x.s) || ['s', 'v', 'm'].some(h => (e.inp.hw || []).indexOf(h) >= 0)) return; e.f[k] = e.inp[k] = Number(v); dirty(); }
       else if (k === 'td') { const L = e.inp.td = e.inp.td || []; if (L.indexOf(v) < 0) L.push(v); }
