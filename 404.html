@@ -12,7 +12,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Kiến Trẻ">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <script>window.KT_EXEC = "https://script.google.com/macros/s/AKfycbxKXWv9Jg4KnV2ydW9tXWEsZsJIy1Ai07aHrY-cqF1i0t-RYl7xEcjsv2HuNtLC_7c/exec"; window.KT_BUILD = "2026-11-29T13:32:54.569Z";</script>
+  <script>window.KT_EXEC = "https://script.google.com/macros/s/AKfycbxKXWv9Jg4KnV2ydW9tXWEsZsJIy1Ai07aHrY-cqF1i0t-RYl7xEcjsv2HuNtLC_7c/exec"; window.KT_BUILD = "2026-11-30T02:47:42.443Z";</script>
   <script>
 /* Kiến Trẻ — APP CHẠY THẲNG TRÊN TÊN MIỀN (kientre-internal.click)
    Trang này là chính giao diện app (dựng từ src/ bằng tools/build-static.js), nằm trên GitHub Pages — không còn khung Apps Script:
@@ -2742,6 +2742,8 @@ html[data-glass] .kc-d.today .kc-dh{ background:#EEF3FF !important }
 /* (1.51) nút Ứng dụng cố định cạnh chuông (mọi ứng dụng) */
 .tb-apps{ flex-shrink:0 } .tb-apps i{ font-size:17px }
 .tb-ai{ position:relative; flex-shrink:0 } .tb-ai i{ font-size:17px } .tb-ai em{ position:absolute; top:6px; right:6px; width:8px; height:8px; border-radius:50%; background:var(--danger); box-shadow:0 0 0 2px var(--surface) }      /* (1.82.13) Trợ lý AI nhanh */
+.tb-agb{ position:relative; flex-shrink:0 } .tb-agb i{ font-size:16px } .tb-agb em{ position:absolute; top:5px; right:5px; min-width:15px; height:15px; padding:0 3px; border-radius:999px; background:#16A34A; color:#fff; font-style:normal; font-size:10px; font-weight:700; line-height:15px; text-align:center; box-shadow:0 0 0 2px var(--surface) }
+.tb-agb.on{ color:var(--primary); background:color-mix(in oklab, var(--primary) 12%, transparent) }      /* (1.97.10) Bảng việc agent — mở được ở mọi tab */
 .aiq{ position:fixed; z-index:880; display:flex; flex-direction:column; max-height:min(620px, calc(100vh - 90px)); background:var(--surface); border:1px solid var(--border); border-radius:16px; box-shadow:var(--sh-3); animation:popIn 180ms var(--spring); overflow:hidden }
 .aiq-h{ display:flex; align-items:center; gap:8px; padding:10px 10px 10px 12px; border-bottom:1px solid var(--border) } .aiq-h .t{ flex:1; min-width:0; display:flex; flex-direction:column } .aiq-h small{ color:var(--muted); font-size:11.5px }
 .aiq-b{ flex:1; min-height:160px; overflow-y:auto; padding:12px; display:flex; flex-direction:column; gap:8px; font-size:13px } .aiq-b .of-m.me{ align-self:flex-end; max-width:85%; padding:7px 11px; border-radius:14px 14px 4px 14px; background:var(--brand-700, #2E4A7D); color:#fff }
@@ -6499,6 +6501,7 @@ html[data-ux=mail] .ax-card{ background:var(--mx-sf)!important; border-radius:20
       <button type="button" class="ibtn tb-apps" id="tbApps" onclick="modMenu(this)" title="Ứng dụng — đổi nhanh sang Kiến Task, Thư viện, Lớp gia sư…" aria-label="Ứng dụng" hidden><i class="bi bi-grid-3x3-gap"></i></button>
       <button type="button" class="ibtn tb-ai" id="tbAi" onclick="aiOfficeGo()" title="Mở Văn phòng AI" aria-label="Mở Văn phòng AI" hidden><i class="bi bi-robot"></i><em id="tbAiN" hidden></em></button>
       <button type="button" class="ibtn tb-pip" id="tbPip" onclick="ofPipToggle()" title="Cửa sổ nhỏ Tòa nhà AI — xem mini agent chạy tới lớp khi đang gán / duyệt bài" aria-label="Cửa sổ nhỏ Tòa nhà AI" hidden><i class="bi bi-pip"></i></button>
+      <button type="button" class="ibtn tb-agb" id="tbAgb" onclick="ofAgbToggle()" title="Bảng việc agent — ai đang làm gì, ở phòng học nào (trực tiếp, xem được ở mọi tab)" aria-label="Bảng việc agent" aria-expanded="false" hidden><i class="bi bi-broadcast"></i><em id="tbAgbN" hidden></em></button>
       <button type="button" class="ibtn tb-mode" id="tbMode" onclick="uiModeToggle()" title="Chế độ tối / sáng" aria-label="Chế độ tối / sáng"><i class="bi bi-moon-stars"></i></button>
       <button type="button" class="ibtn tb-bell" id="ntBtn" onclick="ntOpen(this)" title="Thông báo" aria-label="Thông báo"><i class="bi bi-bell"></i><em id="ntN" hidden></em></button>
       <button type="button" class="ob-pill ok" id="obPill" onclick="obPanel()"><i class="ob-dot"></i><span>Đã đồng bộ</span></button>
@@ -9169,6 +9172,7 @@ function buildNav(L) {
   { const ab = $('#tbApps'); if (ab) ab.hidden = !items.some(x => x.r === 'apps'); if (ab && !ab.hidden) items = items.filter(x => x.r !== 'apps'); }
   { const ai = $('#tbAi'); if (ai) ai.hidden = !aiQuickOk(); }
   { const pp = $('#tbPip'), ok = typeof ofPipOk === 'function' && ofPipOk(); if (pp) { pp.hidden = !ok; if (ok && lsGet('ofPip', 0) && !$('#ofPip')) setTimeout(() => ofPipToggle(true), 1200); } }      // (1.97.6) cửa sổ nhỏ Tòa nhà AI — bật lại nếu lần trước đang mở      // (1.82.13) nút Trợ lý AI trên thanh trên cùng      // gia sư: tab Tổng quan mang tên “Trang chủ” ở cả tiêu đề trang
+  { const ab = $('#tbAgb'), ok = typeof ofAgbOk === 'function' && ofAgbOk(); if (ab) { ab.hidden = !ok; if (ok) setTimeout(() => { if (typeof ofAgbKeep === 'function') ofAgbKeep(); }, 300); } }      // (1.97.10) Bảng việc agent — mở được ở mọi tab khi có quyền dùng Trợ lý AI
   let h = '<div class="nav-mark" id="navMark"></div>';
   // ray: tab của ứng dụng trước, tab dùng chung (chỉ biểu tượng) dồn xuống đáy — không chia nhóm
   [{ id: '_t' }].forEach(G => {      // tên ứng dụng hiện ở cạnh logo (brandPaint) nên không lặp nhãn nhóm ở đây
@@ -9701,6 +9705,7 @@ async function go(route, opt) {
   Object.values(VIEWS).forEach(v => { if (v !== rec) v.el.hidden = true; });
   rec.el.hidden = false;
   applyChrome(rec, key, navKey);
+  if (typeof ofAgbKeep === 'function') ofAgbKeep();      // (1.97.10) bảng việc agent đang mở → gắn lại vào trang mới, xem tiếp ở tab này
   if (fresh) { rec.el.classList.remove('va'); void rec.el.offsetWidth; rec.el.classList.add('va'); setTimeout(() => rec.el.classList.remove('va'), 450); }
   if (!fresh && R.arg && arg !== rec.arg && rec.el._onArg && !rec.stale) { rec.arg = arg;
     if (rec.el._onArg(arg) !== 'rebuild') { applyChrome(rec, key, navKey); return; }      // (1.81.1) _onArg trả 'rebuild' = trang con khác hẳn (Kiến Task › Trợ lý / Check-in) → dựng lại trên phần tử mới
@@ -28960,13 +28965,41 @@ function ofAgbModel(D, rooms, RV, day) {
   const cnt = { run: run.length, wait: done.filter(pend).length, ok: (D.today || {}).ok || 0, err: (D.today || {}).err || 0 };
   return { cnt: cnt, team: team, jobs: jobs, log: log };
 }
-function ofAgbToggle(on) { OF.agb = on == null ? !OF.agb : !!on; lsSet('ofAgb', OF.agb ? 1 : 0); ofAgbPaint(); }
+/* ══ (1.97.10) BẢNG VIỆC AGENT XEM ĐƯỢC Ở MỌI TAB — nút “Bảng việc agent” trên thanh trên cùng (hiện khi có quyền dùng Trợ lý AI).
+   Ngoài Văn phòng: bảng gắn thẳng vào trang (vốn position:fixed), tự lấy dữ liệu 5 giây một lần, tự bắt phím bấm (không có ofClick).
+   Bấm nơi làm việc → mở Văn phòng › Lớp học rồi vào đúng phòng. ══ */
+function ofAgbOk() { return typeof aiQuickOk === 'function' && aiQuickOk(); }
+/** Văn phòng đang HIỆN trên màn hình? (#ofR dựng ngầm cho cửa sổ nhỏ, hoặc tab Văn phòng đang ẩn, đều không tính) */
+function ofOn() { const R = $('#ofR'); return R && !R.closest('#ofPipHost') && (R.offsetWidth || R.offsetHeight) ? R : null; }
+function ofAgbToggle(on) { OF.agb = on == null ? !OF.agb : !!on; lsSet('ofAgb', OF.agb ? 1 : 0); ofAgbPaint(); ofAgbTick(); }
+/** đổi tab mà bảng đang mở → dựng lại ở trang mới + chạy tiếp vòng cập nhật */
+function ofAgbKeep() { if (OF.agb && ofAgbOk()) { ofAgbPaint(); ofAgbTick(); } }
+/** ngoài Văn phòng: tự lấy dữ liệu để bảng vẫn chạy trực tiếp (trong Văn phòng đã có vòng lặp riêng) */
+function ofAgbTick() {
+  clearTimeout(OF.agbT); if (!OF.agb || ofOn()) return;
+  const again = () => { OF.agbT = setTimeout(ofAgbTick, 5000); };
+  if ($('#ofPip') && OF.d) { ofAgbPaint(); return again(); }      // cửa sổ nhỏ Tòa nhà đang mở → dùng dữ liệu nó vừa tải
+  rpc('asstOffice', {}, { quiet: true }).then(d => { if (d && d.agents) { OF.d = Object.assign(d, { lay: (OF.d && OF.d.lay) || d.lay }); const by = {}; (d.run || []).forEach(r => { const k = r.ag || 'chat'; (by[k] = by[k] || []).push(r); }); OF.byAg = by; } ofAgbPaint(); }).catch(() => {}).then(again);
+}
 function ofAgbPaint() {
-  const R = $('#ofR'); if (!R || !OF.d) return; const M = ofAgbModel(OF.d, OF.sch ? OF.sch.rooms : [], (() => { const o = {}; ((OF.rp0 || {}).list || []).forEach(x => { o[x.id] = x; }); return o; })(), ymdLocal(0));
-  try { ofBbPaint(M); } catch (e) { console.warn('ofBb', e); }      // (1.95.5) biển giám sát cỡ lớn trong sơ đồ
-  const bn = $('#ofAgbN'); if (bn) { bn.hidden = !M.cnt.run; bn.textContent = M.cnt.run; } const bt = $('[data-ofagb]', R); if (bt) bt.setAttribute('aria-expanded', OF.agb ? 'true' : 'false');
+  const R = ofOn(), host = R || document.body;      // (1.97.10) ngoài Văn phòng thì gắn thẳng vào trang
+  const M = OF.d ? ofAgbModel(OF.d, OF.sch ? OF.sch.rooms : [], (() => { const o = {}; ((OF.rp0 || {}).list || []).forEach(x => { o[x.id] = x; }); return o; })(), ymdLocal(0)) : null;
+  if (R && M) try { ofBbPaint(M); } catch (e) { console.warn('ofBb', e); }      // (1.95.5) biển giám sát cỡ lớn trong sơ đồ
+  const nr = M ? M.cnt.run : 0;
+  [$('#ofAgbN'), $('#tbAgbN')].forEach(b => { if (b) { b.hidden = !nr; b.textContent = nr; } });
+  [R && $('[data-ofagb]', R), $('#tbAgb')].forEach(b => { if (b) b.setAttribute('aria-expanded', OF.agb ? 'true' : 'false'); });
+  { const tb = $('#tbAgb'); if (tb) tb.classList.toggle('on', !!OF.agb); }
   let el = $('#ofAgb'); if (!OF.agb) { if (el) el.remove(); return; }
-  if (!el) { el = document.createElement('section'); el.id = 'ofAgb'; el.className = 'of-agb'; el.setAttribute('aria-label', 'Bảng việc agent'); R.appendChild(el); }
+  if (!el) { el = document.createElement('section'); el.id = 'ofAgb'; el.className = 'of-agb'; el.setAttribute('aria-label', 'Bảng việc agent');
+    el.onclick = ev => { const x = ev.target.closest('[data-ofagbx]'), g = ev.target.closest('[data-ofagbgo]'), rs = ev.target.closest('[data-ofres]');      // (1.97.10) tự bắt phím bấm — ngoài Văn phòng không có ofClick
+      if (!x && !g && !rs) return; ev.stopPropagation();
+      if (x) return ofAgbToggle(false);
+      if (g) return ofAgbGo(g.dataset.ofagbgo);
+      ofResult(rs.dataset.ofres, rs.dataset.ofag, ofOn() ? {} : { noAnim: 1 }); };
+    host.appendChild(el); }
+  else if (el.parentElement !== host) host.appendChild(el);
+  if (!M) { const h0 = '<header class="agb-h"><span class="agb-ic"><i class="bi bi-broadcast"></i></span><div class="t"><b>Bảng việc agent</b><small>Đang lấy dữ liệu…</small></div><button type="button" class="ibtn sm" data-ofagbx aria-label="Đóng bảng việc agent"><i class="bi bi-x-lg"></i></button></header><div class="agb-b"><div class="agb-e">Đang lấy bảng việc của các agent…</div></div>';
+    if (el.dataset.h !== h0) { el.dataset.h = h0; el.innerHTML = h0; } return; }
   const hm = d => { const x = new Date(d); return pad(x.getHours()) + ':' + pad(x.getMinutes()); }, av = (a, b) => typeof asstAva === 'function' ? asstAva(a, 'xs', b) : '';
   const pill = st => '<span class="agb-st ' + OF_AGS[st][1] + '">' + OF_AGS[st][0] + '</span>';
   const go = w => w && (w.ctr || w.tem) ? '<button type="button" class="agb-go" data-ofagbgo="' + esc(w.tem + '|' + w.ctr + '|' + w.cid) + '" title="Mở phòng học — agent đang ở đây"><i class="bi bi-geo-alt-fill"></i>' + esc(w.lab) + '</button>' : w ? '<span class="agb-go off"><i class="bi bi-geo-alt"></i>' + esc(w.lab) + '</span>' : '<span class="agb-go off"><i class="bi bi-building"></i>Ở Văn phòng</span>';
@@ -28983,10 +29016,13 @@ function ofAgbPaint() {
 /** bấm địa điểm của việc → mở Lớp học, vào đúng phòng học (agent đang đứng cạnh gia sư) */
 function ofAgbGo(v) {
   const [tem, ctr, cid] = String(v || '').split('|'); if (innerWidth <= 760) ofAgbToggle(false);
-  let n = 0; const open = () => { if (!OF.sch) return ++n < 40 ? setTimeout(open, 400) : toast('Chưa tải được Lớp học — thử lại sau', 'warn');
+  if (!ofOn() && typeof go === 'function') go('asst/office');      // (1.97.10) đang ở tab khác → mở Văn phòng trước rồi vào đúng phòng
+  let n = 0; const open = () => { if (!ofOn()) return ++n < 60 ? setTimeout(open, 400) : toast('Chưa mở được Văn phòng — thử lại sau', 'warn');
+    if (OF.view !== 'school') ofView('school');
+    if (!OF.sch) return ++n < 60 ? setTimeout(open, 400) : toast('Chưa tải được Lớp học — thử lại sau', 'warn');
     const r = ctr ? { tem: tem, ctr: ctr } : OF.sch.rooms.find(x => cid && x.cid === cid) || OF.sch.rooms.find(x => x.tem === tem);
     if (!r) return toast('Chưa thấy phòng học của gia sư này trong Lớp học (lớp ngừng / chưa có buổi)', 'warn'); ofSchZoom(r.tem || '', r.ctr || 'Chưa ghi nơi học', cid || ''); };
-  if (OF.view !== 'school') ofView('school'); open();
+  open();
 }
 /* ═════ (1.95.5) BIỂN GIÁM SÁT CỠ LỚN — “bảng quảng cáo” đứng TRONG sơ đồ Văn phòng (như màn hình Trung tâm giám sát), nhưng đúng phong cách Văn phòng:
    khung màu chính, mặt trắng (tối: theo app), hai cột chân + bóng đổ isometric · nội dung: 4 số đếm · nhiệm vụ đang giao · hoạt động trực tiếp.
@@ -32014,6 +32050,8 @@ function svMemoV(b) {
 .kt-lsug[aria-pressed="true"]{ background:var(--brand-600); border-color:var(--brand-600); color:#fff }
 .kt-lsug[aria-pressed="true"]:hover:not(:disabled){ background:var(--brand-700) }
 .kt-lsug .bi-check2{ display:none } .kt-lsug[aria-pressed="true"] .bi-check2{ display:inline } .kt-lsug[aria-pressed="true"] .bi-stars{ display:none }
+.kt-lsug[data-ksk] .bi-check2{ display:inline-block; width:1em; text-align:center; visibility:hidden }      /* (1.97.10) luôn giữ chỗ dấu tick — bấm chọn không làm nút đổi cỡ, hàng chip không nhảy */
+.kt-lsug[data-ksk][aria-pressed="true"] .bi-check2{ visibility:visible }
 .kt-skn{ font-size:12px; color:var(--muted); font-weight:600; white-space:nowrap } .kt-skn button{ border:0; background:none; color:var(--brand-700); font:inherit; font-weight:700; cursor:pointer; padding:0 4px }
 /* (1.95) chế độ Chưa nhận xét — nhiều lớp, nhiều ngày */
 .kt-todo-bar{ display:flex; gap:10px; align-items:center; flex-wrap:wrap; padding:12px 16px; border-radius:16px; background:var(--surface); border:1px solid var(--border) }
@@ -32354,7 +32392,8 @@ function svMemoV(b) {
 .kt-lsug.x{ border-color:color-mix(in oklab, var(--warn) 40%, var(--border)); background:color-mix(in oklab, var(--warn) 8%, var(--surface)); color:color-mix(in oklab, var(--warn) 75%, var(--ink)) }
 .kt-lsug.x:hover:not(:disabled){ background:color-mix(in oklab, var(--warn) 16%, var(--surface)) }
 .kt-lsug.x[aria-pressed="true"]{ background:var(--warn); border-color:var(--warn); color:#fff }
-.kt-lsug.x .bi-x-lg{ display:none } .kt-lsug.x[aria-pressed="true"] .bi-check2{ display:none } .kt-lsug.x[aria-pressed="true"] .bi-x-lg{ display:inline; font-size:10px }
+.kt-lsug.x .bi-check2{ display:none } .kt-lsug.x .bi-x-lg{ display:inline-block; width:1em; text-align:center; font-size:10px; visibility:hidden }      /* (1.97.10) hàng Chưa đạt: giữ chỗ dấu ✕ sẵn */
+.kt-lsug.x[aria-pressed="true"] .bi-x-lg{ visibility:visible }
 .kt-skin{ height:28px; flex:1 1 150px; min-width:130px; max-width:280px; border:1px dashed var(--border); border-radius:999px; background:transparent; color:var(--ink); font-size:12px; padding:0 12px }
 .kt-skin::placeholder{ color:var(--muted) }
 /* (1.97.5) chuyển Thẻ / Bảng — hai nút cố định kích thước, bấm không xô thanh trên */
@@ -32514,7 +32553,7 @@ function ktPaintDay(D) {
     const sn = $('[data-ktn]', D); sn.onchange = () => { KT.todoN = Number(sn.value) || 7; lsSet('ktTodoN', KT.todoN); if (KT.reload) KT.reload(); }; return; }
   if (!d.sess.length) { D.innerHTML = '<div class="kt-card kt-empty"><i class="bi bi-calendar2-x"></i><div>Không có buổi học nào ' + ktThu(d.day) + ' ' + ktDm(d.day) + ' của <b>' + esc(d.teacher) + '</b> trên kientre.click.' + (d.teaOk === 0 ? '<br><small class="kt-sub">Chưa tìm thấy tên “' + esc(d.teacher) + '” trong danh sách giáo viên của kientre.click — app đã đọc cả ngày và lọc theo họ tên (không theo thứ tự chữ). Nếu bên đó ghi tên khác, sửa tên tài khoản Google hoặc báo giáo vụ.</small>' : '') + '</div></div>'; return; }
   const tbl = KT.view === 'tbl';      // (1.97.5) giao diện Bảng
-  D.innerHTML = (KT.b && !KT.b.ai ? '<div class="kt-sub"><i class="bi bi-info-circle"></i> Trợ lý AI chưa bật — vẫn nhận xét tay và đẩy được.</div>' : '') + (d.todo ? '<div class="kt-todo-bar" id="ktTodoBar"></div>' : '') + (tbl ? ktTblHtml(d) : d.sess.map((s, i) => ktSessHtml(s, i)).join(''));
+  D.innerHTML = (KT.b && !KT.b.ai ? '<div class="kt-sub"><i class="bi bi-info-circle"></i> Trợ lý AI chưa bật — vẫn nhận xét tay và đẩy được.</div>' : '') + (d.todo ? '<div class="kt-todo-bar" id="ktTodoBar"></div>' : '') + (tbl ? ktTblHtml(d) : d.sess.map((s, i) => ktClsOn(s) ? ktSessHtml(s, i) : '').join(''));
   if (tbl) ktTblBind(D); else { d.sess.forEach((s, i) => ktBindSess(D, s, i)); ktAutoH(D); } ktTodoPaint();
   d.sess.forEach(s => { if (ktLesId(s)) ktLesLoad(s); });      // (1.90) đọc bài (bộ đệm theo mã tệp + ngày sửa) → nút gợi ý
 }
@@ -32523,14 +32562,14 @@ function ktSessHtml(s, i) {
   const live = s.st.filter(st => !ktAbs(st)), done = live.filter(st => ktDone(s, st)).length, todo = live.filter(st => { const e = ktEd(s, st); return ktHasCmt(e.f) && !ktDone(s, st); }).length;
   const td = KT.d && KT.d.todo, on = !td || ktTSel(s), nk = ktCSk(s).length;
   return '<div class="kt-card' + (on ? '' : ' off') + '" data-kss="' + i + '"><div class="kt-pad"><div class="kt-h">' + (td ? '<input type="checkbox" class="kt-tsel" data-ktsel' + (on ? ' checked' : '') + ' aria-label="Chọn lớp ' + esc(s.cls) + ' để làm đồng loạt">' : '') + ktRing(done, live.length) + '<div class="kt-t"><b>' + (td ? '<span class="kt-dayp"><i class="bi bi-calendar3"></i>' + ktThu(s.day) + ', ' + ktDm(s.day) + '</span> ' : '') + esc(s.cls) + (s.sjT ? ' <span class="kt-pill">' + esc(s.sjT) + '</span>' : '') + (s.extra ? ' <span class="kt-pill warn">Học bù</span>' : '') + '</b>' +
-    '<span class="kt-meta">' + [s.time && '<span><i class="bi bi-clock"></i>' + esc(s.time) + '</span>', s.lesson && '<span>' + esc(s.lesson) + '</span>', s.loc && '<span><i class="bi bi-geo-alt"></i>' + esc(s.loc) + '</span>', '<span><i class="bi bi-people"></i>' + s.st.length + ' bé</span>'].filter(Boolean).join('') + ktCkHtml(s) + '</span></div><span class="sp"></span>' +
+    '<span class="kt-meta">' + [s.time && '<span><i class="bi bi-clock"></i>' + esc(s.time) + '</span>', s.lesson && '<span>' + esc(s.lesson) + '</span>', s.loc && '<span><i class="bi bi-geo-alt"></i>' + esc(s.loc) + '</span>', '<span><i class="bi bi-people"></i>' + live.length + ' bé</span>', s.st.length > live.length ? '<span title="Bé vắng buổi này — không cần nhận xét, app đã bỏ qua"><i class="bi bi-person-dash"></i>' + (s.st.length - live.length) + ' vắng</span>' : ''].filter(Boolean).join('') + ktCkHtml(s) + '</span></div><span class="sp"></span>' +
     '<div class="kt-acts">' + (s.core ? '<a class="btn sm ghost" href="https://kientre.click/staff/session/' + encodeURIComponent(s.core) + '/checkin" target="_blank" rel="noopener" title="Mở buổi này trên kientre.click (trang check-in / điểm danh của giáo viên)"><i class="bi bi-box-arrow-up-right"></i> kientre.click</a>' : '') + (busy ? '<span class="kt-wait"><i class="bi bi-arrow-repeat"></i> AI đang viết…</span>' : '<button class="btn sm" data-kai="all" title="' + (nk ? 'AI viết cả lớp xoay quanh ' + nk + ' kỹ năng đã chọn (bé nào có kỹ năng riêng thì theo của bé)' : 'AI viết cả lớp') + '"><i class="bi bi-stars"></i> AI viết cả lớp' + (nk ? ' · ' + nk + ' kỹ năng' : '') + '</button>') + '<button class="btn sm pri" data-kpu="all"' + (todo ? '' : ' disabled') + '><i class="bi bi-send"></i> Đẩy' + (todo ? ' ' + todo : '') + '</button></div></div>' +
     '<div class="kt-mat' + (m ? '' : ' miss') + '">' + (m ? '<i class="bi bi-file-earmark-text"></i><span>' + (m.u ? '<a href="' + esc(m.u) + '" target="_blank" rel="noopener">' + esc(m.t || 'Tài liệu') + '</a>' : esc(m.t)) + (m.hw ? ' · <a href="' + esc(m.hw) + '" target="_blank" rel="noopener">BTVN</a>' : '') + '</span>' : '<i class="bi bi-lightbulb"></i><span>Buổi này <b>chưa có tài liệu</b> trên kientre.click — bấm “AI viết” để AI gợi ý nội dung buổi.</span>') + '</div>' +
     (A.goi && A.goi.length ? '<div class="kt-goi"><b>AI gợi ý nội dung buổi</b><ul>' + A.goi.map(g => '<li>' + esc(g) + '</li>').join('') + '</ul></div>' : '') + ktLesHtml(s, busy) +
     '<div class="kt-lcs"><label for="ktLc' + i + '">Nội dung buổi</label><input id="ktLc' + i + '" data-klc value="' + esc(lcv) + '" placeholder="VD: Ôn tập phân số, số thập phân">' +
     '<label for="ktCn' + i + '">Ghi nhanh cả lớp</label><input id="ktCn' + i + '" data-kcn value="' + esc(ktCnGet(s)) + '" placeholder="VD: Khoa ngoan, còn lơ là, Lam học tốt, Linh tiếp thu được" title="Gõ tên bé rồi nhận xét ngắn — AI viết theo đúng ghi chú của từng bé">' +
     '<label>Buổi trước</label><div>' + ktCNhBtn(s) + '</div></div></div>' +
-    '<div class="kt-list">' + s.st.map((st, j) => ktStuHtml(s, st, j)).join('') + '</div></div>';
+    '<div class="kt-list">' + s.st.map((st, j) => ktAbs(st) ? '' : ktStuHtml(s, st, j)).join('') + '</div></div>';      // (1.97.12) bé vắng không cần nhận xét → không vẽ
 }
 /** (1.95.2) trạng thái check-in / check-out của giáo viên (chỉ đọc từ kientre.click — check-in kèm vị trí làm bên đó) */
 function ktCkHtml(s) {
@@ -32595,7 +32634,8 @@ function ktBindSess(D, s, i) {
     const ai = $('[data-kai="one"]', el); if (ai) ai.onclick = () => ktAiRun(s, [st]);
     // (1.95) kỹ năng của bé: chọn được nhiều · (1.97.5) hai hàng Đạt / Chưa đạt + ô nhập thêm → chỉ vẽ lại khối kỹ năng (giữ chỗ gõ)
     const sks = $('[data-ksks]', el);
-    if (sks) { const redo = fo => { ktSave(s, st, false); sks.innerHTML = ktSkRowsHtml(s, e); ktSkWire(sks, s, e, redo); if (ai) ai.innerHTML = '<i class="bi bi-stars"></i> ' + ktAiLab(e); if (fo) { const t = $('[data-kskin="' + fo + '"]', sks); if (t) t.focus(); } };
+    if (sks) { const redo = (fo, soft) => { ktSave(s, st, false); if (soft) return ktSkSync(el, e);      // (1.97.10) bấm chip = đổi tại chỗ · gõ thêm kỹ năng mới = vẽ lại khối
+        sks.innerHTML = ktSkRowsHtml(s, e); ktSkWire(sks, s, e, redo); if (ai) ai.innerHTML = '<i class="bi bi-stars"></i> ' + ktAiLab(e); if (fo) { const t = $('[data-kskin="' + fo + '"]', sks); if (t) t.focus(); } };
       ktSkWire(sks, s, e, redo); }
     const rw = $('[data-kredo]', el); if (rw) rw.onclick = () => ktAiRun(s, [st], { avoid: (e.dup || []).map(d => d.s).concat((e.dup || []).map(d => d.r)) });
     const pu = $('[data-kpu="one"]', el); if (pu) pu.onclick = () => ktPushRun(s, [st]);
@@ -32603,8 +32643,8 @@ function ktBindSess(D, s, i) {
   const aa = $('[data-kai="all"]', C); if (aa) aa.onclick = () => ktAiRun(s, ktTodoAi(s));
   // (1.95) kỹ năng của cả lớp: chọn nhiều rồi bấm “AI viết cả lớp” (trước đây bấm một nút là chạy ngay)
   $$('.kt-pad > .kt-les [data-ksug]', C).forEach(b => { b.onclick = () => { const g = s.les.goi[Number(b.dataset.ksug)]; if (!g) return; const L = ktCSk(s), q = L.indexOf(g.nhan);
-    if (q >= 0) L.splice(q, 1); else L.push(g.nhan); KT.csk[ktSKey(s)] = L; ktRepaintSess(s); }; });
-  const sc = $('[data-kskc]', C); if (sc) sc.onclick = () => { KT.csk[ktSKey(s)] = []; ktRepaintSess(s); };
+    if (q >= 0) L.splice(q, 1); else L.push(g.nhan); KT.csk[ktSKey(s)] = L; b.setAttribute('aria-pressed', q < 0); ktCSkPaint(C, s); }; });      // (1.97.10) đổi tại chỗ — không vẽ lại cả buổi
+  const sc = $('[data-kskc]', C); if (sc) sc.onclick = () => ktCSkClr(C, s);
   const ts = $('[data-ktsel]', C); if (ts) ts.onchange = () => { KT.tsel[ktSKey(s)] = ts.checked; C.classList.toggle('off', !ts.checked); ktTodoPaint(); };
   const lb = $('[data-kles]', C); if (lb) lb.onclick = () => ktLesLoad(s, 1);
   $('[data-kpu="all"]', C).onclick = () => ktPushRun(s, s.st.filter(st => { const e = ktEd(s, st); return ktHasCmt(e.f) && !ktDone(s, st); }));
@@ -32659,12 +32699,33 @@ function ktSkWire(root, s, e, redo) {
   const put = (key, names) => { const oth = key === 'sk' ? 'skx' : 'sk', L = (e.inp[key] || []).slice();
     names.forEach(n => { if (L.indexOf(n) < 0) L.push(n); }); e.inp[key] = L; e.inp[oth] = (e.inp[oth] || []).filter(x => names.indexOf(x) < 0); };
   $$('[data-ksk]', root).forEach(b => { b.onclick = () => { const key = b.dataset.ksk, n = b.dataset.kn, L = e.inp[key] || [];
-    if (L.indexOf(n) >= 0) e.inp[key] = L.filter(x => x !== n); else put(key, [n]); redo(); }; });
+    if (L.indexOf(n) >= 0) e.inp[key] = L.filter(x => x !== n); else put(key, [n]); redo(null, 1); }; });      // (1.97.10) chỉ đổi màu nút tại chỗ — không vẽ lại khối kỹ năng
   $$('[data-kskin]', root).forEach(t => {
     const add = () => { const N = t.value.split(/[,;\n]+/).map(x => x.replace(/\s+/g, ' ').trim().slice(0, 80)).filter(Boolean); if (!N.length) return false; t.value = ''; put(t.dataset.kskin, N); return true; };
     t.onkeydown = ev => { if (ev.key === 'Enter' || ev.key === ',') { ev.preventDefault(); if (add()) redo(t.dataset.kskin); } };
     t.onblur = () => { if (add()) setTimeout(() => redo(), 180); };      // rời ô mà chưa Enter vẫn giữ ý đã gõ (vẽ lại sau, không nuốt cú bấm kế tiếp)
   });
+}
+/** (1.97.10) chọn kỹ năng CẢ LỚP (chip “Gợi ý theo bài”): cập nhật tại chỗ số đã chọn + nhãn nút “AI viết cả lớp”, không vẽ lại cả buổi */
+function ktCSkPaint(C, s) {
+  const n = ktCSk(s).length, w = $('.kt-lsugs', C);
+  if (w) { let sp = $('.kt-skn', w);
+    if (!n) { if (sp) sp.remove(); }
+    else { if (!sp) { sp = document.createElement('span'); sp.className = 'kt-skn'; w.appendChild(sp); }
+      sp.innerHTML = 'Đã chọn ' + n + '<button type="button" data-kskc>Bỏ chọn</button>';
+      $('[data-kskc]', sp).onclick = () => ktCSkClr(C, s); } }
+  const aa = $('[data-kai="all"]', C);
+  if (aa) { aa.innerHTML = '<i class="bi bi-stars"></i> AI viết cả lớp' + (n ? ' · ' + n + ' kỹ năng' : '');
+    aa.title = n ? 'AI viết cả lớp xoay quanh ' + n + ' kỹ năng đã chọn (bé nào có kỹ năng riêng thì theo của bé)' : 'AI viết cả lớp'; }
+}
+function ktCSkClr(C, s) { KT.csk[ktSKey(s)] = []; $$('[data-ksug]', C).forEach(b => b.setAttribute('aria-pressed', false)); ktCSkPaint(C, s); }
+/** (1.97.10) bật / tắt kỹ năng TẠI CHỖ: chỉ đổi màu nút + nhãn “AI viết”, KHÔNG vẽ lại — tick liên tiếp cho nhiều bé thì nút đứng yên, không mất chỗ đang gõ.
+    scope = phần chứa cả hai hàng Đạt / Chưa đạt của MỘT bé (thẻ của bé, hoặc hàng <tr> trong giao diện Bảng). */
+function ktSkSync(scope, e) {
+  if (!scope) return;
+  $$('[data-ksk]', scope).forEach(b => b.setAttribute('aria-pressed', (e.inp[b.dataset.ksk] || []).indexOf(b.dataset.kn) >= 0));
+  const ai = $('[data-kai="one"]', scope), lab = ktAiLab(e);
+  if (ai) ai.innerHTML = '<i class="bi bi-stars"></i> ' + (scope.tagName === 'TR' ? lab.replace('AI viết', 'AI') : lab);
 }
 /* (1.97.5) BUỔI TRƯỚC KHÔNG CÓ BTVN — ô của CẢ LỚP như bước 1 form kientre.click. Lưu vào bản nháp từng bé (inp.cnh = 1 / 0);
    chưa bấm lần nào → theo kientre.click (s.nohw). Tick → bỏ % BTVN của mọi bé, AI không nhắc BTVN, Đẩy gửi kèm ô của lớp. */
@@ -32688,7 +32749,7 @@ function ktAutoH(root) { $$('.kt-f textarea, textarea.kt-ta', root || document).
   if (!KT._fitR) { KT._fitR = 1; let tm; window.addEventListener('resize', () => { clearTimeout(tm); tm = setTimeout(() => ktAutoH($('#ktDay')), 200); }); } }
 /* (1.95) KỸ NĂNG CHỌN NHIỀU — cả lớp: KT.csk[ngày|lớp] · từng bé: e.inp.sk (lưu theo bản nháp). Tên kỹ năng (nhan) → { nhan, y } gửi AI. */
 const KT_TODO_N = [3, 7, 14, 30];
-KT.csk = {}; KT.tsel = {}; KT.tsl = {}; KT.view = lsGet('ktView', '') === 'tbl' ? 'tbl' : 'card';      // (1.97.5) tsl = bé đang chọn trong Bảng KT.todoN = KT_TODO_N.indexOf(Number(lsGet('ktTodoN', 7))) >= 0 ? Number(lsGet('ktTodoN', 7)) : 7;
+KT.csk = {}; KT.tsel = {}; KT.tsl = {}; KT.todoCls = ''; KT.view = lsGet('ktView', '') === 'tbl' ? 'tbl' : 'card';      // (1.97.5) tsl = bé đang chọn trong Bảng KT.todoN = KT_TODO_N.indexOf(Number(lsGet('ktTodoN', 7))) >= 0 ? Number(lsGet('ktTodoN', 7)) : 7;
 function ktTodoLab(n) { return n === 30 ? '1 tháng qua' : n + ' ngày qua'; }
 function ktCSk(s) { const L = KT.csk[ktSKey(s)] || [], G = (s.les && s.les.goi) || []; return L.filter(x => G.some(g => g.nhan === x)); }
 function ktSkObj(s, L) { const G = (s.les && s.les.goi) || []; return (L || []).map(n => G.find(g => g.nhan === n) || (n ? { nhan: n } : null)).filter(Boolean).map(g => ({ nhan: g.nhan, y: g.y || '' })); }      // (1.97.5) nhận cả ý gõ thêm
@@ -32701,20 +32762,27 @@ function ktCnSet(s, t) { const o = ktCnAll(); if (t) o[ktSKey(s)] = { t: t, at: 
   const K = Object.keys(o).sort((a, b) => (o[b].at || 0) - (o[a].at || 0)); K.slice(60).forEach(k => { delete o[k]; }); lsSet('ktCn', o); }
 function ktTodoAi(s) { return s.st.filter(st => !ktAbs(st) && !(ktEd(s, st).st === 'pushed' && !ktEd(s, st).dirty)); }
 /* ══ (1.95) CHƯA NHẬN XÉT — các lớp còn thiếu trong n ngày: tích chọn lớp → AI viết đồng loạt → đọc, sửa → Đẩy đồng loạt ══ */
-function ktTSel(s) { return KT.tsel[ktSKey(s)] !== false; }
+function ktTSel(s) { return KT.tsel[ktSKey(s)] !== false && ktClsOn(s); }
+/* (1.97.12) BỘ LỌC LỚP — danh sách lớp trong khoảng ngày đang xem; lọc rồi thì chỉ còn lớp đó (AI viết / Đẩy hàng loạt cũng chỉ tính lớp đang hiện) */
+function ktClsOn(s) { return !KT.todoCls || s.cls === KT.todoCls; }
+function ktClsList(d) { const o = {}; (d.sess || []).forEach(s => { o[s.cls] = (o[s.cls] || 0) + 1; }); return Object.keys(o).sort((a, b) => a.localeCompare(b, 'vi')).map(c => [c, o[c]]); }
 function ktPushable(s) { return s.st.filter(st => { const e = ktEd(s, st); return !ktAbs(st) && ktHasCmt(e.f) && !ktDone(s, st) && KT.push[ktKey(s, st)] !== 'run'; }); }
 function ktTodoPaint() {
   const bar = $('#ktTodoBar'), d = KT.d; if (!bar || !d || !d.todo) return;
+  const CL = ktClsList(d); if (KT.todoCls && !CL.some(c => c[0] === KT.todoCls)) KT.todoCls = '';      // (1.97.12) lớp đã lọc không còn trong khoảng ngày mới → bỏ lọc
+  const vis = d.sess.filter(ktClsOn);
   const sel = d.sess.filter(ktTSel), nAi = sel.reduce((a, s) => a + ktTodoAi(s).filter(st => !ktHasCmt(ktEd(s, st).f)).length, 0), nPu = sel.reduce((a, s) => a + ktPushable(s).length, 0);
-  const busy = sel.some(s => KT.ai[ktSKey(s)] && KT.ai[ktSKey(s)].busy), nLeft = d.sess.reduce((a, s) => a + s.st.filter(st => !ktAbs(st) && !ktDone(s, st)).length, 0);
-  const nOpen = d.sess.filter(s => s.st.some(st => !ktAbs(st) && !ktDone(s, st))).length;
-  bar.innerHTML = '<div><b>' + (nOpen ? nOpen + ' lớp chưa nhận xét xong' : 'Đã xong cả ' + d.sess.length + ' lớp') + '</b><div class="kt-sub">' + ktDm(d.fr) + ' – ' + ktDm(d.to) + ' · còn ' + nLeft + ' bé · đang chọn ' + sel.length + ' lớp</div></div><span class="sp"></span>' +
+  const busy = sel.some(s => KT.ai[ktSKey(s)] && KT.ai[ktSKey(s)].busy), nLeft = vis.reduce((a, s) => a + s.st.filter(st => !ktAbs(st) && !ktDone(s, st)).length, 0);
+  const nOpen = vis.filter(s => s.st.some(st => !ktAbs(st) && !ktDone(s, st))).length;
+  bar.innerHTML = '<div><b>' + (nOpen ? nOpen + ' lớp chưa nhận xét xong' : 'Đã xong cả ' + vis.length + ' lớp') + '</b><div class="kt-sub">' + ktDm(d.fr) + ' – ' + ktDm(d.to) + ' · còn ' + nLeft + ' bé · đang chọn ' + sel.length + ' lớp' + (KT.todoCls ? ' · đang lọc lớp ' + esc(KT.todoCls) : '') + '</div></div><span class="sp"></span>' +
     '<select class="kt-sel" data-ktn aria-label="Khoảng ngày">' + KT_TODO_N.map(n => '<option value="' + n + '"' + (n === KT.todoN ? ' selected' : '') + '>' + ktTodoLab(n) + '</option>').join('') + '</select>' +
-    '<button class="btn sm ghost" data-ktall>' + (sel.length === d.sess.length ? 'Bỏ chọn hết' : 'Chọn hết') + '</button>' +
+    '<select class="kt-sel" data-ktcls aria-label="Lọc lớp" title="Chỉ hiện một lớp — AI viết / Đẩy hàng loạt cũng chỉ tính lớp đang hiện"><option value="">Tất cả lớp (' + CL.length + ')</option>' + CL.map(c => '<option value="' + esc(c[0]) + '"' + (c[0] === KT.todoCls ? ' selected' : '') + '>' + esc(c[0]) + ' · ' + c[1] + ' buổi</option>').join('') + '</select>' +
+    '<button class="btn sm ghost" data-ktall>' + (sel.length === vis.length ? 'Bỏ chọn hết' : 'Chọn hết') + '</button>' +
     '<button class="btn sm" data-ktai' + (sel.length && !busy ? '' : ' disabled') + ' title="AI viết cho các bé chưa có nhận xét ở mọi lớp đã chọn (theo kỹ năng đã chọn của lớp / bé nếu có)"><i class="bi bi-stars"></i> AI viết ' + sel.length + ' lớp' + (nAi ? ' · ' + nAi + ' bé' : '') + '</button>' +
     '<button class="btn sm pri" data-ktpu' + (nPu ? '' : ' disabled') + '><i class="bi bi-send"></i> Đẩy ' + nPu + ' nhận xét</button>';
   $('[data-ktn]', bar).onchange = e => { KT.todoN = Number(e.target.value) || 7; lsSet('ktTodoN', KT.todoN); if (KT.reload) KT.reload(); };
-  $('[data-ktall]', bar).onclick = () => { const on = sel.length !== d.sess.length; d.sess.forEach(s => { KT.tsel[ktSKey(s)] = on; }); ktPaintDay($('#ktDay')); };
+  $('[data-ktcls]', bar).onchange = e => { KT.todoCls = e.target.value || ''; ktPaintDay($('#ktDay')); };      // (1.97.12) lọc lớp — vẽ lại ngay, không gọi máy chủ
+  $('[data-ktall]', bar).onclick = () => { const on = sel.length !== vis.length; vis.forEach(s => { KT.tsel[ktSKey(s)] = on; }); ktPaintDay($('#ktDay')); };
   $('[data-ktai]', bar).onclick = async () => { const L = sel.filter(s => !(KT.ai[ktSKey(s)] && KT.ai[ktSKey(s)].busy));
     for (const s of L) { const st = ktTodoAi(s).filter(x => !ktHasCmt(ktEd(s, x).f)); if (st.length) await ktAiRun(s, st, { quiet: 1 }); }      // gửi lần lượt từng lớp — AI trả về lớp nào thì hiện lớp đó
     toast('Đã giao AI viết ' + L.length + ' lớp — xong lớp nào hiện ngay lớp đó; đọc, sửa rồi bấm “Đẩy”', 'info'); ktTodoPaint(); };
@@ -32779,7 +32847,7 @@ function ktPushRun(s, L, o) { o = o || {};
     let ok = 0; (r.res || []).forEach(x => { const st = s.st.find(y => y.code === x.code); if (!st) return; const e = ktEd(s, st);
       if (x.ok) { ok++; e.st = 'pushed'; e.dirty = false; e.err = ''; st.rid = x.rid; st.st = 'marked'; st.f = Object.assign({}, e.f); KT.op[ktKey(s, st)] = false; } else { e.st = 'err'; e.err = x.err; KT.op[ktKey(s, st)] = true; } });
     items.forEach(it => { delete KT.push[ktSDay(s) + '|' + s.cls + '|' + it.code]; });
-    ktRepaintSess(s); toast((KT.d && KT.d.todo ? s.cls + ' ' + ktDm(ktSDay(s)) + ': ' : '') + (ok === items.length ? 'Đã đẩy ' + ok + ' nhận xét sang kientre.click' + ((r.res || []).some(x => x.warn) ? ' · ' + (r.res || []).find(x => x.warn).warn : '') + ((r.res || []).some(x => x.via === 'office') ? ' (qua phiên giáo vụ — tài khoản giáo viên bị chặn ghi)' : '') : 'Đẩy được ' + ok + '/' + items.length + ' — xem lỗi dưới từng bé') + (r.cw ? ' · ' + r.cw : ''), ok === items.length && !r.cw ? 'ok' : 'warn');
+    ktRepaintSess(s); toast((KT.d && KT.d.todo ? s.cls + ' ' + ktDm(ktSDay(s)) + ': ' : '') + (ok === items.length ? 'Đã đẩy ' + ok + ' nhận xét sang kientre.click' + ((r.res || []).some(x => x.warn) ? ' · ' + (r.res || []).find(x => x.warn).warn : '') : 'Đẩy được ' + ok + '/' + items.length + ' — xem lỗi dưới từng bé') + (r.as && !r.asMe ? ' · ghi bằng tài khoản ' + r.as : '') + (r.cw ? ' · ' + r.cw : ''), ok === items.length && !r.cw ? 'ok' : 'warn');      // (1.97.12) nhận xét ghi bằng tài khoản giáo viên dạy buổi
   }).catch(e => { items.forEach(it => { delete KT.push[ktSDay(s) + '|' + s.cls + '|' + it.code]; }); ktRepaintSess(s); if (e.code === 'KTAUTH') toast(e.message, 'err', 0, 'kt/conn'); else fail(e); });
 }
 
@@ -32793,7 +32861,7 @@ const KT_TDS = { a: 'Tích cực', b: 'Tập trung', h: 'Ngoan', i: 'Hay hỏi b
 function ktTblHtml(d) {
   return '<div class="kt-tbar" id="ktTblBar"></div><div class="kt-tw"><table class="kt-tbl"><colgroup>' + KT_TCOL.map(c => '<col style="width:' + c[1] + 'px">').join('') + '</colgroup>' +
     '<thead><tr>' + KT_TCOL.map((c, k) => '<th class="' + c[0] + '">' + (k ? c[2] : '<input type="checkbox" data-tall aria-label="Chọn mọi bé">') + '</th>').join('') + '</tr></thead>' +
-    d.sess.map((s, i) => ktTblSessHtml(s, i)).join('') + '</table></div>';
+    d.sess.map((s, i) => ktClsOn(s) ? ktTblSessHtml(s, i) : '').join('') + '</table></div>';
 }
 function ktTblLive(s) { return s.st.filter(st => !ktAbs(st)); }
 function ktTblSessHtml(s, i) {
@@ -32801,11 +32869,11 @@ function ktTblSessHtml(s, i) {
   const all = live.length && live.every(st => KT.tsl[ktKey(s, st)]), lcv = s.st.map(st => ktEd(s, st).f.lc).find(Boolean) || s.lc || A.lc || ktLcAuto(s) || '';
   return '<tbody data-tss="' + i + '"><tr class="kt-tg"><td class="c-sel"><input type="checkbox" data-tcls' + (all ? ' checked' : '') + ' aria-label="Chọn cả lớp ' + esc(s.cls) + '"></td><td colspan="' + (KT_TCOL.length - 1) + '"><div class="kt-tgh">' +
     (td ? '<span class="kt-dayp"><i class="bi bi-calendar3"></i>' + ktThu(s.day) + ', ' + ktDm(s.day) + '</span>' : '') + '<b>' + esc(s.cls) + '</b>' + (s.sjT ? '<span class="kt-pill">' + esc(s.sjT) + '</span>' : '') + (s.extra ? '<span class="kt-pill warn">Học bù</span>' : '') +
-    '<span class="kt-meta">' + [s.time && '<span><i class="bi bi-clock"></i> ' + esc(s.time) + '</span>', s.lesson && '<span>' + esc(s.lesson) + '</span>', '<span>' + done + '/' + live.length + ' đã nhận xét</span>'].filter(Boolean).join('') + '</span>' +
+    '<span class="kt-meta">' + [s.time && '<span><i class="bi bi-clock"></i> ' + esc(s.time) + '</span>', s.lesson && '<span>' + esc(s.lesson) + '</span>', '<span>' + done + '/' + live.length + ' đã nhận xét</span>', s.st.length > live.length ? '<span title="Bé vắng buổi này — không cần nhận xét, app đã bỏ qua">' + (s.st.length - live.length) + ' bé vắng</span>' : ''].filter(Boolean).join('') + '</span>' +
     '<label class="kt-tlc">Nội dung buổi<input data-klc value="' + esc(lcv) + '" placeholder="VD: Ôn tập phân số"></label>' + ktCNhBtn(s) +
     (busy ? '<span class="kt-wait"><i class="bi bi-arrow-repeat"></i> AI đang viết…</span>' : '<button class="btn sm" data-kai="all"><i class="bi bi-stars"></i> AI viết lớp</button>') +
     '<button class="btn sm pri" data-kpu="all"' + (nPu ? '' : ' disabled') + '><i class="bi bi-send"></i> Đẩy' + (nPu ? ' ' + nPu : '') + '</button></div></td></tr>' +
-    s.st.map((st, j) => ktTblRowHtml(s, st, j)).join('') + '</tbody>';
+    s.st.map((st, j) => ktAbs(st) ? '' : ktTblRowHtml(s, st, j)).join('') + '</tbody>';      // (1.97.12) bé vắng không cần nhận xét → không vẽ hàng
 }
 function ktTblRowHtml(s, st, j) {
   const e = ktEd(s, st), k = ktKey(s, st), ab = ktAbs(st), sel = !ab && !!KT.tsl[k], cnh = ktCNh(s);
@@ -32859,7 +32927,8 @@ function ktTblBindSess(D, s, i) {
     $$('[data-kpct]', tr).forEach(q => { q.onchange = () => { const n = q.value === '' ? null : Number(q.value); e.f[q.dataset.kpct] = n; e.inp[q.dataset.kpct] = n; save(); }; });
     const hw = $('[data-thw]', tr); if (hw) hw.onchange = () => { ktHwPut(e, hw.value); save(); ktTblRepaint(s, i, { j: j, sel: '[data-thw]' }); };
     $$('[data-kp="td"]', tr).forEach(b => { b.onclick = () => { const L = e.inp.td = e.inp.td || [], q = L.indexOf(b.dataset.kv); if (q >= 0) L.splice(q, 1); else L.push(b.dataset.kv); b.setAttribute('aria-pressed', q < 0); ktSave(s, st, false); }; });
-    $$('[data-tsk]', tr).forEach(c => { const redo = fo => { ktSave(s, st, false); ktTblRepaint(s, i, { j: j, sel: fo ? '[data-kskin="' + fo + '"]' : null }); }; ktSkWire(c, s, e, redo); });
+    $$('[data-tsk]', tr).forEach(c => { const redo = (fo, soft) => { ktSave(s, st, false); if (soft) return ktSkSync(tr, e);      // (1.97.10) tick kỹ năng không vẽ lại cả bảng của lớp
+      ktTblRepaint(s, i, { j: j, sel: fo ? '[data-kskin="' + fo + '"]' : null }); }; ktSkWire(c, s, e, redo); });
     $$('[data-kf]', tr).forEach(t => { t.oninput = () => { e.f[t.dataset.kf] = t.value; ktFit(t); t.parentElement.classList.remove('ai'); save(); }; });
     const ai = $('[data-kai="one"]', tr); if (ai) ai.onclick = () => ktAiRun(s, [st]);
     const pu = $('[data-kpu="one"]', tr); if (pu) pu.onclick = () => ktPushRun(s, [st]);
@@ -33082,7 +33151,7 @@ function ktAskView(B) {
       '<div class="kt-ma" data-kmi="' + i + '">' + ktBot('xs', m.st === 'wait') + '<div>' +
         (m.scope ? '<div class="kt-scope"><span class="kt-pill">' + esc((m.scope.mon || []).join(', ')) + '</span><span class="kt-pill">' + esc(/^(Lớp|Khối)/.test(m.scope.khoi) ? m.scope.khoi : 'Khối ' + m.scope.khoi) + '</span>' + (m.scope.n > 1 ? '<span class="kt-pill">' + m.scope.n + ' lớp</span>' : '') + '<span class="kt-pill">' + ktDm(m.scope.fr) + ' → ' + ktDm(m.scope.to) + '</span>' + (m.scope.cut ? '<span class="kt-pill warn">Mốc ' + ktDm(m.scope.cut) + '</span>' : '') + (m.scope.att ? '<span class="kt-pill">' + m.scope.att + ' lượt điểm danh</span>' : '') + ((m.scope.hs || []).length ? '<span class="kt-pill ai"><i class="bi bi-person"></i> ' + esc(m.scope.hs.join(', ')) + '</span>' : '') + '</div>' : '') +
         (m.grp && m.grp.length ? ktGrpChat(m.grp, m.cut, m.parts, i) : '') + (m.parts ? '' : m.st === 'wait' ? ktThink(['Đang đọc lịch các lớp từ kientre.click', 'Đang đọc điểm danh, BTVN, nhận xét', 'Đang so sánh và tính số liệu', 'Đang soạn câu trả lời']) : m.st === 'err' ? '<div class="kt-err"><i class="bi bi-exclamation-triangle"></i><span>' + esc(m.text) + '</span></div>' : m.prof ? ktProfSumHtml(m.prof, m.src) : '<div class="kt-md kt-ans">' + ktAnsMd(m.text) + '</div>') +
-        (m.st !== 'wait' ? '<div class="kt-mact">' + ((m.text || m.prof || m.parts) && m.st !== 'err' ? '<button data-kcp><i class="bi bi-clipboard"></i> Chép</button>' : '') + (m.prof ? '<button data-kmpdf><i class="bi bi-file-earmark-pdf"></i> Xuất PDF</button>' : '') + (ktWantMx(m) && m.mx && m.mx.rows && m.mx.rows.length ? '<button data-kmx><i class="bi bi-grid-3x3"></i> Bảng topic · ' + m.mx.cols.length + ' lớp × ' + m.mx.rows.length + ' bài</button>' : '') + (ktWantMx(m) && m.mx && m.mx.common && m.mx.common.length ? '<button data-kcm><i class="bi bi-intersect"></i> ' + m.mx.common.length + ' bài chung</button>' : '') + '</div>' : '') +
+        (m.st !== 'wait' ? '<div class="kt-mact">' + ((m.text || m.prof || m.parts) && m.st !== 'err' ? '<button data-kcp><i class="bi bi-clipboard"></i> Chép</button>' : '') + (m.prof ? '<button data-kmpdf><i class="bi bi-file-earmark-pdf"></i> Xuất PDF</button>' : '') + (ktWantMx(m) && m.mx && m.mx.rows && m.mx.rows.length ? '<button data-kmx><i class="bi bi-grid-3x3"></i> Bảng topic · ' + m.mx.cols.length + ' lớp × ' + m.mx.rows.length + ' bài</button>' : '') + (ktWantMx(m) && m.mx && m.mx.common && m.mx.common.length ? '<button data-kcm><i class="bi bi-intersect"></i> ' + m.mx.common.length + ' bài chung</button>' : '') + (m.cs && (m.cs.hocSinh || []).length ? '<button data-kcs><i class="bi bi-people"></i> Bảng lớp ' + esc(m.cs.lop) + ' · ' + m.cs.soHocSinh + ' bé</button>' : '') + '</div>' : '') +
       '</div></div>').join('');
     $$('[data-phc]', M).forEach(b => { b.onclick = () => phpChatAct(L[Number(b.dataset.phi)], b.dataset.phc, b).catch(fail); });      // (1.94.3) Xem & sửa · Xuất PDF · Chép thư
     $$('[data-kmi]', M).forEach(el => { const m = L[Number(el.dataset.kmi)];
@@ -33093,7 +33162,8 @@ function ktAskView(B) {
       else if (cp) cp.onclick = () => navigator.clipboard.writeText(String(m.text || '').replace(/```(?:chart|json)?[\s\S]*?```/g, '').replace(/\{\s*"type"[^\n]*"series"[^\n]*\}/g, '').trim()).then(() => toast('Đã chép', 'ok'));
       const op = $('[data-ktside]', el); if (op) op.onclick = () => ktSideOpen(Number(op.dataset.ktside), 'an');      // (1.85) mở panel phân tích bên phải
       const mx = $('[data-kmx]', el); if (mx) mx.onclick = () => ktMatrixDlg(m.mx, 'Bảng topic · ' + (m.scope ? (m.scope.mon || []).join(', ') + ' · khối ' + m.scope.khoi : ''));
-      const cm = $('[data-kcm]', el); if (cm) cm.onclick = () => ktMatrixDlg(m.mx, 'Bài chung của ' + m.mx.cols.length + ' lớp', true); });
+      const cm = $('[data-kcm]', el); if (cm) cm.onclick = () => ktMatrixDlg(m.mx, 'Bài chung của ' + m.mx.cols.length + ' lớp', true);
+      const cs0 = $('[data-kcs]', el); if (cs0) cs0.onclick = () => ktClsDlg(m.cs); });
     const last = M.lastElementChild; if (last) last.scrollIntoView({ block: 'end', behavior: 'smooth' });
   };
   const ask = async q => {
@@ -33106,7 +33176,7 @@ function ktAskView(B) {
       return; }
     try {
       const r = await rpc('ktAsk', { q: q, conv: c.conv, stu: c.stu || null, sj: KT.ask.sj, eng: KT.ask.eng, fr: ktAdd(ktToday(), -Number(KT.ask.span || 150)), to: ktToday() }, { quiet: true });
-      c.conv = r.conv; am.scope = r.scope; am.mx = r.mx; am.stu = r.stu || '';
+      c.conv = r.conv; am.scope = r.scope; am.mx = r.mx; am.cs = r.cs || null; am.stu = r.stu || '';
       if (r.parts) {      // (1.84.8) phạm vi đề: mỗi nhóm lớp một thư AI — gom về tin nhắn này
         am.grp = r.grp || null; am.cut = r.cut || ''; am.parts = r.parts.map(x => ({ id: x.log.id, k: x.k, st: 'wait' })); ktChatSave(); paint();
         r.parts.forEach(x => ktPartWatch(am, am.parts.find(p0 => p0.k === x.k), x.log, () => { if ($('#ktMsgs')) paint(); })); return; } am.grp = r.grp || null; am.cut = r.cut || ''; am.id = r.log.id; ktChatSave(); paint();
@@ -33153,6 +33223,55 @@ function ktMatrixDlg(mx, title, onlyCommon) {
     const qi = $('[data-kmq]', b); qi.oninput = () => { q = fold(qi.value.trim()); const p0 = qi.selectionStart; paint(); const q2 = $('[data-kmq]', m.el); q2.focus(); q2.setSelectionRange(p0, p0); };
     $('[data-kcpy]', b).onclick = () => { const R = flt(); navigator.clipboard.writeText(R.map((r, i) => (i + 1) + '. ' + (r.no ? r.no + '_' : '') + r.name + (mode === 'common' ? '' : ' — ' + mx.cols.filter(c => r.by[c]).map(c => sh(c).main).join(', '))).join('\n')).then(() => toast('Đã chép ' + R.length + ' topic', 'ok')); }; };
   paint();
+}
+/** (1.97.13) BẢNG MỘT LỚP — bé nào trong lớp · từng bé đã học topic nào · quy đổi quyển (mỗi quyển N topic).
+    Số liệu do máy chủ tính (ktClsStu_): bảng này chỉ vẽ lại để kiểm bằng mắt, không tự đếm. */
+function ktClsDlg(cs) {
+  const MON = (cs.mon || []).filter(x => x.topicLopDaDay && x.topicLopDaDay.length);
+  if (!MON.length) return toast('Lớp chưa có buổi nào ghi tài liệu trong khoảng ngày này', 'warn');
+  let mi = 0, view = MON[0].quyenCuaLop ? 'q' : 't';
+  const m0 = () => MON[mi];
+  const body = () => {
+    const M = m0(), HS = M.hocSinh || [], Q = M.quyenCuaLop || null;
+    if (!Q && view === 'q') view = 't';
+    const top = '<div class="kt-mxbar">' + (MON.length > 1 ? '<div class="kt-seg">' + MON.map((x, i) => '<button data-kcm2="' + i + '" aria-pressed="' + (i === mi) + '">' + esc(x.mon) + ' · ' + x.soTopicDaDay + '</button>').join('') + '</div>' : '') +
+      '<span class="sp"></span>' + (Q ? '<div class="kt-seg"><button data-kcv="q" aria-pressed="' + (view === 'q') + '"><i class="bi bi-journals"></i> Quyển</button><button data-kcv="t" aria-pressed="' + (view === 't') + '"><i class="bi bi-list-ol"></i> Chủ đề</button></div>' : '') +
+      '<button class="btn sm" data-kccp><i class="bi bi-clipboard"></i> Chép</button></div>' +
+      '<div class="kt-stat" style="margin:2px 0 10px"><span><b>' + cs.soHocSinh + '</b>bé</span><span><b>' + M.soTopicDaDay + '</b>topic đã dạy</span>' + (Q ? '<span><b>' + Q.length + '</b>quyển · ' + esc(M.moiQuyen) + '</span>' : '') + '<span>Bé học sớm nhất: <b style="font-size:13px">' + esc(cs.beHocSomNhat) + '</b></span></div>' +
+      '<p class="kt-sub" style="margin:0 0 10px">Đánh số topic ' + esc(M.danhSoTopic) + '. Bé có tên trong danh sách buổi được tính là lớp đã dạy bài đó (vắng vẫn tính).</p>';
+    if (view === 'q') return top + '<div class="kt-mx"><table><thead><tr><th class="tp">Bé</th>' + Q.map(q => '<th><small>Topic ' + q.topicTu + '–' + q.topicDen + '</small><b>Quyển ' + q.quyen + '</b></th>').join('') + '</tr></thead><tbody>' +
+      HS.map(h => { const xong = h.quyenDaXong || [], dang = h.quyenDangHoc || [];
+        return '<tr><td class="tp"><div><span>' + esc(h.ten) + '</span></div><small style="color:var(--muted)">từ ' + esc(h.buoiDau) + ' · ' + h.soTopicDaHoc + ' topic</small></td>' +
+          Q.map(q => { const nQ = q.topicDen - q.topicTu + 1;
+            if (xong.indexOf(q.quyen) >= 0) return '<td><span class="d" title="đã học đủ ' + nQ + ' topic của quyển ' + q.quyen + '">đủ ' + nQ + '</span></td>';
+            const d0 = dang.filter(x => x.quyen === q.quyen)[0];
+            return d0 ? '<td><span class="d" style="color:var(--warn);background:color-mix(in oklab, var(--warn) 14%, transparent)" title="mới học ' + d0.daHoc + '/' + d0.moiQuyen + ' topic">' + d0.daHoc + '/' + d0.moiQuyen + '</span></td>' : '<td><span class="x" aria-label="chưa học"></span></td>'; }).join('') + '</tr>'; }).join('') +
+      '</tbody></table></div>' + (Q.some(q => !q.du) ? '<p class="kt-sub" style="margin:10px 0 0">Quyển lớp chưa dạy hết: ' + Q.filter(q => !q.du).map(q => 'quyển ' + q.quyen + ' (' + q.soTopicLopDaDay + '/' + (q.topicDen - q.topicTu + 1) + ' topic)').join(' · ') + '.</p>' : '');
+    return top + '<div class="kt-mx"><table><thead><tr><th class="tp">Topic</th>' + HS.map(h => '<th title="' + esc(h.ten) + '"><small>từ ' + esc(h.buoiDau) + '</small><b>' + esc(ktShortName(h.ten)) + '</b></th>').join('') + '</tr></thead><tbody>' +
+      (M.topicLopDaDay || []).map(r => '<tr><td class="tp"><div><span class="no">' + r.stt + '</span><span>' + esc(r.ten) + '</span></div></td>' +
+        HS.map(h => (h.sttDaHoc || []).indexOf(r.stt) >= 0 ? '<td><span class="d">' + esc(r.ngayDay) + '</span></td>' : '<td><span class="x" aria-label="chưa học"></span></td>').join('') + '</tr>').join('') + '</tbody></table></div>';
+  };
+  const md = modal({ title: 'Lớp ' + cs.lop + (cs.khoi ? ' · khối ' + cs.khoi : '') + ' · ' + cs.soHocSinh + ' bé', icon: 'bi-people', size: 'xl', body: '<div id="ktCsB"></div>', foot: [{ t: 'Đóng' }] });
+  const paint = () => { const b = $('#ktCsB', md.el); b.innerHTML = body();
+    $$('[data-kcm2]', b).forEach(x => { x.onclick = () => { mi = Number(x.dataset.kcm2); paint(); }; });
+    $$('[data-kcv]', b).forEach(x => { x.onclick = () => { view = x.dataset.kcv; paint(); }; });
+    $('[data-kccp]', b).onclick = () => navigator.clipboard.writeText(ktClsText(cs, m0(), view)).then(() => toast('Đã chép bảng lớp', 'ok')); };
+  paint();
+}
+/** tên gọi ngắn cho đầu cột (2 chữ cuối của họ tên) */
+function ktShortName(s) { const w = String(s || '').trim().split(/\s+/).filter(Boolean); return w.length > 2 ? w.slice(-2).join(' ') : w.join(' '); }
+/** bảng lớp → chữ để chép ra ngoài (đúng số của máy chủ) */
+function ktClsText(cs, M, view) {
+  const L = ['Lớp ' + cs.lop + (cs.khoi ? ' · khối ' + cs.khoi : '') + ' · ' + cs.soHocSinh + ' bé · ' + cs.khoangNgay, 'Môn ' + M.mon + ' · ' + M.soTopicDaDay + ' topic đã dạy · đánh số ' + M.danhSoTopic, ''];
+  if (view === 'q' && M.quyenCuaLop) { L.push('Quyển (' + M.moiQuyen + '):');
+    M.quyenCuaLop.forEach(q => L.push('  Quyển ' + q.quyen + ' (Topic ' + q.topicTu + '–' + q.topicDen + '): ' + q.topic.join(' · ')));
+    L.push('');
+    (M.hocSinh || []).forEach(h => L.push(h.ten + ' — xong: ' + ((h.quyenDaXong || []).length ? 'quyển ' + h.quyenDaXong.join(', ') : 'chưa') + ((h.quyenDangHoc || []).length ? ' · đang học: ' + h.quyenDangHoc.map(x => 'quyển ' + x.quyen + ' (' + x.daHoc + '/' + x.moiQuyen + ')').join(', ') : '')));
+  } else { (M.topicLopDaDay || []).forEach(r => L.push(r.stt + '. ' + r.ten + ' — ' + r.ngayDay + ' · ' + r.soBeDaHoc + ' bé'));
+    L.push('');
+    (M.hocSinh || []).forEach(h => L.push(h.ten + ' (từ ' + h.buoiDau + ') — ' + h.soTopicDaHoc + ' topic: ' + (h.sttDaHoc || []).join(', ')));
+  }
+  return L.join('\n');
 }
 /** (1.84.5) như ktTopicName_ ở máy chủ — bỏ số đầu, PHT_5A_ / PHT_5B_, đuôi _Sol để cùng một bài ở các lớp khớp nhau */
 function ktTopicName(raw) { let n = String(raw || '').trim().replace(/^\s*\d{1,3}\s*[_.\-:)]\s*/, '');
