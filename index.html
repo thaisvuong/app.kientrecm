@@ -12,7 +12,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Kiến Trẻ">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <script>window.KT_EXEC = "https://script.google.com/macros/s/AKfycbxKXWv9Jg4KnV2ydW9tXWEsZsJIy1Ai07aHrY-cqF1i0t-RYl7xEcjsv2HuNtLC_7c/exec"; window.KT_BUILD = "2026-11-30T07:20:31.239Z";</script>
+  <script>window.KT_EXEC = "https://script.google.com/macros/s/AKfycbxKXWv9Jg4KnV2ydW9tXWEsZsJIy1Ai07aHrY-cqF1i0t-RYl7xEcjsv2HuNtLC_7c/exec"; window.KT_BUILD = "2026-11-30T07:50:24.899Z";</script>
   <script>
 /* Kiến Trẻ — APP CHẠY THẲNG TRÊN TÊN MIỀN (kientre-internal.click)
    Trang này là chính giao diện app (dựng từ src/ bằng tools/build-static.js), nằm trên GitHub Pages — không còn khung Apps Script:
@@ -32281,6 +32281,10 @@ function svMemoV(b) {
 .kt-scope{ display:flex; gap:6px; flex-wrap:wrap } .kt-mact{ display:flex; gap:4px; flex-wrap:wrap; margin-left:-6px }
 .kt-mact button{ border:0; background:none; color:var(--muted); font-size:12.5px; font-weight:600; padding:5px 8px; border-radius:8px; cursor:pointer; display:inline-flex; gap:5px; align-items:center; white-space:nowrap }
 .kt-mact button:hover{ background:var(--surface-2); color:var(--ink) }
+.kt-cu{ color:oklch(0.5 0.17 300) !important; background:color-mix(in oklab, oklch(0.5 0.17 300) 12%, transparent) !important }
+.kt-his{ margin:12px 0 0; padding:10px 12px; border:1px solid var(--border); border-radius:12px; display:flex; flex-direction:column; gap:8px; font-size:13px }
+.kt-his > b i{ margin-right:5px; color:var(--accent) } .kt-his-r{ display:flex; flex-direction:column; gap:2px } .kt-his-r .n{ font-weight:700 } .kt-his-r .l{ color:var(--ink) }
+.kt-his small{ color:var(--muted); font-size:12px; line-height:1.45 } .kt-his .mu{ font-style:italic }
 .kt-memo{ display:flex; gap:10px; align-items:flex-start; margin:8px 0 2px; padding:10px 12px; border:1px solid var(--border); border-radius:12px; background:var(--surface-2); max-width:620px }
 .kt-memo > i{ color:var(--accent); font-size:18px; line-height:1.2 } .kt-memo > div{ flex:1; min-width:0; display:flex; flex-direction:column; gap:4px }
 .kt-memo b{ font-size:13px } .kt-memo small{ color:var(--muted); font-size:12px; line-height:1.45 }
@@ -33254,6 +33258,18 @@ function ktMemoBind(el, m, done) {
   const no = $('[data-kmno]', el); if (no) no.onclick = () => { a.no = 1; done(); };
   const del = $('[data-kmdel]', el); if (del) del.onclick = async () => { try { await rpc('ktMemoDel', { id: a.done.id }); a.done = null; a.no = 1; toast('Đã bỏ ghi nhớ', 'ok'); done(); } catch (e) { toast(e.message, 'err'); } };
 }
+/** (1.97.18) LỊCH SỬ HỌC Ở LỚP CŨ dưới bảng lớp: bé chuyển từ lớp nào (từ → đến, số buổi), topic đã học ở lớp cũ (đã tính vào bảng),
+    kiến thức chỉ có ở lớp cũ (không thuộc dãy lớp này). Số liệu của máy chủ — chỉ vẽ lại. */
+function ktClsShort(l) { return String(l || '').replace(/^K\d+/i, '').replace(/^[A-Z]{1,4}_/i, ''); }
+function ktClsHis(cs, M) {
+  const R = (cs.hocSinh || []).filter(h => (h.lichSuLop || []).length); if (!R.length) return '';
+  const byTen = {}; (M.hocSinh || []).forEach(h => { byTen[h.ten] = h; });
+  return '<div class="kt-his"><b><i class="bi bi-clock-history"></i> Lịch sử học ở lớp khác · ' + esc(M.mon) + '</b>' + R.map(h => { const m = byTen[h.ten] || {};
+    return '<div class="kt-his-r"><span class="n">' + esc(h.ten) + '</span><span class="l">' + h.lichSuLop.map(x => esc(x.quanHe === 'học song song' ? 'song song ' : 'từ ') + '<b>' + esc(x.lop) + '</b> ' + esc(x.tu) + ' → ' + esc(x.den) + ' · ' + x.soBuoi + ' buổi').join(' · ') + '</span>' +
+      (m.soTopicHocLopCu ? '<small>Đã tính vào bảng: ' + m.soTopicHocLopCu + ' topic học ở lớp cũ (Topic ' + esc(ktClsRange(m.sttHocLopCu)) + ')</small>' : '') +
+      ((m.topicChiHocOLopCu || []).length ? '<small>Chỉ học ở lớp cũ (lớp này không dạy): ' + m.topicChiHocOLopCu.map(esc).join(' · ') + '</small>' : '') + '</div>'; }).join('') +
+    '<small class="mu">Lịch sử chỉ trong khoảng ngày đang xem — lớp cũ học sớm hơn thì mở rộng khoảng ngày (chip Phạm vi).</small></div>';
+}
 /** (1.97.13) BẢNG MỘT LỚP — bé nào trong lớp · từng bé đã học topic nào · quy đổi quyển (mỗi quyển N topic).
     Số liệu do máy chủ tính (ktClsStu_): bảng này chỉ vẽ lại để kiểm bằng mắt, không tự đếm. */
 function ktClsDlg(cs) {
@@ -33281,7 +33297,7 @@ function ktClsDlg(cs) {
       '</tbody></table></div><p class="kt-sub" style="margin:10px 0 0">Vị trí của mocktest trong dãy topic của lớp (số topic, quyển theo mốc đang dùng).</p>';
     if (view === 'q') return top + '<div class="kt-mx"><table><thead><tr><th class="tp">Bé</th>' + Q.map(q => '<th><small>Topic ' + q.topicTu + '–' + q.topicDen + '</small><b>Quyển ' + q.quyen + '</b></th>').join('') + '</tr></thead><tbody>' +
       HS.map(h => { const xong = h.quyenDaXong || [], dang = h.quyenDangHoc || [];
-        return '<tr><td class="tp"><div><span>' + esc(h.ten) + '</span></div><small style="color:var(--muted)">từ ' + esc(h.buoiDau) + ' · ' + h.soTopicDaHoc + ' topic</small></td>' +
+        return '<tr><td class="tp"><div><span>' + esc(h.ten) + '</span></div><small style="color:var(--muted)">từ ' + esc(h.buoiDau) + ' · ' + h.soTopicDaHoc + ' topic' + (h.soTopicHocLopCu ? ' · ' + h.soTopicHocLopCu + ' ở lớp cũ' : '') + '</small></td>' +
           Q.map(q => { const nQ = q.topicDen - q.topicTu + 1;
             if (xong.indexOf(q.quyen) >= 0) return '<td><span class="d" title="đã học đủ ' + nQ + ' topic của quyển ' + q.quyen + '">đủ ' + nQ + '</span></td>';
             const d0 = dang.filter(x => x.quyen === q.quyen)[0], t0 = (h.quyenHocThieu || []).filter(x => x.quyen === q.quyen)[0];
@@ -33289,11 +33305,13 @@ function ktClsDlg(cs) {
             if (t0) return '<td><span class="d" style="color:var(--danger);background:color-mix(in oklab, var(--danger) 12%, transparent)" title="lớp đã dạy xong quyển ' + q.quyen + ', bé học ' + t0.daHoc + '/' + t0.moiQuyen + ' topic — chưa học: ' + esc((t0.topicChuaHoc || []).join(' · ')) + '">thiếu ' + t0.daHoc + '/' + t0.moiQuyen + '</span></td>';
             if ((h.quyenChuaHoc || []).indexOf(q.quyen) >= 0) return '<td><small style="color:var(--muted);font-weight:600" title="lớp dạy quyển này trước khi bé vào lớp">vào sau</small></td>';
             return d0 ? '<td><span class="d" style="color:var(--warn);background:color-mix(in oklab, var(--warn) 14%, transparent)" title="đang học: bé ' + d0.daHoc + '/' + d0.moiQuyen + ' topic, lớp mới dạy ' + d0.lopDaDay + '/' + d0.moiQuyen + '">' + d0.daHoc + '/' + d0.moiQuyen + '</span></td>' : '<td><span class="x" aria-label="chưa học"></span></td>'; }).join('') + '</tr>'; }).join('') +
-      '</tbody></table></div>' + (HS.some(h => (h.quyenHocThieu || []).length || (h.quyenChuaHoc || []).length) ? '<p class="kt-sub" style="margin:10px 0 0"><b>thiếu k/N</b>: lớp đã dạy xong quyển nhưng bé vào sau nên chỉ học k topic (rê chuột để xem topic chưa học) · <b>vào sau</b>: lớp dạy quyển đó trước khi bé vào lớp.</p>' : '') +
-      (Q.some(q => !q.du) ? '<p class="kt-sub" style="margin:10px 0 0">Quyển lớp chưa dạy hết: ' + Q.filter(q => !q.du).map(q => 'quyển ' + q.quyen + ' (' + q.soTopicLopDaDay + '/' + (q.topicDen - q.topicTu + 1) + ' topic)').join(' · ') + '.</p>' : '');
+      '</tbody></table></div>' + (HS.some(h => (h.quyenHocThieu || []).length || (h.quyenChuaHoc || []).length) ? '<p class="kt-sub" style="margin:10px 0 0"><b>thiếu k/N</b>: lớp đã dạy xong quyển, bé (vào sau / chuyển lớp) đã học k topic — đã tính cả topic học ở lớp cũ (rê chuột để xem topic còn thiếu) · <b>vào sau</b>: lớp dạy quyển đó trước khi bé vào, ở lớp cũ bé cũng chưa học.</p>' : '') +
+      ktClsHis(cs, M) + (Q.some(q => !q.du) ? '<p class="kt-sub" style="margin:10px 0 0">Quyển lớp chưa dạy hết: ' + Q.filter(q => !q.du).map(q => 'quyển ' + q.quyen + ' (' + q.soTopicLopDaDay + '/' + (q.topicDen - q.topicTu + 1) + ' topic)').join(' · ') + '.</p>' : '');
     return top + '<div class="kt-mx"><table><thead><tr><th class="tp">Topic</th>' + HS.map(h => '<th title="' + esc(h.ten) + '"><small>từ ' + esc(h.buoiDau) + '</small><b>' + esc(ktShortName(h.ten)) + '</b></th>').join('') + '</tr></thead><tbody>' +
       (M.topicLopDaDay || []).map(r => '<tr><td class="tp"><div><span class="no">' + r.stt + '</span><span>' + esc(r.ten) + '</span></div></td>' +
-        HS.map(h => (h.sttDaHoc || []).indexOf(r.stt) >= 0 ? '<td><span class="d">' + esc(r.ngayDay) + '</span></td>' : '<td><span class="x" aria-label="chưa học"></span></td>').join('') + '</tr>').join('') + '</tbody></table></div>';
+        HS.map(h => { const cu = (h.lopCuCuaTopic || []).filter(x => x.stt === r.stt)[0];      // (1.97.18) học ở lớp cũ: chip tím ghi lớp + ngày
+          return cu ? '<td><span class="d kt-cu" title="học ở lớp ' + esc(cu.lop) + ' ngày ' + esc(cu.ngay) + ' (trước khi chuyển sang)">' + esc(ktClsShort(cu.lop)) + ' · ' + esc(cu.ngay) + '</span></td>'
+            : (h.sttDaHoc || []).indexOf(r.stt) >= 0 ? '<td><span class="d">' + esc(r.ngayDay) + '</span></td>' : '<td><span class="x" aria-label="chưa học"></span></td>'; }).join('') + '</tr>').join('') + '</tbody></table></div>' + ktClsHis(cs, M);
   };
   const md = modal({ title: 'Lớp ' + cs.lop + (cs.khoi ? ' · khối ' + cs.khoi : '') + ' · ' + cs.soHocSinh + ' bé', icon: 'bi-people', size: 'xl', body: '<div id="ktCsB"></div>', foot: [{ t: 'Đóng' }] });
   const paint = () => { const b = $('#ktCsB', md.el); b.innerHTML = body();
@@ -33311,7 +33329,8 @@ function ktClsPdf(cs) {
   const M0 = MON[0], esc2 = s => esc(String(s == null ? '' : s));
   const sec = (t, inner, cls) => inner ? '<section' + (cls ? ' class="' + cls + '"' : '') + '><h2>' + esc2(t) + '</h2>' + inner + '</section>' : '';
   const dsBe = '<table><thead><tr><th>Học sinh</th><th>Buổi đầu</th><th>Buổi cuối</th><th>Số buổi đã học</th></tr></thead><tbody>' +
-    HS.map(h => '<tr><td class="b">' + esc2(h.ten) + (h.luuY ? '<br><span class="mu">' + esc2(h.luuY) + '</span>' : '') + '</td><td class="d">' + esc2(h.buoiDau) + '</td><td class="d">' + esc2(h.buoiCuoi) + '</td><td class="n">' + esc2(h.soBuoiDaHoc) + (h.soBuoiSapToi ? '<br><span class="mu">+' + h.soBuoiSapToi + ' buổi sắp tới</span>' : '') + '</td></tr>').join('') + '</tbody></table>';
+    HS.map(h => '<tr><td class="b">' + esc2(h.ten) + (h.luuY ? '<br><span class="mu">' + esc2(h.luuY) + '</span>' : '') +
+      ((h.lichSuLop || []).length ? '<br><span class="mu">' + h.lichSuLop.map(x => (x.quanHe === 'học song song' ? 'song song ' : 'từ lớp ') + esc2(x.lop) + ' ' + esc2(x.tu) + '→' + esc2(x.den) + ' (' + x.soBuoi + ' buổi)').join(' · ') + '</span>' : '') + '</td><td class="d">' + esc2(h.buoiDau) + '</td><td class="d">' + esc2(h.buoiCuoi) + '</td><td class="n">' + esc2(h.soBuoiDaHoc) + (h.soBuoiSapToi ? '<br><span class="mu">+' + h.soBuoiSapToi + ' buổi sắp tới</span>' : '') + '</td></tr>').join('') + '</tbody></table>';
   const monSec = M => {
     const Q = M.quyenCuaLop || null, L = M.topicLopDaDay || [], H = M.hocSinh || [];
     const dsTopic = '<table><thead><tr><th style="width:9%">Topic</th><th>Tên bài</th><th style="width:13%">Ngày dạy</th><th style="width:12%">Số bé đã học</th></tr></thead><tbody>' +
@@ -33325,6 +33344,10 @@ function ktClsPdf(cs) {
       H.map(h => '<tr><td class="b">' + esc2(h.ten) + '</td><td class="n">' + h.soTopicDaHoc + '</td><td>' + ((h.sttDaHoc || []).length ? 'Topic ' + ktClsRange(h.sttDaHoc) : '<span class="mu">chưa học topic nào</span>') + '</td></tr>').join('') + '</tbody></table>' : '';
     const note = [M.danhSoTopic ? 'Đánh số topic ' + M.danhSoTopic + '.' : '', M.boBaiTC ? M.boBaiTC + (M.soBaiTC ? ' (' + M.soBaiTC + ' bài: ' + (M.baiTCKhongTinh || []).map(x => String(x).split(' · ')[0]).join('; ') + ')' : '') + '.' : '',
       M.chiaQuyen ? M.chiaQuyen + '.' : '', M.luuYMocQuyen || '', M.luuYQuyen || '', M.luuYDanhSo || ''].filter(Boolean).join(' ');
+    // (1.97.18) lịch sử học ở lớp cũ: topic đã tính vào bảng + kiến thức chỉ có ở lớp cũ
+    const HC = H.filter(h => h.soTopicHocLopCu || (h.topicChiHocOLopCu || []).length);
+    const bangCu = HC.length ? '<h3 style="margin:10px 0 5px">Đã học ở lớp cũ (trước khi chuyển sang)</h3><table><thead><tr><th style="width:24%">Học sinh</th><th style="width:34%">Topic của lớp này — đã học ở lớp cũ (đã tính)</th><th>Chỉ học ở lớp cũ (lớp này không dạy)</th></tr></thead><tbody>' +
+      HC.map(h => '<tr><td class="b">' + esc2(h.ten) + '</td><td>' + ((h.lopCuCuaTopic || []).length ? h.lopCuCuaTopic.map(x => 'Topic ' + x.stt + ' — ' + esc2(x.lop) + ' ' + esc2(x.ngay)).join('<br>') : '—') + '</td><td>' + ((h.topicChiHocOLopCu || []).length ? h.topicChiHocOLopCu.map(esc2).join('<br>') : '—') + '</td></tr>').join('') + '</tbody></table>' : '';
     const MK = M.mocktest || [];
     const mkP = t => t ? '<b>Topic ' + t.stt + (t.quyen ? ' · quyển ' + t.quyen : '') + '</b> — ' + esc2(t.ten) + ' <span class="mu">(' + (t.sapToi ? 'dự kiến ' : '') + esc2(t.ngay) + ')</span>' : '—';
     const bangMK = MK.length ? '<h3 style="margin:10px 0 5px">Mocktest nằm ở đâu trong dãy topic</h3>' +
@@ -33332,7 +33355,7 @@ function ktClsPdf(cs) {
       MK.map(k => '<tr><td class="d">' + esc2(k.ngay) + (k.daQua ? '' : '<br><span class="mu">sắp tới</span>') + (k.viTriQuyen ? '<br><span class="mu">' + esc2(k.viTriQuyen) + '</span>' : '') + '</td><td>' + mkP(k.sauTopic) + '</td><td>' + mkP(k.truocTopic) + '</td></tr>').join('') + '</tbody></table>' : '';
     return '<section class="flow"><h2>Môn ' + esc2(M.mon) + ' · ' + L.length + ' topic đã dạy' + (Q ? ' · ' + Q.length + ' quyển (' + esc2(M.moiQuyen) + ')' : '') + '</h2>' +
       (note ? '<p class="mu" style="margin:0 0 8px">' + esc2(note) + '</p>' : '') + dsTopic +
-      (bangQ ? '<h3 style="margin:10px 0 5px">Quyển từng bé đã học</h3>' + bangQ : bangT) + bangMK + '</section>';
+      (bangQ ? '<h3 style="margin:10px 0 5px">Quyển từng bé đã học</h3>' + bangQ : bangT) + bangCu + bangMK + '</section>';
   };
   const kpi = [{ n: cs.soHocSinh, t: 'bé trong lớp' }, { n: MON.length, t: 'môn đang học' }, { n: M0.soTopicDaDay, t: 'topic ' + String(M0.mon).toLowerCase() + ' đã dạy' }];
   if (M0.quyenCuaLop) kpi.push({ n: M0.quyenCuaLop.length, t: 'quyển ' + String(M0.mon).toLowerCase() }, { n: M0.moiQuyen, t: 'mỗi quyển' });
@@ -33367,7 +33390,9 @@ function ktClsText(cs, M, view) {
       ((h.quyenDangHoc || []).length ? ' · đang học: ' + h.quyenDangHoc.map(x => 'quyển ' + x.quyen + ' (' + x.daHoc + '/' + x.moiQuyen + ')').join(', ') : '')));
   } else { (M.topicLopDaDay || []).forEach(r => L.push(r.stt + '. ' + r.ten + ' — ' + r.ngayDay + ' · ' + r.soBeDaHoc + ' bé'));
     L.push('');
-    (M.hocSinh || []).forEach(h => L.push(h.ten + ' (từ ' + h.buoiDau + ') — ' + h.soTopicDaHoc + ' topic: ' + (h.sttDaHoc || []).join(', ')));
+    (M.hocSinh || []).forEach(h => L.push(h.ten + ' (từ ' + h.buoiDau + ') — ' + h.soTopicDaHoc + ' topic: ' + (h.sttDaHoc || []).join(', ') +
+      (h.soTopicHocLopCu ? ' (trong đó học ở lớp cũ: ' + (h.lopCuCuaTopic || []).map(x => x.stt + ' — ' + x.lop + ' ' + x.ngay).join('; ') + ')' : '') +
+      ((h.topicChiHocOLopCu || []).length ? ' · chỉ học ở lớp cũ: ' + h.topicChiHocOLopCu.join('; ') : '')));
   }
   return L.join('\n');
 }
