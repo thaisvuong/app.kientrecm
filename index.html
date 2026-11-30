@@ -12,7 +12,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Kiến Trẻ">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <script>window.KT_EXEC = "https://script.google.com/macros/s/AKfycbxKXWv9Jg4KnV2ydW9tXWEsZsJIy1Ai07aHrY-cqF1i0t-RYl7xEcjsv2HuNtLC_7c/exec"; window.KT_BUILD = "2026-11-30T05:56:35.752Z";</script>
+  <script>window.KT_EXEC = "https://script.google.com/macros/s/AKfycbxKXWv9Jg4KnV2ydW9tXWEsZsJIy1Ai07aHrY-cqF1i0t-RYl7xEcjsv2HuNtLC_7c/exec"; window.KT_BUILD = "2026-11-30T06:49:53.872Z";</script>
   <script>
 /* Kiến Trẻ — APP CHẠY THẲNG TRÊN TÊN MIỀN (kientre-internal.click)
    Trang này là chính giao diện app (dựng từ src/ bằng tools/build-static.js), nằm trên GitHub Pages — không còn khung Apps Script:
@@ -33254,9 +33254,13 @@ function ktClsDlg(cs) {
         return '<tr><td class="tp"><div><span>' + esc(h.ten) + '</span></div><small style="color:var(--muted)">từ ' + esc(h.buoiDau) + ' · ' + h.soTopicDaHoc + ' topic</small></td>' +
           Q.map(q => { const nQ = q.topicDen - q.topicTu + 1;
             if (xong.indexOf(q.quyen) >= 0) return '<td><span class="d" title="đã học đủ ' + nQ + ' topic của quyển ' + q.quyen + '">đủ ' + nQ + '</span></td>';
-            const d0 = dang.filter(x => x.quyen === q.quyen)[0];
-            return d0 ? '<td><span class="d" style="color:var(--warn);background:color-mix(in oklab, var(--warn) 14%, transparent)" title="mới học ' + d0.daHoc + '/' + d0.moiQuyen + ' topic">' + d0.daHoc + '/' + d0.moiQuyen + '</span></td>' : '<td><span class="x" aria-label="chưa học"></span></td>'; }).join('') + '</tr>'; }).join('') +
-      '</tbody></table></div>' + (Q.some(q => !q.du) ? '<p class="kt-sub" style="margin:10px 0 0">Quyển lớp chưa dạy hết: ' + Q.filter(q => !q.du).map(q => 'quyển ' + q.quyen + ' (' + q.soTopicLopDaDay + '/' + (q.topicDen - q.topicTu + 1) + ' topic)').join(' · ') + '.</p>' : '');
+            const d0 = dang.filter(x => x.quyen === q.quyen)[0], t0 = (h.quyenHocThieu || []).filter(x => x.quyen === q.quyen)[0];
+            // (1.97.16) quyển lớp đã dạy xong mà bé vào sau: “thiếu k/N” (không phải đang học) · bé chưa học topic nào của quyển: “vào sau”
+            if (t0) return '<td><span class="d" style="color:var(--danger);background:color-mix(in oklab, var(--danger) 12%, transparent)" title="lớp đã dạy xong quyển ' + q.quyen + ', bé học ' + t0.daHoc + '/' + t0.moiQuyen + ' topic — chưa học: ' + esc((t0.topicChuaHoc || []).join(' · ')) + '">thiếu ' + t0.daHoc + '/' + t0.moiQuyen + '</span></td>';
+            if ((h.quyenChuaHoc || []).indexOf(q.quyen) >= 0) return '<td><small style="color:var(--muted);font-weight:600" title="lớp dạy quyển này trước khi bé vào lớp">vào sau</small></td>';
+            return d0 ? '<td><span class="d" style="color:var(--warn);background:color-mix(in oklab, var(--warn) 14%, transparent)" title="đang học: bé ' + d0.daHoc + '/' + d0.moiQuyen + ' topic, lớp mới dạy ' + d0.lopDaDay + '/' + d0.moiQuyen + '">' + d0.daHoc + '/' + d0.moiQuyen + '</span></td>' : '<td><span class="x" aria-label="chưa học"></span></td>'; }).join('') + '</tr>'; }).join('') +
+      '</tbody></table></div>' + (HS.some(h => (h.quyenHocThieu || []).length || (h.quyenChuaHoc || []).length) ? '<p class="kt-sub" style="margin:10px 0 0"><b>thiếu k/N</b>: lớp đã dạy xong quyển nhưng bé vào sau nên chỉ học k topic (rê chuột để xem topic chưa học) · <b>vào sau</b>: lớp dạy quyển đó trước khi bé vào lớp.</p>' : '') +
+      (Q.some(q => !q.du) ? '<p class="kt-sub" style="margin:10px 0 0">Quyển lớp chưa dạy hết: ' + Q.filter(q => !q.du).map(q => 'quyển ' + q.quyen + ' (' + q.soTopicLopDaDay + '/' + (q.topicDen - q.topicTu + 1) + ' topic)').join(' · ') + '.</p>' : '');
     return top + '<div class="kt-mx"><table><thead><tr><th class="tp">Topic</th>' + HS.map(h => '<th title="' + esc(h.ten) + '"><small>từ ' + esc(h.buoiDau) + '</small><b>' + esc(ktShortName(h.ten)) + '</b></th>').join('') + '</tr></thead><tbody>' +
       (M.topicLopDaDay || []).map(r => '<tr><td class="tp"><div><span class="no">' + r.stt + '</span><span>' + esc(r.ten) + '</span></div></td>' +
         HS.map(h => (h.sttDaHoc || []).indexOf(r.stt) >= 0 ? '<td><span class="d">' + esc(r.ngayDay) + '</span></td>' : '<td><span class="x" aria-label="chưa học"></span></td>').join('') + '</tr>').join('') + '</tbody></table></div>';
@@ -33284,8 +33288,9 @@ function ktClsPdf(cs) {
       L.map(r => '<tr><td class="k" style="width:9%">' + r.stt + '</td><td>' + esc2(r.ten) + '</td><td class="d">' + esc2(r.ngayDay) + '</td><td class="n">' + r.soBeDaHoc + '</td></tr>').join('') + '</tbody></table>';
     const bangQ = Q ? '<table><thead><tr><th>Học sinh</th>' + Q.map(q => '<th style="text-align:center">Quyển ' + q.quyen + '<br><span style="font-weight:600;color:#D7E3F7 !important;text-transform:none;letter-spacing:0">Topic ' + q.topicTu + '–' + q.topicDen + '</span></th>').join('') + '</tr></thead><tbody>' +
       H.map(h => { const xong = h.quyenDaXong || [], dang = h.quyenDangHoc || [];
-        return '<tr><td class="b">' + esc2(h.ten) + '</td>' + Q.map(q => { const nQ = q.topicDen - q.topicTu + 1, d0 = dang.filter(x => x.quyen === q.quyen)[0];
-          return '<td style="text-align:center">' + (xong.indexOf(q.quyen) >= 0 ? '<b>đủ ' + nQ + '</b>' : d0 ? d0.daHoc + '/' + d0.moiQuyen : '<span class="mu">–</span>') + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table>' : '';
+        return '<tr><td class="b">' + esc2(h.ten) + '</td>' + Q.map(q => { const nQ = q.topicDen - q.topicTu + 1, d0 = dang.filter(x => x.quyen === q.quyen)[0], t0 = (h.quyenHocThieu || []).filter(x => x.quyen === q.quyen)[0];
+          return '<td style="text-align:center">' + (xong.indexOf(q.quyen) >= 0 ? '<b>đủ ' + nQ + '</b>' : t0 ? 'thiếu ' + t0.daHoc + '/' + t0.moiQuyen : (h.quyenChuaHoc || []).indexOf(q.quyen) >= 0 ? '<span class="mu">vào sau</span>' : d0 ? d0.daHoc + '/' + d0.moiQuyen : '<span class="mu">–</span>') + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table>' +
+      (H.some(h => (h.quyenHocThieu || []).length) ? '<p class="mu" style="margin:6px 0 0">Bé vào sau — topic chưa học: ' + H.filter(h => (h.chuaHocTopic || []).length).map(h => esc2(h.ten) + ': ' + esc2(h.chuaHocTopic.join(', '))).join(' · ') + '</p>' : '') : '';
     const bangT = !Q ? '<table><thead><tr><th>Học sinh</th><th style="width:16%">Số topic đã học</th><th>Các topic đã học</th></tr></thead><tbody>' +
       H.map(h => '<tr><td class="b">' + esc2(h.ten) + '</td><td class="n">' + h.soTopicDaHoc + '</td><td>' + ((h.sttDaHoc || []).length ? 'Topic ' + ktClsRange(h.sttDaHoc) : '<span class="mu">chưa học topic nào</span>') + '</td></tr>').join('') + '</tbody></table>' : '';
     const note = [M.danhSoTopic ? 'Đánh số topic ' + M.danhSoTopic + '.' : '', M.boBaiTC ? M.boBaiTC + (M.soBaiTC ? ' (' + M.soBaiTC + ' bài: ' + (M.baiTCKhongTinh || []).map(x => String(x).split(' · ')[0]).join('; ') + ')' : '') + '.' : '',
@@ -33328,7 +33333,10 @@ function ktClsText(cs, M, view) {
   if (view === 'q' && M.quyenCuaLop) { L.push('Quyển (' + M.moiQuyen + '):');
     M.quyenCuaLop.forEach(q => L.push('  Quyển ' + q.quyen + ' (Topic ' + q.topicTu + '–' + q.topicDen + '): ' + q.topic.join(' · ')));
     L.push('');
-    (M.hocSinh || []).forEach(h => L.push(h.ten + ' — xong: ' + ((h.quyenDaXong || []).length ? 'quyển ' + h.quyenDaXong.join(', ') : 'chưa') + ((h.quyenDangHoc || []).length ? ' · đang học: ' + h.quyenDangHoc.map(x => 'quyển ' + x.quyen + ' (' + x.daHoc + '/' + x.moiQuyen + ')').join(', ') : '')));
+    (M.hocSinh || []).forEach(h => L.push(h.ten + ' — xong: ' + ((h.quyenDaXong || []).length ? 'quyển ' + h.quyenDaXong.join(', ') : 'chưa') +
+      ((h.quyenHocThieu || []).length ? ' · học thiếu: ' + h.quyenHocThieu.map(x => 'quyển ' + x.quyen + ' (' + x.daHoc + '/' + x.moiQuyen + ', chưa học ' + (x.topicChuaHoc || []).join('; ') + ')').join(', ') : '') +
+      ((h.quyenChuaHoc || []).length ? ' · vào sau, chưa học: quyển ' + h.quyenChuaHoc.join(', ') : '') +
+      ((h.quyenDangHoc || []).length ? ' · đang học: ' + h.quyenDangHoc.map(x => 'quyển ' + x.quyen + ' (' + x.daHoc + '/' + x.moiQuyen + ')').join(', ') : '')));
   } else { (M.topicLopDaDay || []).forEach(r => L.push(r.stt + '. ' + r.ten + ' — ' + r.ngayDay + ' · ' + r.soBeDaHoc + ' bé'));
     L.push('');
     (M.hocSinh || []).forEach(h => L.push(h.ten + ' (từ ' + h.buoiDau + ') — ' + h.soTopicDaHoc + ' topic: ' + (h.sttDaHoc || []).join(', ')));
