@@ -12,7 +12,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Kiến Trẻ">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <script>window.KT_EXEC = "https://script.google.com/macros/s/AKfycbxKXWv9Jg4KnV2ydW9tXWEsZsJIy1Ai07aHrY-cqF1i0t-RYl7xEcjsv2HuNtLC_7c/exec"; window.KT_BUILD = "2026-11-30T02:47:42.443Z";</script>
+  <script>window.KT_EXEC = "https://script.google.com/macros/s/AKfycbxKXWv9Jg4KnV2ydW9tXWEsZsJIy1Ai07aHrY-cqF1i0t-RYl7xEcjsv2HuNtLC_7c/exec"; window.KT_BUILD = "2026-11-30T05:27:47.267Z";</script>
   <script>
 /* Kiến Trẻ — APP CHẠY THẲNG TRÊN TÊN MIỀN (kientre-internal.click)
    Trang này là chính giao diện app (dựng từ src/ bằng tools/build-static.js), nằm trên GitHub Pages — không còn khung Apps Script:
@@ -33236,9 +33236,10 @@ function ktClsDlg(cs) {
     if (!Q && view === 'q') view = 't';
     const top = '<div class="kt-mxbar">' + (MON.length > 1 ? '<div class="kt-seg">' + MON.map((x, i) => '<button data-kcm2="' + i + '" aria-pressed="' + (i === mi) + '">' + esc(x.mon) + ' · ' + x.soTopicDaDay + '</button>').join('') + '</div>' : '') +
       '<span class="sp"></span>' + (Q ? '<div class="kt-seg"><button data-kcv="q" aria-pressed="' + (view === 'q') + '"><i class="bi bi-journals"></i> Quyển</button><button data-kcv="t" aria-pressed="' + (view === 't') + '"><i class="bi bi-list-ol"></i> Chủ đề</button></div>' : '') +
-      '<button class="btn sm" data-kccp><i class="bi bi-clipboard"></i> Chép</button></div>' +
-      '<div class="kt-stat" style="margin:2px 0 10px"><span><b>' + cs.soHocSinh + '</b>bé</span><span><b>' + M.soTopicDaDay + '</b>topic đã dạy</span>' + (Q ? '<span><b>' + Q.length + '</b>quyển · ' + esc(M.moiQuyen) + '</span>' : '') + '<span>Bé học sớm nhất: <b style="font-size:13px">' + esc(cs.beHocSomNhat) + '</b></span></div>' +
-      '<p class="kt-sub" style="margin:0 0 10px">Đánh số topic ' + esc(M.danhSoTopic) + '. Bé có tên trong danh sách buổi được tính là lớp đã dạy bài đó (vắng vẫn tính).</p>';
+      '<button class="btn sm" data-kccp><i class="bi bi-clipboard"></i> Chép</button><button class="btn sm" data-kcpdf><i class="bi bi-file-earmark-pdf"></i> Xuất PDF</button></div>' +
+      '<div class="kt-stat" style="margin:2px 0 10px"><span><b>' + cs.soHocSinh + '</b>bé</span><span><b>' + M.soTopicDaDay + '</b>topic đã dạy</span>' + (Q ? '<span><b>' + Q.length + '</b>quyển · ' + esc(M.moiQuyen) + '</span>' : '') + (M.soBaiTC ? '<span><b>' + M.soBaiTC + '</b>bài TC không tính</span>' : '') + '<span>Bé học sớm nhất: <b style="font-size:13px">' + esc(cs.beHocSomNhat) + '</b></span></div>' +
+      '<p class="kt-sub" style="margin:0 0 10px">Đánh số topic ' + esc(M.danhSoTopic) + '. Bé có tên trong danh sách buổi được tính là lớp đã dạy bài đó (vắng vẫn tính).' +
+        (M.boBaiTC ? ' ' + esc(M.boBaiTC) + '.' : '') + (M.luuYQuyen ? ' ' + esc(M.luuYQuyen) : '') + (M.luuYDanhSo ? ' ' + esc(M.luuYDanhSo) : '') + '</p>';
     if (view === 'q') return top + '<div class="kt-mx"><table><thead><tr><th class="tp">Bé</th>' + Q.map(q => '<th><small>Topic ' + q.topicTu + '–' + q.topicDen + '</small><b>Quyển ' + q.quyen + '</b></th>').join('') + '</tr></thead><tbody>' +
       HS.map(h => { const xong = h.quyenDaXong || [], dang = h.quyenDangHoc || [];
         return '<tr><td class="tp"><div><span>' + esc(h.ten) + '</span></div><small style="color:var(--muted)">từ ' + esc(h.buoiDau) + ' · ' + h.soTopicDaHoc + ' topic</small></td>' +
@@ -33255,8 +33256,51 @@ function ktClsDlg(cs) {
   const paint = () => { const b = $('#ktCsB', md.el); b.innerHTML = body();
     $$('[data-kcm2]', b).forEach(x => { x.onclick = () => { mi = Number(x.dataset.kcm2); paint(); }; });
     $$('[data-kcv]', b).forEach(x => { x.onclick = () => { view = x.dataset.kcv; paint(); }; });
-    $('[data-kccp]', b).onclick = () => navigator.clipboard.writeText(ktClsText(cs, m0(), view)).then(() => toast('Đã chép bảng lớp', 'ok')); };
+    $('[data-kccp]', b).onclick = () => navigator.clipboard.writeText(ktClsText(cs, m0(), view)).then(() => toast('Đã chép bảng lớp', 'ok'));
+    $('[data-kcpdf]', b).onclick = () => ktClsPdf(cs); };
   paint();
+}
+/** (1.97.14) BÁO CÁO PDF của bảng lớp — khung Kiến Trẻ dùng chung (rptPdf): danh sách bé · từng môn: topic lớp đã dạy,
+    quyển của lớp, bảng bé × quyển (hoặc bé học từ topic nào tới topic nào). Số liệu lấy nguyên của máy chủ. */
+function ktClsPdf(cs) {
+  const MON = (cs.mon || []).filter(x => (x.topicLopDaDay || []).length), HS = cs.hocSinh || [];
+  if (!MON.length) return toast('Lớp chưa có buổi nào ghi tài liệu trong khoảng ngày này', 'warn');
+  const M0 = MON[0], esc2 = s => esc(String(s == null ? '' : s));
+  const sec = (t, inner, cls) => inner ? '<section' + (cls ? ' class="' + cls + '"' : '') + '><h2>' + esc2(t) + '</h2>' + inner + '</section>' : '';
+  const dsBe = '<table><thead><tr><th>Học sinh</th><th>Buổi đầu</th><th>Buổi cuối</th><th>Số buổi đã học</th></tr></thead><tbody>' +
+    HS.map(h => '<tr><td class="b">' + esc2(h.ten) + (h.luuY ? '<br><span class="mu">' + esc2(h.luuY) + '</span>' : '') + '</td><td class="d">' + esc2(h.buoiDau) + '</td><td class="d">' + esc2(h.buoiCuoi) + '</td><td class="n">' + esc2(h.soBuoiDaHoc) + (h.soBuoiSapToi ? '<br><span class="mu">+' + h.soBuoiSapToi + ' buổi sắp tới</span>' : '') + '</td></tr>').join('') + '</tbody></table>';
+  const monSec = M => {
+    const Q = M.quyenCuaLop || null, L = M.topicLopDaDay || [], H = M.hocSinh || [];
+    const dsTopic = '<table><thead><tr><th style="width:9%">Topic</th><th>Tên bài</th><th style="width:13%">Ngày dạy</th><th style="width:12%">Số bé đã học</th></tr></thead><tbody>' +
+      L.map(r => '<tr><td class="k" style="width:9%">' + r.stt + '</td><td>' + esc2(r.ten) + '</td><td class="d">' + esc2(r.ngayDay) + '</td><td class="n">' + r.soBeDaHoc + '</td></tr>').join('') + '</tbody></table>';
+    const bangQ = Q ? '<table><thead><tr><th>Học sinh</th>' + Q.map(q => '<th style="text-align:center">Quyển ' + q.quyen + '<br><span style="font-weight:600;color:#D7E3F7 !important;text-transform:none;letter-spacing:0">Topic ' + q.topicTu + '–' + q.topicDen + '</span></th>').join('') + '</tr></thead><tbody>' +
+      H.map(h => { const xong = h.quyenDaXong || [], dang = h.quyenDangHoc || [];
+        return '<tr><td class="b">' + esc2(h.ten) + '</td>' + Q.map(q => { const nQ = q.topicDen - q.topicTu + 1, d0 = dang.filter(x => x.quyen === q.quyen)[0];
+          return '<td style="text-align:center">' + (xong.indexOf(q.quyen) >= 0 ? '<b>đủ ' + nQ + '</b>' : d0 ? d0.daHoc + '/' + d0.moiQuyen : '<span class="mu">–</span>') + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table>' : '';
+    const bangT = !Q ? '<table><thead><tr><th>Học sinh</th><th style="width:16%">Số topic đã học</th><th>Các topic đã học</th></tr></thead><tbody>' +
+      H.map(h => '<tr><td class="b">' + esc2(h.ten) + '</td><td class="n">' + h.soTopicDaHoc + '</td><td>' + ((h.sttDaHoc || []).length ? 'Topic ' + ktClsRange(h.sttDaHoc) : '<span class="mu">chưa học topic nào</span>') + '</td></tr>').join('') + '</tbody></table>' : '';
+    const note = [M.danhSoTopic ? 'Đánh số topic ' + M.danhSoTopic + '.' : '', M.boBaiTC ? M.boBaiTC + (M.soBaiTC ? ' (' + M.soBaiTC + ' bài: ' + (M.baiTCKhongTinh || []).map(x => String(x).split(' · ')[0]).join('; ') + ')' : '') + '.' : '',
+      M.luuYQuyen || '', M.luuYDanhSo || ''].filter(Boolean).join(' ');
+    return '<section class="flow"><h2>Môn ' + esc2(M.mon) + ' · ' + L.length + ' topic đã dạy' + (Q ? ' · ' + Q.length + ' quyển (' + esc2(M.moiQuyen) + ')' : '') + '</h2>' +
+      (note ? '<p class="mu" style="margin:0 0 8px">' + esc2(note) + '</p>' : '') + dsTopic +
+      (bangQ ? '<h3 style="margin:10px 0 5px">Quyển từng bé đã học</h3>' + bangQ : bangT) + '</section>';
+  };
+  const kpi = [{ n: cs.soHocSinh, t: 'bé trong lớp' }, { n: MON.length, t: 'môn đang học' }, { n: M0.soTopicDaDay, t: 'topic ' + String(M0.mon).toLowerCase() + ' đã dạy' }];
+  if (M0.quyenCuaLop) kpi.push({ n: M0.quyenCuaLop.length, t: 'quyển ' + String(M0.mon).toLowerCase() }, { n: M0.moiQuyen, t: 'mỗi quyển' });
+  kpi.push({ n: String(cs.khoangNgay || '').replace(/-/g, '/'), t: 'khoảng ngày' });
+  rptPdf({ kicker: 'Tiến độ lớp · chủ đề đã học', title: 'Lớp ' + cs.lop, sub: [cs.khoi && 'Khối ' + cs.khoi, cs.chuongTrinh, cs.coSo && 'Cơ sở ' + cs.coSo, (cs.giaoVien || []).join(' · ')].filter(Boolean).join(' · '),
+    kpi: kpi,
+    body: '<p class="ktr-lead">Lớp <b>' + esc2(cs.lop) + '</b> có <b>' + cs.soHocSinh + ' bé</b>, học ' + MON.map(m => esc2(m.mon)).join(' · ') + '. Bé có bài học sớm nhất: <b>' + esc2(cs.beHocSomNhat) + '</b>.</p>' +
+      sec('Các bé trong lớp', dsBe) + MON.map(monSec).join('') +
+      '<section class="ktr-bx"><h2>Cách tính</h2><p>' + esc2(cs.cachTinh) + '</p></section>',
+    file: 'Tien do lop ' + cs.lop + ' - ' + String(cs.khoangNgay || '').replace(/ → /g, ' den '),
+    foot: 'Lấy từ lịch học kientre.click · ' + esc2(cs.khoangNgay) });
+}
+/** [1,2,3,5,6] → “1–3, 5–6” */
+function ktClsRange(A) {
+  const L = (A || []).slice().sort((a, b) => a - b), out = []; let i = 0;
+  while (i < L.length) { let j = i; while (j + 1 < L.length && L[j + 1] === L[j] + 1) j++; out.push(i === j ? String(L[i]) : L[i] + '–' + L[j]); i = j + 1; }
+  return out.join(', ');
 }
 /** tên gọi ngắn cho đầu cột (2 chữ cuối của họ tên) */
 function ktShortName(s) { const w = String(s || '').trim().split(/\s+/).filter(Boolean); return w.length > 2 ? w.slice(-2).join(' ') : w.join(' '); }
