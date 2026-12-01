@@ -12,7 +12,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Kiến Trẻ">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <script>window.KT_EXEC = "https://script.google.com/macros/s/AKfycbxKXWv9Jg4KnV2ydW9tXWEsZsJIy1Ai07aHrY-cqF1i0t-RYl7xEcjsv2HuNtLC_7c/exec"; window.KT_BUILD = "2026-12-01T10:37:50.931Z";</script>
+  <script>window.KT_EXEC = "https://script.google.com/macros/s/AKfycbxKXWv9Jg4KnV2ydW9tXWEsZsJIy1Ai07aHrY-cqF1i0t-RYl7xEcjsv2HuNtLC_7c/exec"; window.KT_BUILD = "2026-12-01T12:07:45.172Z";</script>
   <script>
 /* Kiến Trẻ — APP CHẠY THẲNG TRÊN TÊN MIỀN (kientre-internal.click)
    Trang này là chính giao diện app (dựng từ src/ bằng tools/build-static.js), nằm trên GitHub Pages — không còn khung Apps Script:
@@ -7883,8 +7883,8 @@ function newTabClick(e) {
 }
 document.addEventListener('click', newTabClick, true);
 document.addEventListener('auxclick', newTabClick, true);
-function driveUrl(id) { return 'https://drive.google.com/file/d/' + id + '/view'; }
-function folderUrl(id) { return 'https://drive.google.com/drive/folders/' + id; }
+function driveUrl(id) { const u = 'https://drive.google.com/file/d/' + id + '/view'; return typeof drvAuQ === 'function' ? drvAuQ(u) : u; }      // (1.97.30) đúng tài khoản xem file (Quản trị › Chế độ xem tài liệu)
+function folderUrl(id) { const u = 'https://drive.google.com/drive/folders/' + id; return typeof drvAuQ === 'function' ? drvAuQ(u) : u; }
 
 /* viền tiêu điểm chỉ hiện khi dùng bàn phím (bấm chuột / chạm không để lại viền xanh) */
 document.addEventListener('keydown', e => { if (e.key === 'Tab') document.documentElement.classList.add('kbd'); }, true);
@@ -10438,7 +10438,7 @@ function folderMenu(anchor, scope, pt) {
     { t: 'Mở thư mục', i: 'bi-folder2-open', fn: () => go('library/' + scope), hidden: S.route === 'library/' + scope },
     { t: 'Tạo link tạm cho cả thư mục', d: 'Ghép các tài liệu trong thư mục · ai có link đều xem được', i: 'bi-link-45deg', fn: () => quickLinkDir(scope), hidden: !can('links.manage') || !scope },
     { t: 'Sao chép link mở trong app', d: 'Gửi cho người khác — đăng nhập xong mở thẳng thư mục này', i: 'bi-share', fn: () => copyText(linkOf('library/' + scope), 'Đã sao chép link thư mục “' + scopeName(scope) + '”') },
-    { t: 'Sao chép link Google Drive', d: 'Người nhận cần có quyền trên Drive', i: 'bi-google', fn: () => copyText(folderUrl(dz), 'Đã sao chép link Drive'), hidden: !dz || !can('download') },
+    { t: 'Sao chép link Google Drive', d: 'Người nhận cần có quyền trên Drive', i: 'bi-google', fn: () => copyText('https://drive.google.com/drive/folders/' + dz, 'Đã sao chép link Drive'), hidden: !dz || !can('download') },
     { t: 'Mở trên Google Drive', i: 'bi-box-arrow-up-right', fn: () => window.open(folderUrl(dz), '_blank'), hidden: !dz || !can('download') },
     { t: 'Quyền xem thư mục…', d: 'Công khai cho mọi người · hoặc chỉ một số vai trò', i: 'bi-shield-lock', fn: () => accessDlg(IX.src[scope] ? rootKey(scope) : scope, IX.src[scope] ? 'root' : 'dir', scopeName(scope)), hidden: !can('sources.manage') || !scope },
     { t: 'Đổi tên…', d: 'Đổi luôn tên trên Google Drive', i: 'bi-input-cursor-text', fn: () => libRenameDlg('dir', scope), hidden: !scope || !IX.dirs[scope] || !canRenameDir(scope) },      // (1.88)
@@ -11007,29 +11007,72 @@ if (!document.getElementById('sh') && !document.getElementById('pg')) {      // 
    DÒ TRƯỚC: ảnh thu nhỏ của Drive (drive.google.com/thumbnail) đi cùng phiên đăng nhập / cùng quyền với khung xem — ảnh không về được
    (file chưa chia sẻ theo link, người xem không có quyền, trình duyệt chặn cookie bên thứ ba) thì khung Drive cũng trống → trang quay về cách cũ. */
 const DRV_OK = {};
-/** true = khung Drive mở được tệp này · false = không (về cách cũ). Quá 6 giây chưa rõ → coi như được (khung Drive vẫn đang hiện, người xem tự đổi được). */
+/* (1.97.30) TÀI KHOẢN GOOGLE ĐỂ XEM FILE (Quản trị › Chế độ xem tài liệu · mặc định kitee@kitee.vn): trình duyệt đăng nhập nhiều tài khoản Google thì Drive
+   mặc định dùng tài khoản ĐẦU TIÊN → file của trung tâm hay báo “cần quyền”. Gắn authuser=<email> để Drive chọn đúng tài khoản.
+   An toàn cho người KHÔNG đăng nhập tài khoản đó (gia sư…): dò bằng ảnh thu nhỏ có authuser trước, hỏng thì dò lại bằng tài khoản mặc định;
+   kết quả nhớ 12 giờ trên máy (drvAuSt) → link mở tab mới chỉ gắn authuser khi đã biết trình duyệt có tài khoản đó. Link tạm (người ngoài) không có email → như cũ. */
+function drvAu() { try { const v = typeof S !== 'undefined' && S && S.boot && S.boot.view; return String((v && v.au) || '').toLowerCase(); } catch (e) { return ''; } }
+/** 1 = trình duyệt mở được file bằng tài khoản đó · 0 = không · null = chưa biết */
+function drvAuSt() { const au = drvAu(); if (!au) return null; try { const o = JSON.parse(localStorage.getItem('drvAu') || 'null'); return o && o.e === au && Date.now() - o.at < 432e5 ? o.ok : null; } catch (e) { return null; } }
+function drvAuSet(ok) { const au = drvAu(); if (!au) return; try { localStorage.setItem('drvAu', JSON.stringify({ e: au, ok: ok ? 1 : 0, at: Date.now() })); } catch (e) {} }
+/** gắn authuser vào link Google Drive / Docs (chỉ khi biết chắc trình duyệt có tài khoản đó) */
+function drvAuQ(url) { const au = drvAu(); if (!au || drvAuSt() !== 1 || !/^https:\/\/(drive|docs)\.google\.com\//.test(String(url)) || /[?&]authuser=/.test(url)) return url; return url + (url.indexOf('?') < 0 ? '?' : '&') + 'authuser=' + encodeURIComponent(au); }
+function drvThumb(id, au) { return new Promise(res => {
+  const im = new Image(), t = setTimeout(() => res(true), 6000), end = v => { clearTimeout(t); res(v); };
+  im.onload = () => end(im.naturalWidth > 1); im.onerror = () => end(false); im.referrerPolicy = 'no-referrer';
+  im.src = 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(id) + '&sz=w48' + (au ? '&authuser=' + encodeURIComponent(au) : ''); }); }
+/** 'au' = mở được bằng tài khoản xem file · 'def' = bằng tài khoản mặc định · false = không (về cách cũ). Quá 6 giây chưa rõ → coi như được (khung Drive vẫn đang hiện, người xem tự đổi được). */
 function drvProbe(id) {
   if (!id) return Promise.resolve(false);
   if (DRV_OK[id]) return DRV_OK[id];
-  return (DRV_OK[id] = new Promise(res => {
-    const im = new Image(), t = setTimeout(() => res(true), 6000), end = v => { clearTimeout(t); res(v); };
-    im.onload = () => end(im.naturalWidth > 1);
-    im.onerror = () => end(false);
-    im.referrerPolicy = 'no-referrer';
-    im.src = 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(id) + '&sz=w48';
-  }));
+  const au = drvAu();
+  return (DRV_OK[id] = (au && drvAuSt() !== 0 ? drvThumb(id, au) : Promise.resolve(false)).then(ok => {
+    if (ok) { drvAuSet(1); return 'au'; }
+    return drvThumb(id, '').then(o2 => { if (o2 && au && drvAuSt() !== 1) drvAuSet(0); return o2 ? 'def' : false; }); }));
 }
-/** gắn khung Drive vào w (ẩn tới khi dò xong — khung vẫn tải song song nên không chậm thêm); trả Promise<true/false> như drvProbe */
-function drvMount(w, id, title, cover) {
-  w.classList.add('drv-w', 'wait'); w.innerHTML = drvFrame(id, title, cover);
-  return drvProbe(id).then(ok => { if (ok) w.classList.remove('wait'); return ok; });
+/** gắn khung Drive vào w (ẩn tới khi dò xong — khung vẫn tải song song nên không chậm thêm); trả Promise<true/false>
+    (1.97.30) khung mở bằng tài khoản xem file trước; dò ra chỉ tài khoản mặc định mở được thì đổi khung sang tài khoản mặc định · k = loại tài liệu Google (document / spreadsheets / presentation) */
+function drvMount(w, id, title, cover, k) {
+  const au = drvAu(), a0 = au && drvAuSt() !== 0 ? au : '';
+  w.classList.add('drv-w', 'wait'); w.innerHTML = drvFrame(id, title, cover, a0, k);
+  return drvProbe(id).then(r => { const f = w.querySelector('.drv-f'); if (f && r && (r === 'au') !== !!a0) f.src = drvSrc(id, r === 'au' ? au : '', k); if (r) w.classList.remove('wait'); return !!r; });
 }
+function drvSrc(id, au, k) { return (k ? 'https://docs.google.com/' + k + '/d/' : 'https://drive.google.com/file/d/') + encodeURIComponent(id) + '/preview' + (au ? '?authuser=' + encodeURIComponent(au) : ''); }
 /** khung xem của Drive. cover = che nút “Mở trong cửa sổ mới” của Drive (ở đó có Tải xuống / In — bỏ qua quyền in, tải của app / link) */
-function drvFrame(id, title, cover) {
-  return '<iframe class="drv-f" src="https://drive.google.com/file/d/' + encodeURIComponent(id) + '/preview" allow="autoplay; fullscreen" referrerpolicy="no-referrer" title="' +
+function drvFrame(id, title, cover, au, k) {
+  return '<iframe class="drv-f" src="' + drvSrc(id, au, k) + '" allow="autoplay; fullscreen" referrerpolicy="no-referrer" title="' +
     String(title || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])) + '"></iframe>' +
     (cover ? '<span class="drv-cv" title="Đang xem nhanh bằng trình xem Google Drive"><i class="bi bi-lightning-charge-fill"></i></span>' : '');
 }
+/* (1.97.30) XEM NHANH Ở MỌI MODULE: bấm một link tệp Google Drive / Docs / Sheets / Slides trong app (Lớp học, Bảng, Trợ lý AI, Kiến Task…) → khung xem ngay trong app
+   (không rời trang, đúng tài khoản xem file) · Ctrl / ⌘ / Shift / chuột giữa = mở tab mới như cũ (có gắn tài khoản) · link có data-nopeek (nút “Mở trên Drive”) đi thẳng Drive
+   · link thư mục Drive: gắn tài khoản rồi mở như cũ · Drive không mở được tệp → báo ngay trong khung, có nút mở trên Drive */
+function drvParse(href) {
+  const m = /^https:\/\/drive\.google\.com\/(?:file\/d\/|open\?id=)([\w-]{10,})/.exec(href) || /^https:\/\/drive\.google\.com\/uc\?(?:[^#]*&)?id=([\w-]{10,})/.exec(href);
+  if (m) return { id: m[1], k: '' };
+  const d = /^https:\/\/docs\.google\.com\/(document|spreadsheets|presentation)\/d\/([\w-]{10,})/.exec(href); return d ? { id: d[2], k: d[1] } : null;
+}
+function drvPeek(id, title, href, k) {
+  const old = document.getElementById('drvPk'); if (old) old.remove();
+  const e = s => String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const open = drvAuQ(href || drvSrc(id, '', k).replace(/\/preview$/, '/view')), el = document.createElement('div'); el.id = 'drvPk'; el.className = 'drv-pk'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Xem nhanh ' + (title || 'tệp'));
+  el.innerHTML = '<div class="drv-pkc"><div class="drv-pkh"><i class="bi bi-lightning-charge-fill"></i><b title="' + e(title) + '">' + e(title || 'Tệp Google Drive') + '</b><span class="drv-pka">' + (drvAu() ? e(drvAu()) : '') + '</span>' +
+    '<a class="drv-pko" data-nopeek target="_blank" rel="noopener" href="' + e(open) + '"><i class="bi bi-box-arrow-up-right"></i><span>Mở trên Drive</span></a><button type="button" class="drv-pkx" aria-label="Đóng xem nhanh" title="Đóng (Esc)"><i class="bi bi-x-lg"></i></button></div><div class="drv-pkb"></div></div>';
+  document.body.appendChild(el);
+  const close = () => { el.remove(); removeEventListener('keydown', key, true); }, key = ev => { if (ev.key === 'Escape') { ev.preventDefault(); close(); } };
+  el.addEventListener('click', ev => { if (ev.target === el || ev.target.closest('.drv-pkx')) close(); }); addEventListener('keydown', key, true);
+  const b = el.querySelector('.drv-pkb');
+  drvMount(b, id, title, false, k).then(ok => { const a = el.querySelector('.drv-pko'); if (a) a.href = drvAuQ(href || a.href); const sp = el.querySelector('.drv-pka'); if (sp) sp.textContent = drvAuSt() === 1 ? drvAu() : '';
+    if (!ok && el.isConnected) b.insertAdjacentHTML('beforeend', '<div class="drv-pke"><i class="bi bi-eye-slash"></i><b>Không xem nhanh được tệp này</b><span>Tài khoản Google trên trình duyệt chưa có quyền xem' + (drvAu() ? ' (thử đăng nhập ' + e(drvAu()) + ')' : '') + ', hoặc tệp đã bị xoá.</span><a class="drv-pkbtn" data-nopeek target="_blank" rel="noopener" href="' + e(drvAuQ(href || open)) + '">Mở trên Google Drive</a></div>'); });
+}
+document.addEventListener('click', ev => {
+  const a = ev.target && ev.target.closest && ev.target.closest('a[href]'); if (!a) return; const href = a.href || ''; if (!/^https:\/\/(drive|docs)\.google\.com\//.test(href)) return;
+  if (!document.getElementById('app') && !document.querySelector('.app')) return;      // chỉ trong app (link tạm có cách xem riêng)
+  const p = drvParse(href), plain = ev.button || ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.altKey || a.closest('[data-nopeek]') || !p;
+  if (plain) { const q = drvAuQ(href); if (q !== href) a.href = q; return; }      // mở như cũ (tab mới / thư mục) nhưng đúng tài khoản
+  ev.preventDefault(); ev.stopImmediatePropagation(); drvPeek(p.id, (a.textContent || '').trim().slice(0, 120) || a.title, href, p.k);
+}, true);
+document.addEventListener('auxclick', ev => { const a = ev.target && ev.target.closest && ev.target.closest('a[href]'); if (a && /^https:\/\/(drive|docs)\.google\.com\//.test(a.href)) { const q = drvAuQ(a.href); if (q !== a.href) a.href = q; } }, true);
 </script>
 <style>
   /* khung Drive + miếng che góc phải trên (nút mở cửa sổ mới của Drive) */
@@ -11038,6 +11081,17 @@ function drvFrame(id, title, cover) {
   .drv-w.wait .drv-f, .drv-w.wait .drv-cv{ opacity:0 }
   .drv-w.wait::before{ content:''; position:absolute; left:50%; top:38%; width:30px; height:30px; margin:-15px 0 0 -15px; border-radius:50%; border:3px solid #dfe4ec; border-top-color:#2f3fa8; animation:drvSpin .8s linear infinite }
   @keyframes drvSpin{ to{ transform:rotate(360deg) } }
+  /* (1.97.30) khung xem nhanh dùng chung mọi module */
+  .drv-pk{ position:fixed; inset:0; z-index:2000; background:rgba(15,23,42,.55); display:grid; place-items:center; padding:24px }
+  .drv-pkc{ width:min(1100px, 100%); height:min(92vh, 100%); display:flex; flex-direction:column; border-radius:14px; overflow:hidden; background:var(--surface, #fff); box-shadow:0 30px 70px -20px rgba(0,0,0,.5) }
+  .drv-pkh{ display:flex; align-items:center; gap:10px; padding:10px 12px 10px 16px; border-bottom:1px solid var(--border, #e5e7eb); color:var(--ink, #0f172a); font-size:13.5px }
+  .drv-pkh > i{ color:#D97706 } .drv-pkh b{ flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap } .drv-pka{ font-size:11.5px; color:var(--muted, #64748b) }
+  .drv-pko{ display:inline-flex; align-items:center; gap:6px; padding:6px 10px; border-radius:9px; background:var(--surface-2, #f1f5f9); color:inherit; text-decoration:none; font-weight:600; font-size:12.5px; white-space:nowrap }
+  .drv-pkx{ width:32px; height:32px; border:0; border-radius:9px; background:none; color:inherit; cursor:pointer; font-size:15px } .drv-pkx:hover, .drv-pko:hover{ background:var(--surface-3, #e2e8f0) }
+  .drv-pkb{ position:relative; flex:1; min-height:0; display:flex; padding:8px; background:var(--surface-2, #f1f5f9) } .drv-pkb .drv-w{ border-radius:10px }
+  .drv-pke{ position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; text-align:center; padding:20px; color:var(--ink, #0f172a) } .drv-pke > i{ font-size:28px; color:var(--muted, #64748b) } .drv-pke span{ font-size:13px; color:var(--muted, #64748b); max-width:420px }
+  .drv-pkbtn{ margin-top:6px; padding:8px 14px; border-radius:10px; background:var(--primary, #2563EB); color:#fff; text-decoration:none; font-weight:600; font-size:13px }
+  @media (max-width:640px){ .drv-pk{ padding:0 } .drv-pkc{ height:100%; border-radius:0 } .drv-pka, .drv-pko span{ display:none } }
   .drv-cv{ position:absolute; top:0; right:0; width:62px; height:58px; display:grid; place-items:center; border-bottom-left-radius:16px; background:#2b2f36; color:#FBBF24; font-size:17px; box-shadow:-2px 2px 8px rgba(0,0,0,.18); z-index:2 }
 </style>
 
@@ -11416,7 +11470,7 @@ async function viewFile(id, v) {
     '<button class="ibtn" id="vNext" title="Tài liệu sau (→)"' + (next ? '' : ' disabled') + '><i class="bi bi-chevron-right"></i></button>' +
     (can('links.manage') && LINKABLE[f.type] ? '<button class="btn sm pri" id="vQL" title="Tạo link tạm công khai (không cần đăng nhập) và sao chép ngay"><i class="bi bi-link-45deg"></i><span class="bl">Link tạm</span></button>' : '') +
     '<button class="btn sm" id="vLink" title="Sao chép đường dẫn mở thẳng tài liệu này trong app — gửi cho người khác"><i class="bi bi-share"></i><span class="bl">Chia sẻ</span></button>' +
-    (can('download') ? '<a class="btn sm" target="_blank" href="' + driveUrl(f.id) + '" title="Mở file gốc trên Google Drive"><i class="bi bi-google"></i><span class="bl">Mở Drive</span></a>' : ''), true);
+    (can('download') ? '<a class="btn sm" data-nopeek target="_blank" href="' + driveUrl(f.id) + '" title="Mở file gốc trên Google Drive"><i class="bi bi-google"></i><span class="bl">Mở Drive</span></a>' : ''), true);
   $('#vPrev', top).onclick = () => prev && go('file/' + prev.id);
   $('#vNext', top).onclick = () => next && go('file/' + next.id);
   { const q = $('#vQL', top); if (q) q.onclick = () => quickLinkFile(f); }
@@ -11475,14 +11529,14 @@ async function viewFile(id, v) {
         '<dt>Vào thư viện</dt><dd>' + esc(fmtDT(f.added)) + '</dd>' +
         '<dt>Nguồn</dt><dd><a data-go="library/' + f.sid + '">' + esc(src.name || '') + '</a></dd>' +
         '<dt>Thư mục</dt><dd>' + (dirs.length ? dirs.map(d => '<a data-go="library/' + d.id + '">' + esc(d.name) + '</a>').join(' / ') : '—') + '</dd>' +
-        '</dl><div class="vs-acts">' + (can('download') ? '<a class="btn sm" target="_blank" href="' + driveUrl(f.id) + '"><i class="bi bi-google"></i>Mở trên Drive</a>' : '') +
+        '</dl><div class="vs-acts">' + (can('download') ? '<a class="btn sm" data-nopeek target="_blank" href="' + driveUrl(f.id) + '"><i class="bi bi-google"></i>Mở trên Drive</a>' : '') +
         (can('links.manage') && LINKABLE[f.type] ? '<button class="btn sm pri" data-ql="' + f.id + '"><i class="bi bi-link-45deg"></i>Tạo link tạm</button>' : '') + (can('sources.manage') ? '<button class="btn sm" data-accf="' + f.id + '"><i class="bi bi-shield-lock"></i>Quyền xem</button>' : '') + '<a class="btn sm" target="_blank" rel="noopener" href="' + esc(linkOf('file/' + f.id)) + '"><i class="bi bi-box-arrow-up-right"></i>Mở tab mới</a><button class="btn sm" id="sLink"><i class="bi bi-link-45deg"></i>Link trong app</button>' + (can('download') ? '<button class="btn sm" id="sDrv"><i class="bi bi-clipboard"></i>Link Drive</button>' : '') +
         (canDelFile(f) ? '<button class="btn sm" id="sRen"><i class="bi bi-input-cursor-text"></i>Đổi tên</button>' : '') +      // (1.88)
         (canDelFile(f) ? '<button class="btn sm" id="sDel" style="color:var(--danger)" title="Xoá khỏi Thư viện — vào Thùng rác, khôi phục được"><i class="bi bi-trash3"></i>Xoá</button>' : '') + '</div>';      // (1.63.2)
       $('#sLink', P).onclick = () => copyText(linkOf('file/' + f.id));
       if ($('#sDel', P)) $('#sDel', P).onclick = () => libDelFiles([f]);
       if ($('#sRen', P)) $('#sRen', P).onclick = () => libRenameDlg('file', f.id);
-      if ($('#sDrv', P)) $('#sDrv', P).onclick = () => copyText(driveUrl(f.id), 'Đã sao chép link Drive (người nhận cần có quyền trên Drive)');
+      if ($('#sDrv', P)) $('#sDrv', P).onclick = () => copyText('https://drive.google.com/file/d/' + f.id + '/view', 'Đã sao chép link Drive (người nhận cần có quyền trên Drive)');
     } else if (sideTab === 'find') {
       P.innerHTML = '<div class="search"><i class="bi bi-search"></i><input class="inp" id="fQ" placeholder="Tìm chữ trong tài liệu này…" value="' + esc(findQ) + '"></div><div class="find-r" id="fR"></div>';
       const q = $('#fQ', P), R = $('#fR', P);
@@ -11596,7 +11650,7 @@ async function viewFile(id, v) {
   if (!VIEWABLE[f.type]) {
     noTool();
     $('#vPh', v).innerHTML = ficon(f.type, 'lg') + '<b>Định dạng ' + esc(t[2]) + ' chưa xem trực tiếp được trong app</b><span class="muted">Mở bằng Google Drive để xem / tải.</span>' +
-      '<div class="row" style="justify-content:center"><a class="btn pri" target="_blank" href="' + driveUrl(f.id) + '"><i class="bi bi-google"></i>Mở trên Drive</a>' +
+      '<div class="row" style="justify-content:center"><a class="btn pri" data-nopeek target="_blank" href="' + driveUrl(f.id) + '"><i class="bi bi-google"></i>Mở trên Drive</a>' +
       '<button class="btn" id="vIfr"><i class="bi bi-window"></i>Thử xem bằng trình xem Drive</button></div>';
     $('#vIfr', v).onclick = () => drivePreview();
     vDl.style.display = 'none';
@@ -11624,7 +11678,7 @@ async function viewFile(id, v) {
       pages.innerHTML = '<div class="vw-text">' + esc(data.text) + '</div>';
     } else if (data.type === 'big') {
       noTool();
-      pages.innerHTML = '<div class="vw-ph">' + ficon(f.type, 'lg') + '<b>Tệp lớn (' + esc(fmtSize(data.size)) + ') — quá giới hạn xem trong app</b><div class="row" style="justify-content:center"><a class="btn pri" target="_blank" href="' + driveUrl(f.id) + '"><i class="bi bi-google"></i>Mở trên Drive</a><button class="btn" id="vIfr"><i class="bi bi-window"></i>Trình xem Drive</button></div></div>';
+      pages.innerHTML = '<div class="vw-ph">' + ficon(f.type, 'lg') + '<b>Tệp lớn (' + esc(fmtSize(data.size)) + ') — quá giới hạn xem trong app</b><div class="row" style="justify-content:center"><a class="btn pri" data-nopeek target="_blank" href="' + driveUrl(f.id) + '"><i class="bi bi-google"></i>Mở trên Drive</a><button class="btn" id="vIfr"><i class="bi bi-window"></i>Trình xem Drive</button></div></div>';
       $('#vIfr', v).onclick = drivePreview;
     } else {
       drivePreview();
@@ -11634,7 +11688,7 @@ async function viewFile(id, v) {
     if (!v.isConnected) return;
     noTool();
     pages.innerHTML = '<div class="vw-ph"><span class="fic lg" style="--fc:#C4262B"><i class="bi bi-exclamation-octagon"></i></span><b>Không mở được tài liệu</b><span class="muted">' + esc(e.message) + '</span>' +
-      '<div class="row" style="justify-content:center"><button class="btn" id="vRetry"><i class="bi bi-arrow-repeat"></i>Thử lại</button><a class="btn" target="_blank" href="' + driveUrl(f.id) + '"><i class="bi bi-google"></i>Mở trên Drive</a></div></div>';
+      '<div class="row" style="justify-content:center"><button class="btn" id="vRetry"><i class="bi bi-arrow-repeat"></i>Thử lại</button><a class="btn" data-nopeek target="_blank" href="' + driveUrl(f.id) + '"><i class="bi bi-google"></i>Mở trên Drive</a></div></div>';
     $('#vRetry', v).onclick = () => go(S.route, { nohist: 1, refresh: 1 });
   };
   { const b = $('#vDrv', v); if (b) b.onclick = () => { lsSet('vwDrive2', !vwDrvOn()); toast(vwDrvOn() ? 'Đã bật xem nhanh bằng trình xem Google Drive' : 'Đã tắt xem nhanh — dùng trình xem của app'); go(S.route, { nohist: 1, refresh: 1 }); }; }
@@ -11945,7 +11999,7 @@ async function viewPrograms(arg, v) {
       node && can('programs.manage') ? { t: 'Ai được xem ' + (node.type === 'group' ? 'nhóm' : 'chương trình') + ' này…', d: node.viewers ? 'Chia sẻ riêng · ' + progVw(node.viewers).length + ' người / vai trò' : 'Chưa giới hạn — chọn người được xem', i: 'bi-person-lock', fn: () => progShare(node) } : null,
       { t: 'Tạo link tạm cho ' + (key && T && key !== T.key ? 'thư mục này' : 'cả chương trình'), d: 'Ghép các tài liệu bên trong · ai có link đều xem được', i: 'bi-link-45deg', fn: () => quickLinkDir(key || (T && T.key), nm), hidden: !can('links.manage') || !(key || (T && T.ok)) },
       { t: 'Sao chép link mở trong app', d: 'Gửi cho gia sư / học sinh — đăng nhập xong mở thẳng mục này', i: 'bi-link-45deg', fn: () => copyText(linkOf(key && T && key !== T.key ? route(node, key) : 'programs/' + (node ? node.id : '')), 'Đã sao chép link “' + nm + '”') },
-      { t: 'Sao chép link Google Drive', d: 'Người nhận cần có quyền trên Drive', i: 'bi-google', fn: () => copyText(folderUrl(dz), 'Đã sao chép link Drive'), hidden: !dz || !can('download') },
+      { t: 'Sao chép link Google Drive', d: 'Người nhận cần có quyền trên Drive', i: 'bi-google', fn: () => copyText('https://drive.google.com/drive/folders/' + dz, 'Đã sao chép link Drive'), hidden: !dz || !can('download') },
       { t: 'Mở trên Google Drive', i: 'bi-box-arrow-up-right', fn: () => window.open(folderUrl(dz), '_blank'), hidden: !dz || !can('download') }
     ];
     if (pt) { const a = document.createElement('span'); a.style.cssText = 'position:fixed;width:1px;height:1px;left:' + pt.x + 'px;top:' + pt.y + 'px'; document.body.appendChild(a); openMenu(a, items); a.remove(); }
@@ -14566,6 +14620,9 @@ function setSystem(B, cfg, setCfg) {
           (m[4] ? '<small class="vw-risk"><i class="bi bi-exclamation-circle"></i>' + esc(m[4]) + '</small>' : '') + '</span></label>').join('') + '</div>' +
       // (1.89) mở nhanh bằng trình xem Drive — Kiến Lib + Link tạm (lưu ngay khi bật / tắt)
       '<label class="ml-sw"><span><b><i class="bi bi-lightning-charge-fill" style="color:#D97706"></i> Mở nhanh bằng trình xem Google Drive</b><small>Kiến Lib và Link tạm (cả link ghép nhiều tệp) hiện trang ngay bằng khung xem của Drive; bản đầy đủ tải ngầm cho In, Tải về, Xem liền mạch. Drive không mở được tệp (chưa chia sẻ theo link, người xem không có quyền) thì tự quay về cách cũ. Mỗi người vẫn tắt được trên máy mình bằng nút ⚡.</small></span><span class="sw"><input type="checkbox" id="vwF"' + (G.fast ? ' checked' : '') + '><span></span></span></label>' +
+      // (1.97.30) tài khoản Google để xem file (authuser) — mọi module
+      '<div class="fg"><label class="flabel" for="vwAu"><i class="bi bi-person-badge"></i> Tài khoản Google để xem file</label><div class="row"><input class="inp" id="vwAu" type="email" value="' + esc(G.au || '') + '" placeholder="VD kitee@kitee.vn — để trống: không chọn" style="flex:1 1 240px"><button class="btn sm" id="vwAuS"><i class="bi bi-check2"></i>Lưu tài khoản</button></div>' +
+        '<div class="small muted">Khung xem nhanh và mọi link mở Google Drive trong app (Kiến Lib, Lớp học, Bảng, Trợ lý AI, Kiến Task…) chọn đúng tài khoản này khi trình duyệt của người xem đang đăng nhập nó — hữu ích khi một trình duyệt đăng nhập nhiều tài khoản Google. Trình duyệt chưa đăng nhập tài khoản này thì tự dùng tài khoản mặc định như cũ. Link tạm (người ngoài xem) không dùng.</div></div>' +
       '<div class="vw-sec" data-for="token"><div class="flabel">Tài khoản xem (chỉ đọc)</div>' +
         (a ? '<div class="gmo-now"><i class="bi ' + (a.err ? 'bi-exclamation-triangle" style="color:var(--danger)' : 'bi-eye') + '"></i><div><b>' + esc(a.email) + '</b><small>' + esc((a.name ? a.name + ' · ' : '') + 'kết nối ' + fmtDT(a.at)) + '</small>' + (a.err ? '<small style="color:var(--danger)">' + esc(a.err) + '</small>' : '') + '</div><button class="btn sm ghost" id="vwX"><i class="bi bi-plug"></i>Ngắt</button></div>'
           : '<div class="small muted">Nên dùng một tài khoản riêng (VD xem.kientre@gmail.com) chỉ được chia sẻ quyền <b>Người xem</b> các thư mục thư viện. App chỉ nhận quyền đọc; tài khoản đã cấp quyền ghi cho app sẽ bị từ chối.</div>') +
@@ -14582,6 +14639,7 @@ function setSystem(B, cfg, setCfg) {
       if (m !== 'app' && !await ask(m === 'token' ? 'Bật “Token đọc tạm”? Người đăng nhập app sẽ nhận token chỉ đọc (~1 giờ) của tài khoản xem — có thể dùng nó đọc mọi file tài khoản đó thấy, bỏ qua quyền xem theo thư mục của app.' : 'Bật “Ai có link”? App sẽ lấy thẳng các file đã chia sẻ theo link — ai có mã file đều xem được file đó.', { ok: 'Bật' })) return;
       const stop = btnWait(e.currentTarget, 'Đang lưu…'); try { vwPaint(await rpc('viewSave', { mode: m, key: $('#vwK', vc).value.trim() }, { quiet: true })); toast('Đã lưu chế độ xem tài liệu'); } catch (er) { stop(); fail(er); } };
     $('#vwR', vc).onclick = () => vwLoad();
+    $('#vwAuS', vc).onclick = async e => { const stop = btnWait(e.currentTarget, 'Đang lưu…'); try { const em = $('#vwAu', vc).value.trim(); vwPaint(await rpc('viewAcct', { email: em }, { quiet: true })); if (S.boot && S.boot.view) S.boot.view.au = em.toLowerCase(); toast(em ? 'Xem file bằng tài khoản ' + em + ' (khi trình duyệt đã đăng nhập)' : 'Đã bỏ chọn tài khoản xem file'); } catch (er) { stop(); fail(er); } };      // (1.97.30)
     $('#vwF', vc).onchange = async e => { const on = e.target.checked; try { vwPaint(await rpc('viewFast', { on: on ? 1 : 0 }, { quiet: true })); toast(on ? 'Đã bật mở nhanh bằng trình xem Drive' : 'Đã tắt — Kiến Lib và Link tạm dùng trình xem của app'); } catch (er) { e.target.checked = !on; fail(er); } };
     $('#vwGo', vc).onclick = async () => { const w = window.open('', '_blank'); try { const r = await rpc('viewStart', { hint: $('#vwH', vc).value.trim() }, { quiet: true }); if (w) w.location = r.url; else location.href = r.url; toast('Cấp quyền ở tab mới, xong quay lại đây', 'info', 5000); } catch (er) { if (w) w.close(); fail(er); } };
     const x = $('#vwX', vc); if (x) x.onclick = async () => { if (!await ask('Ngắt tài khoản xem ' + a.email + '? Chế độ Token đọc tạm sẽ tắt (quay về Qua máy chủ).', { ok: 'Ngắt', danger: true })) return; try { vwPaint(await rpc('viewRemove', {}, { quiet: true })); toast('Đã ngắt tài khoản xem'); } catch (er) { fail(er); } };
@@ -32741,7 +32799,23 @@ function svMemoV(b) {
 .kt-tgh .kt-tlc{ display:inline-flex; gap:8px; align-items:center; font-size:12px; font-weight:700; color:var(--muted); white-space:nowrap }
 .kt-tgh .kt-tlc input{ width:300px; max-width:52vw; height:32px; border:1px solid var(--border); border-radius:9px; background:var(--surface); color:var(--ink); font-size:13px; padding:0 10px; font-weight:400 }
 .kt-tbl .kt-cell{ display:flex; gap:5px; flex-wrap:wrap; align-items:center }
-.kt-tbl .kt-cell select{ height:28px; border-radius:8px; border:1px solid var(--border); background:var(--surface); color:var(--ink); font-size:12px; padding:0 6px; max-width:100% }
+.kt-tbl .kt-cell select{ height:28px; border-radius:8px; border:1px solid var(--border); background-color:var(--surface); color:var(--ink); font-size:12px; padding:0 6px; max-width:100% }
+/* (1.97.30) Ô CHỌN gọn, thẳng hàng: bỏ mũi tên mặc định (to, lệch) → mũi tên mảnh vẽ riêng cách mép phải 8px · chữ “làm / đúng” cùng bề rộng nên hai ô thẳng cột */
+.kt-tbl .kt-cell select, .kt-card select[data-kpct]{ -webkit-appearance:none; appearance:none; padding:0 24px 0 9px; line-height:26px; cursor:pointer; background-repeat:no-repeat; background-position:right 8px center; background-size:10px 6px;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%2394A3B8' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") }
+.kt-card select[data-kpct]{ height:30px; border-radius:8px; border:1px solid var(--border); background-color:var(--surface); color:var(--ink); font-size:12.5px; min-width:74px }
+.kt-tbl .kt-cell select:hover{ border-color:color-mix(in oklab, var(--brand-600) 40%, var(--border)) } .kt-tbl .kt-cell select:focus-visible{ outline:2px solid color-mix(in oklab, var(--brand-600) 45%, transparent); outline-offset:1px }
+.kt-tbl .kt-pp small{ display:inline-block; width:30px; color:var(--muted) }
+.kt-tbl .c-st .kt-acts.kt-ra{ display:flex; gap:6px; align-items:center; flex-wrap:nowrap; margin-top:6px } .kt-tbl .c-st .kt-acts.kt-ra .btn{ height:30px; min-width:30px; padding:0 9px; display:inline-flex; align-items:center; justify-content:center; gap:4px }
+.kt-att{ display:inline-flex; align-items:center; gap:5px; margin-top:6px; height:26px; padding:0 10px; border-radius:999px; border:1px solid color-mix(in oklab, var(--ok, #16A34A) 45%, var(--border)); background:color-mix(in oklab, var(--ok, #16A34A) 8%, var(--surface)); color:color-mix(in oklab, var(--ok, #16A34A) 80%, var(--ink)); font:inherit; font-size:12px; font-weight:600; cursor:pointer }
+.kt-att:hover{ background:color-mix(in oklab, var(--ok, #16A34A) 16%, var(--surface)) } .kt-attall{ color:color-mix(in oklab, var(--ok, #16A34A) 80%, var(--ink)) }
+.kt-mats{ display:inline-flex; gap:6px; flex-wrap:wrap } .kt-matc{ display:inline-flex; align-items:center; gap:4px; height:28px; padding:0 11px; border-radius:999px; background:color-mix(in oklab, var(--brand-600) 8%, var(--surface)); color:var(--brand-700); font-size:12.5px; font-weight:600; text-decoration:none; white-space:nowrap }
+.kt-matc:hover{ background:color-mix(in oklab, var(--brand-600) 15%, var(--surface)) }
+.kt-skw{ display:flex; flex-wrap:wrap; gap:6px 8px; align-items:center }
+.kt-tks{ display:inline-flex; gap:6px; flex-wrap:wrap; align-items:center } .kt-tkw{ font-size:12px; color:var(--muted) }      /* (1.97.30) checklist buổi */
+.kt-tk{ display:inline-flex; align-items:center; gap:5px; height:28px; padding:0 11px; border-radius:999px; border:1px solid var(--border); background:var(--surface); color:var(--ink-2, var(--ink)); font:inherit; font-size:12px; font-weight:600; cursor:pointer; white-space:nowrap }
+.kt-tk:hover:not(:disabled){ border-color:color-mix(in oklab, var(--brand-600) 45%, var(--border)) } .kt-tk:disabled{ opacity:.5; cursor:not-allowed } .kt-tk small{ font-weight:500; opacity:.8 }
+.kt-tk.on{ border-color:color-mix(in oklab, var(--ok, #16A34A) 50%, var(--border)); background:color-mix(in oklab, var(--ok, #16A34A) 10%, var(--surface)); color:color-mix(in oklab, var(--ok, #16A34A) 80%, var(--ink)) }      /* (1.97.30) giao diện Thẻ: chip kỹ năng cách nhau */
 .kt-tbl .kt-cell small{ color:var(--muted); font-size:11.5px; font-weight:700 }
 .kt-tbl .kt-pp{ display:inline-flex; align-items:center; gap:5px; white-space:nowrap; flex:none }      /* (1.97.26) “làm [ ]” / “đúng [ ]” đi liền một khối — chữ không bị bỏ lại cuối dòng trên */
 .kt-tbl textarea.kt-ta.kt-tnote{ min-height:56px; font-size:12.5px }
@@ -32874,7 +32948,9 @@ function ktEd(s, st) {
     if (st.nw) inp.hw = ['m'];      // (1.97.5) buổi đầu tiên của con ở môn này → tự tick “Học sinh mới”
     else if (st.pa) inp.hw = ['v'];      // (1.96.3) buổi trước của lớp con vắng → tự tick “Hôm trước vắng” (giáo viên bỏ tick được, lưu theo nháp)
   }
-  return KT.ed[k] = { f: f, inp: inp, ai: dr && dr.ai, alt: null, st: dr ? dr.st : '', err: dr ? dr.err : '', dirty: false };
+  const loc = ktLocGet(k), drAt = dr && dr.at ? Date.parse(dr.at) || 0 : 0, useLoc = !!(loc && loc.at > drAt + 1500);      // (1.97.30) bản lưu trên máy MỚI HƠN nháp máy chủ (bấm rồi tải lại trang ngay) → dùng bản trên máy
+  if (useLoc) { Object.assign(f, loc.f || {}); Object.keys(loc.inp || {}).forEach(x => { inp[x] = loc.inp[x]; }); }
+  return KT.ed[k] = { f: f, inp: inp, ai: dr && dr.ai, alt: null, st: dr ? dr.st : '', err: dr ? dr.err : '', dirty: !!(useLoc && loc.dirty) };
 }
 /** (1.96.3) NỘI DUNG BUỔI ĐIỀN SẴN: tên tài liệu của buổi bỏ số thứ tự / đuôi tệp — “15_Bảng nhân 6, Bảng chia 6” → “Bảng nhân 6, Bảng chia 6” */
 function ktLcAuto(s) {
@@ -33016,8 +33092,13 @@ function ktBindSess(D, s, i) {
   $('[data-kpu="all"]', C).onclick = () => ktPushRun(s, s.st.filter(st => { const e = ktEd(s, st); return ktHasCmt(e.f) && !ktDone(s, st); }));
 }
 /** lưu nháp ngầm (gộp theo bé) — không bắt chờ */
+/* (1.97.30) GIỮ LỰA CHỌN NGAY TRÊN MÁY: mỗi lần bấm (tiếp thu, thái độ, kỹ năng, BTVN, ô chữ) ghi liền vào máy — trước chỉ gửi máy chủ sau 0,7 giây qua hàng đợi trong trang,
+   tải lại trang đúng lúc đó (đang trong giờ học) là mất. Mở lại: bản trên máy mới hơn nháp máy chủ thì dùng bản trên máy. Giữ 4 ngày. */
+function ktLocAll() { const o = lsGet('ktLoc', null); return o && typeof o === 'object' ? o : {}; }
+function ktLocGet(k) { const o = ktLocAll()[k]; return o && Date.now() - o.at < 4 * 864e5 ? o : null; }
+function ktLocPut(k, e, dirty) { try { const o = ktLocAll(), now = Date.now(); Object.keys(o).forEach(x => { if (!o[x] || now - o[x].at > 4 * 864e5) delete o[x]; }); o[k] = { f: e.f, inp: e.inp, at: now, dirty: dirty ? 1 : 0 }; lsSet('ktLoc', o); } catch (er) {} }
 function ktSave(s, st, edit) {
-  const e = ktEd(s, st), k = ktKey(s, st);
+  const e = ktEd(s, st), k = ktKey(s, st); ktLocPut(k, e, edit || e.dirty);
   clearTimeout(e._t); e._t = setTimeout(() => { queueRpc('ktDraft', { day: ktSDay(s), cls: s.cls, code: st.code, name: st.name, f: e.f, inp: e.inp, edit: edit || e.dirty ? 1 : 0 }, { key: 'ktd:' + k, label: 'Lưu nháp nhận xét ' + st.name }).catch(() => {}); }, 700);
 }
 function ktSaveCls(s) { clearTimeout(s._lt); s._lt = setTimeout(() => s.st.forEach(st => ktSave(s, st, true)), 600); }
@@ -33060,7 +33141,7 @@ function ktSkChips(s, e, key) {
   return all.map(n => '<button type="button"' + (O.indexOf(n) >= 0 && L.indexOf(n) < 0 ? ' hidden' : '') + ' class="kt-lsug' + (key === 'skx' ? ' x' : '') + ktGiC(e, key) + '" data-ksk="' + key + '" data-kn="' + esc(n) + '" aria-pressed="' + (L.indexOf(n) >= 0) + '" title="' + esc((g(n) && g(n).y ? g(n).y + ' — ' : (G.indexOf(n) < 0 ? 'Ý bạn gõ thêm — bấm để bỏ. ' : '')) + KT_SKL[key][2] + (ktGi(e, key) ? ' · AI đoán theo sức học của con — sửa nếu chưa đúng' : '')) + '"><i class="bi bi-check2"></i>' + (key === 'skx' ? '<i class="bi bi-x-lg"></i>' : '') + esc(n) + '</button>').join('') +
     '<input class="kt-skin" data-kskin="' + key + '" placeholder="' + KT_SKL[key][1] + '" aria-label="' + KT_SKL[key][1] + '" title="Gõ rồi Enter — nhiều ý cách nhau bằng dấu phẩy">';
 }
-function ktSkRowsHtml(s, e) { return '<label title="' + KT_SKL.sk[2] + '">' + KT_SKL.sk[0] + '</label><div>' + ktSkChips(s, e, 'sk') + '</div><label class="kt-lx" title="' + KT_SKL.skx[2] + '">' + KT_SKL.skx[0] + '</label><div>' + ktSkChips(s, e, 'skx') + '</div>'; }
+function ktSkRowsHtml(s, e) { return '<label title="' + KT_SKL.sk[2] + '">' + KT_SKL.sk[0] + '</label><div class="kt-skw">' + ktSkChips(s, e, 'sk') + '</div><label class="kt-lx" title="' + KT_SKL.skx[2] + '">' + KT_SKL.skx[0] + '</label><div class="kt-skw">' + ktSkChips(s, e, 'skx') + '</div>'; }      // (1.97.30) kt-skw: chip cách nhau, không dính sát
 /** gắn nút / ô nhập kỹ năng trong root · redo(fo) = lưu + vẽ lại (fo = ô nhập cần giữ chỗ gõ) */
 function ktSkWire(root, s, e, redo) {
   const put = (key, names) => { const oth = key === 'sk' ? 'skx' : 'sk', L = (e.inp[key] || []).slice();
@@ -33118,7 +33199,7 @@ function ktAutoH(root) { $$('.kt-f textarea, textarea.kt-ta', root || document).
   if (!KT._fitR) { KT._fitR = 1; let tm; window.addEventListener('resize', () => { clearTimeout(tm); tm = setTimeout(() => ktAutoH($('#ktDay')), 200); }); } }
 /* (1.95) KỸ NĂNG CHỌN NHIỀU — cả lớp: KT.csk[ngày|lớp] · từng bé: e.inp.sk (lưu theo bản nháp). Tên kỹ năng (nhan) → { nhan, y } gửi AI. */
 const KT_TODO_N = [3, 7, 14, 30];
-KT.csk = {}; KT.tsel = {}; KT.tsl = {}; KT.todoCls = ''; KT.view = lsGet('ktView', '') === 'tbl' ? 'tbl' : 'card';      // (1.97.5) tsl = bé đang chọn trong Bảng
+KT.csk = {}; KT.tsel = {}; KT.tsl = {}; KT.todoCls = ''; KT.view = lsGet('ktView', 'tbl') === 'card' ? 'card' : 'tbl';      // (1.97.30) mặc định Bảng (dùng nhiều nhất)      // (1.97.5) tsl = bé đang chọn trong Bảng
 // (1.97.24) khoảng ngày đã chọn — trước dòng này nằm sau dấu // ở cuối dòng trên nên không chạy: mở lại là mất “1 tháng qua”
 KT.todoN = KT_TODO_N.indexOf(Number(lsGet('ktTodoN', 7))) >= 0 ? Number(lsGet('ktTodoN', 7)) : 7;
 KT.mode = lsGet('ktMode', 'todo') === 'day' ? '' : 'todo';      // (1.97.24) vào màn Nhận xét là tải ngay các lớp CHƯA NHẬN XÉT (trừ khi lần trước chủ động chuyển về xem theo ngày)
@@ -33258,16 +33339,18 @@ function ktTblSessHtml(s, i) {
   return '<tbody data-tss="' + i + '"><tr class="kt-tg"><td class="c-sel"><input type="checkbox" data-tcls' + (all ? ' checked' : '') + ' aria-label="Chọn cả lớp ' + esc(s.cls) + '"></td><td colspan="' + (KT_TCOL.length - 1) + '"><div class="kt-tgh">' +
     (td ? '<span class="kt-dayp"><i class="bi bi-calendar3"></i>' + ktThu(s.day) + ', ' + ktDm(s.day) + '</span>' : '') + '<b>' + esc(s.cls) + '</b>' + (s.sjT ? '<span class="kt-pill">' + esc(s.sjT) + '</span>' : '') + (s.extra ? '<span class="kt-pill warn">Học bù</span>' : '') +
     '<span class="kt-meta">' + [s.time && '<span><i class="bi bi-clock"></i> ' + esc(s.time) + '</span>', s.lesson && '<span>' + esc(s.lesson) + '</span>', '<span>' + done + '/' + live.length + ' đã nhận xét</span>', s.st.length > live.length ? '<span title="Bé vắng buổi này — không cần nhận xét, app đã bỏ qua">' + (s.st.length - live.length) + ' bé vắng</span>' : ''].filter(Boolean).join('') + '</span>' +
+    ktMatChips(s) + ktAttBtn(s) + '<span class="kt-tks" data-ktks>' + ktTkHtml(s) + '</span>' +      // (1.97.30) checklist: Tắt điện · Tắt máy lạnh · HS đã về hết Bài hôm nay · BTVN hôm trước (bấm = xem nhanh trong app) · điểm danh nhanh
     '<label class="kt-tlc">Nội dung buổi<input data-klc value="' + esc(lcv) + '" placeholder="VD: Ôn tập phân số"></label>' + ktCNhBtn(s) +
     '<label class="kt-tcn" title="Một ô cho cả lớp — app tách theo tên bé (chữ cuối của họ tên hoặc tên gọi) rồi gửi AI cùng ghi chú riêng của từng bé">Ghi nhanh cả lớp<input data-kcn value="' + esc(ktCnGet(s)) + '" placeholder="VD: Khoa ngoan, còn lơ là, Lam học tốt, Linh tiếp thu được"></label>' +      // (1.97.26) như giao diện Thẻ
     (busy ? '<span class="kt-wait"><i class="bi bi-arrow-repeat"></i> AI đang viết…</span>' : '<button class="btn sm" data-kai="all" title="AI viết nhận xét cả lớp — và chọn sẵn Tiếp thu · Thái độ · Kỹ năng cho bé chưa chấm (theo nhận xét cũ mọi môn), ô đoán có viền đứt"><i class="bi bi-stars"></i> AI viết lớp</button>') +
+    '<button class="btn sm ghost" data-kclr="all" title="Xoá sạch 3 ô nhận xét (Thái độ học tập · Khả năng vận dụng · Nhận xét) của cả lớp để viết lại"><i class="bi bi-eraser"></i> Xoá nhận xét</button>' +      // (1.97.30)
     '<button class="btn sm pri" data-kpu="all"' + (nPu ? '' : ' disabled') + '><i class="bi bi-send"></i> Đẩy' + (nPu ? ' ' + nPu : '') + '</button>' + ktCoBtn(s) + '</div></td></tr>' +      // (1.97.26) nút Check-out cạnh Đẩy
     s.st.map((st, j) => ktAbs(st) ? '' : ktTblRowHtml(s, st, j)).join('') + '</tbody>';      // (1.97.12) bé vắng không cần nhận xét → không vẽ hàng
 }
 function ktTblRowHtml(s, st, j) {
   const e = ktEd(s, st), k = ktKey(s, st), ab = ktAbs(st), sel = !ab && !!KT.tsl[k], cnh = ktCNh(s);
   const name = '<td class="c-name"><div class="kt-tn">' + ktAv(st.name) + '<div class="kt-rn"><b>' + esc(st.name) + '</b><small>' + esc(st.code) + '</small></div></div>' +
-    (st.st === 'missing' ? '<span class="kt-pill warn">Chưa điểm danh</span>' : ab ? '<span class="kt-pill bad">' + esc(st.att) + '</span>' : '') + '</td>';
+    (ab ? '<span class="kt-pill bad">' + esc(st.att) + '</span>' : st.st !== 'marked' && (st.sid || s.sid) ? '<button type="button" class="kt-att" data-katt title="Điểm danh Có mặt bên kientre.click (vắng / đi muộn thì điểm danh bên đó)"><i class="bi bi-check2-circle"></i> Có mặt</button>' : st.st === 'missing' ? '<span class="kt-pill warn">Chưa điểm danh</span>' : '') + '</td>';      // (1.97.30) điểm danh nhanh
   const stc = '<td class="c-st">' + ktStatus(s, st) + '</td>';
   if (ab) return '<tr class="absent" data-tst="' + j + '"><td class="c-sel"></td>' + name + '<td colspan="' + (KT_TCOL.length - 3) + '"><small class="kt-sub">Con vắng buổi này — không nhận xét</small></td>' + stc + '</tr>';
   const opt = (v, cur, lab) => '<option value="' + v + '"' + (String(cur == null ? '' : cur) === String(v) ? ' selected' : '') + '>' + lab + '</option>';
@@ -33282,7 +33365,7 @@ function ktTblRowHtml(s, st, j) {
     '<td><div class="kt-cell kt-tdw">' + ktTdChips(e, (KT.b && KT.b.td) || {}) + '</div></td>' +      // (1.97.20) chia hai bên: khen · cần nhắc
     '<td><div class="kt-cell" data-tsk="sk">' + ktSkChips(s, e, 'sk') + '</div></td><td><div class="kt-cell" data-tsk="skx">' + ktSkChips(s, e, 'skx') + '</div></td>' +
     KT_FL.map(tx).join('') +
-    '<td class="c-st">' + ktStatus(s, st) + (e.st === 'err' && e.err ? '<div class="kt-terr"><i class="bi bi-exclamation-triangle"></i> ' + esc(e.err) + '</div>' : '') + '<div class="kt-acts"><button class="btn sm ghost" data-kai="one" title="AI viết riêng bé này"><i class="bi bi-stars"></i> ' + ktAiLab(e).replace('AI viết', 'AI') + '</button><button class="btn sm" data-kpu="one" title="Đẩy nhận xét của bé này"><i class="bi bi-send"></i></button></div></td></tr>';
+    '<td class="c-st">' + ktStatus(s, st) + (e.st === 'err' && e.err ? '<div class="kt-terr"><i class="bi bi-exclamation-triangle"></i> ' + esc(e.err) + '</div>' : '') + '<div class="kt-acts kt-ra"><button class="btn sm" data-kai="one" title="AI viết riêng bé này"><i class="bi bi-stars"></i> ' + ktAiLab(e).replace('AI viết', 'AI') + '</button><button class="btn sm" data-kclr="one" title="Xoá sạch 3 ô nhận xét của bé này để viết lại" aria-label="Xoá nhận xét"><i class="bi bi-eraser"></i></button><button class="btn sm" data-kpu="one" title="Đẩy nhận xét của bé này" aria-label="Đẩy"><i class="bi bi-send"></i></button></div></td></tr>';      // (1.97.30) ba nút cùng cỡ, thẳng hàng
 }
 function ktTblBind(D) {
   const d = KT.d; d.sess.forEach((s, i) => ktTblBindSess(D, s, i));
@@ -33324,8 +33407,51 @@ function ktTblBindSess(D, s, i) {
     const nt = $('[data-knote]', tr); if (nt) nt.oninput = () => { e.inp.note = nt.value; ktSave(s, st, false); };      // (1.97.26) ghi chú riêng — không đổi trạng thái nhận xét
     const ai = $('[data-kai="one"]', tr); if (ai) ai.onclick = () => ktAiRun(s, [st]);
     const pu = $('[data-kpu="one"]', tr); if (pu) pu.onclick = () => ktPushRun(s, [st]);
+    const cl = $('[data-kclr="one"]', tr); if (cl) cl.onclick = () => { ktClr(s, [st]); ktTblRepaint(s, i, { j: j }); };      // (1.97.30)
+    const at = $('[data-katt]', tr); if (at) at.onclick = () => ktAttRun(s, [st]);
   });
+  const ca = $('[data-kclr="all"]', B); if (ca) ca.onclick = () => { const L = ktTblLive(s).filter(st => KT_FL.some(F => (ktEd(s, st).f[F[0]] || '').trim())); if (!L.length) return toast('Lớp này chưa có nhận xét nào để xoá', 'info');
+    if (!window.confirm('Xoá sạch 3 ô nhận xét của ' + L.length + ' bé lớp ' + s.cls + ' để viết lại?\n(Tiếp thu, thái độ, kỹ năng đã chọn giữ nguyên.)')) return; ktClr(s, L); ktTblRepaint(s, i); };
+  const aa2 = $('[data-katt="all"]', B); if (aa2) aa2.onclick = () => ktAttRun(s, ktTblLive(s).filter(st => st.st !== 'marked'));
+  ktTkWire(B, s); ktTkLoad(s);
 }
+/* (1.97.30) CHECKLIST BUỔI HỌC (như trang buổi dạy kientre.click): 💡 Tắt điện · ❄️ Tắt máy lạnh · 🚶 Học sinh đã về hết — bấm xác nhận / bấm lại để bỏ.
+   Trạng thái đọc khi mở Bảng (buổi đã check-in, chưa check-out), nhớ 60 giây · chỉ bấm được khi đã check-in và không còn bé chưa điểm danh (như bên đó) */
+const KT_TK = [['lights', 'bi-lightbulb', 'Tắt điện', 'Xác nhận đã tắt điện'], ['ac', 'bi-snow', 'Tắt máy lạnh', 'Xác nhận đã tắt máy lạnh, nhắc học sinh dọn bàn & đẩy ghế'], ['studentsLeft', 'bi-person-walking', 'HS đã về hết', 'Xác nhận học sinh đã về hết']];
+KT.tk = KT.tk || {};
+function ktTkOn(s) { return !!(s.sid && s.ck && s.ck.in && !s.ck.out); }
+function ktTkHtml(s) { if (!ktTkOn(s)) return ''; const T = KT.tk[ktSKey(s)] || {}, d = T.d, un = ktTblLive(s).filter(st => st.st !== 'marked').length || (d ? d.un : 0);
+  if (!d) return '<span class="kt-tkw">' + (T.err ? '<i class="bi bi-exclamation-triangle"></i> ' + esc(T.err) : '<i class="bi bi-arrow-repeat"></i> Đang đọc checklist…') + '</span>';
+  return KT_TK.map(x => { const o = d.t[x[0]] || {}, busy = T.busy === x[0], off = !d.in || (!o.done && un > 0);
+    return '<button type="button" class="kt-tk' + (o.done ? ' on' : '') + '" data-ktk="' + x[0] + '" aria-pressed="' + !!o.done + '"' + (off || busy ? ' disabled' : '') + ' title="' + esc(o.done ? 'Đã xác nhận' + (o.at ? ' lúc ' + ktHm(o.at) : '') + ' — bấm để bỏ' : !d.in ? 'Check-in buổi này bên kientre.click trước' : un > 0 ? 'Còn ' + un + ' học sinh chưa điểm danh' : x[3]) + '"><i class="bi ' + (busy ? 'bi-arrow-repeat' : o.done ? 'bi-check-circle-fill' : x[1]) + '"></i> ' + x[2] + (o.done && o.at ? ' <small>' + ktHm(o.at) + '</small>' : '') + '</button>'; }).join(''); }
+function ktHm(iso) { const d = new Date(iso); return isNaN(d) ? '' : String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
+function ktTkPaint(s) { const D = $('#ktDay'); if (!D || !KT.d) return; const i = KT.d.sess.indexOf(s), B = i >= 0 && $('[data-tss="' + i + '"]', D), w = B && $('[data-ktks]', B); if (!w) return; w.innerHTML = ktTkHtml(s); ktTkWire(B, s); }
+function ktTkLoad(s, force) { if (!ktTkOn(s)) return; const k = ktSKey(s), T = KT.tk[k] = KT.tk[k] || {}; if (T.ld || (!force && T.d && Date.now() - T.at < 60000)) return;
+  T.ld = 1; rpc('ktTasks', { sid: s.sid, teacher: KT.teacher }, { quiet: true }).then(r => { T.d = r; T.at = Date.now(); T.err = ''; }, e => { T.err = String(e.message || e).slice(0, 120); }).then(() => { T.ld = 0; ktTkPaint(s); }); }
+function ktTkWire(B, s) { $$('[data-ktk]', B).forEach(b => { b.onclick = () => { const k = ktSKey(s), T = KT.tk[k], x = b.dataset.ktk; if (!T || !T.d || T.busy) return; const o = T.d.t[x] || {}, nm = (KT_TK.find(q => q[0] === x) || [])[2];
+    if (o.done && !window.confirm('Bỏ xác nhận “' + nm + '” của lớp ' + s.cls + '?')) return;
+    T.busy = x; const was = { done: o.done, at: o.at }; T.d.t[x] = { done: o.done ? 0 : 1, at: o.done ? '' : new Date().toISOString() }; ktTkPaint(s);      // đổi ngay trên bảng (lưu ngầm)
+    queueRpc('ktTasks', { sid: s.sid, teacher: KT.teacher, task: x, done: o.done ? 0 : 1 }, { label: nm + ' · ' + s.cls })
+      .then(r => { T.d = r; T.at = Date.now(); toast((r.t[x] && r.t[x].done ? 'Đã xác nhận ' : 'Đã bỏ xác nhận ') + nm + ' · ' + s.cls, 'ok', 2200); }, e => { T.d.t[x] = was; fail(e); })
+      .then(() => { T.busy = ''; ktTkPaint(s); }); }; }); }
+/** (1.97.30) XOÁ SẠCH 3 Ô NHẬN XÉT (Thái độ học tập · Khả năng vận dụng · Nhận xét) để viết lại — giữ lựa chọn tiếp thu / thái độ / kỹ năng / BTVN.
+    Bé đã đẩy: đẩy lại thì kientre.click cũng được xoá theo (ô trống) */
+function ktClr(s, L) { L.forEach(st => { const e = ktEd(s, st); KT_FL.forEach(F => { e.f[F[0]] = ''; }); e.ai = null; e.alt = null; e.dirty = true; if (e.st !== 'err') e.st = 'edit'; ktSave(s, st, true); });
+  toast('Đã xoá nhận xét ' + (L.length > 1 ? L.length + ' bé' : 'của ' + L[0].name) + ' — viết lại hoặc bấm AI', 'ok', 2500); }
+/** (1.97.30) ĐIỂM DANH NHANH “Có mặt” (lưu ngầm — không bắt chờ): đánh dấu ngay trên bảng, máy chủ ghi sang kientre.click bằng phiên giáo viên dạy buổi; lỗi thì trả lại như cũ và báo */
+function ktAttRun(s, L) {
+  L = L.filter(st => !ktAbs(st) && st.st !== 'marked' && (st.sid || s.sid)); if (!L.length) return;
+  const old = L.map(st => [st, st.st, st.att]); L.forEach(st => { st.st = 'marked'; st.att = st.att || 'Có mặt'; }); ktRepaintSess(s);
+  queueRpc('ktAttend', { day: ktSDay(s), teacher: KT.teacher, items: L.map(st => ({ sid: st.sid || s.sid, code: st.code, name: st.name })) }, { label: 'Điểm danh có mặt ' + L.length + ' bé · ' + s.cls })
+    .then(r => { const bad = (r && r.res || []).filter(x => !x.ok); bad.forEach(b => { const o = old.find(x => x[0].code === b.code); if (o) { o[0].st = o[1]; o[0].att = o[2]; } });
+      if (bad.length) { ktRepaintSess(s); toast('Chưa điểm danh được ' + bad.length + ' bé: ' + bad[0].err, 'err', 7000); } else toast('Đã điểm danh có mặt ' + L.length + ' bé · ' + s.cls, 'ok', 2500); })
+    .catch(e => { old.forEach(o => { o[0].st = o[1]; o[0].att = o[2]; }); ktRepaintSess(s); fail(e); });
+}
+/** (1.97.30) nút điểm danh cả lớp (chỉ hiện khi còn bé chưa điểm danh) */
+function ktAttBtn(s) { const n = ktTblLive(s).filter(st => st.st !== 'marked' && (st.sid || s.sid)).length; return n ? '<button type="button" class="btn sm kt-attall" data-katt="all" title="Điểm danh Có mặt cho ' + n + ' bé chưa điểm danh (bên kientre.click)"><i class="bi bi-check2-all"></i> Có mặt ' + n + ' bé</button>' : ''; }
+/** (1.97.30) “Bài hôm nay” + “BTVN hôm trước” như hai nút bên kientre.click — bấm = xem nhanh ngay trong app (DrvFast), Ctrl/⌘ = tab mới */
+function ktMatChips(s) { const m = s.mat || {}, b = s.bt0 || {}, a = (u, ic, t, tt) => '<a class="kt-matc" href="' + esc(u) + '" target="_blank" rel="noopener" title="' + esc(tt) + '">' + ic + ' ' + t + '</a>';
+  return (m.u || b.u || m.hw ? '<span class="kt-mats">' + (m.u ? a(m.u, '📗', 'Bài hôm nay', m.t || 'Bài hôm nay') : '') + (b.u ? a(b.u, '📝', 'BTVN hôm trước', 'BTVN buổi ' + (b.d ? ktDm(b.d) : 'trước') + (b.t ? ' · ' + b.t : '')) : '') + (m.hw ? a(m.hw, '🏠', 'BTVN hôm nay', 'BTVN giao buổi này') : '') + '</span>' : ''); }
 /** tick BTVN một lựa chọn (bảng / thao tác nhiều bé): '' = bình thường · q · s · v · m (s/v/m loại trừ nhau như kientre.click) */
 function ktHwPut(e, v) {
   e.inp.hw = v ? [v] : [];

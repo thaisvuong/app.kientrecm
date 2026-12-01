@@ -6524,29 +6524,72 @@ if (!document.getElementById('sh') && !document.getElementById('pg')) {      // 
    DÒ TRƯỚC: ảnh thu nhỏ của Drive (drive.google.com/thumbnail) đi cùng phiên đăng nhập / cùng quyền với khung xem — ảnh không về được
    (file chưa chia sẻ theo link, người xem không có quyền, trình duyệt chặn cookie bên thứ ba) thì khung Drive cũng trống → trang quay về cách cũ. */
 const DRV_OK = {};
-/** true = khung Drive mở được tệp này · false = không (về cách cũ). Quá 6 giây chưa rõ → coi như được (khung Drive vẫn đang hiện, người xem tự đổi được). */
+/* (1.97.30) TÀI KHOẢN GOOGLE ĐỂ XEM FILE (Quản trị › Chế độ xem tài liệu · mặc định kitee@kitee.vn): trình duyệt đăng nhập nhiều tài khoản Google thì Drive
+   mặc định dùng tài khoản ĐẦU TIÊN → file của trung tâm hay báo “cần quyền”. Gắn authuser=<email> để Drive chọn đúng tài khoản.
+   An toàn cho người KHÔNG đăng nhập tài khoản đó (gia sư…): dò bằng ảnh thu nhỏ có authuser trước, hỏng thì dò lại bằng tài khoản mặc định;
+   kết quả nhớ 12 giờ trên máy (drvAuSt) → link mở tab mới chỉ gắn authuser khi đã biết trình duyệt có tài khoản đó. Link tạm (người ngoài) không có email → như cũ. */
+function drvAu() { try { const v = typeof S !== 'undefined' && S && S.boot && S.boot.view; return String((v && v.au) || '').toLowerCase(); } catch (e) { return ''; } }
+/** 1 = trình duyệt mở được file bằng tài khoản đó · 0 = không · null = chưa biết */
+function drvAuSt() { const au = drvAu(); if (!au) return null; try { const o = JSON.parse(localStorage.getItem('drvAu') || 'null'); return o && o.e === au && Date.now() - o.at < 432e5 ? o.ok : null; } catch (e) { return null; } }
+function drvAuSet(ok) { const au = drvAu(); if (!au) return; try { localStorage.setItem('drvAu', JSON.stringify({ e: au, ok: ok ? 1 : 0, at: Date.now() })); } catch (e) {} }
+/** gắn authuser vào link Google Drive / Docs (chỉ khi biết chắc trình duyệt có tài khoản đó) */
+function drvAuQ(url) { const au = drvAu(); if (!au || drvAuSt() !== 1 || !/^https:\/\/(drive|docs)\.google\.com\//.test(String(url)) || /[?&]authuser=/.test(url)) return url; return url + (url.indexOf('?') < 0 ? '?' : '&') + 'authuser=' + encodeURIComponent(au); }
+function drvThumb(id, au) { return new Promise(res => {
+  const im = new Image(), t = setTimeout(() => res(true), 6000), end = v => { clearTimeout(t); res(v); };
+  im.onload = () => end(im.naturalWidth > 1); im.onerror = () => end(false); im.referrerPolicy = 'no-referrer';
+  im.src = 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(id) + '&sz=w48' + (au ? '&authuser=' + encodeURIComponent(au) : ''); }); }
+/** 'au' = mở được bằng tài khoản xem file · 'def' = bằng tài khoản mặc định · false = không (về cách cũ). Quá 6 giây chưa rõ → coi như được (khung Drive vẫn đang hiện, người xem tự đổi được). */
 function drvProbe(id) {
   if (!id) return Promise.resolve(false);
   if (DRV_OK[id]) return DRV_OK[id];
-  return (DRV_OK[id] = new Promise(res => {
-    const im = new Image(), t = setTimeout(() => res(true), 6000), end = v => { clearTimeout(t); res(v); };
-    im.onload = () => end(im.naturalWidth > 1);
-    im.onerror = () => end(false);
-    im.referrerPolicy = 'no-referrer';
-    im.src = 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(id) + '&sz=w48';
-  }));
+  const au = drvAu();
+  return (DRV_OK[id] = (au && drvAuSt() !== 0 ? drvThumb(id, au) : Promise.resolve(false)).then(ok => {
+    if (ok) { drvAuSet(1); return 'au'; }
+    return drvThumb(id, '').then(o2 => { if (o2 && au && drvAuSt() !== 1) drvAuSet(0); return o2 ? 'def' : false; }); }));
 }
-/** gắn khung Drive vào w (ẩn tới khi dò xong — khung vẫn tải song song nên không chậm thêm); trả Promise<true/false> như drvProbe */
-function drvMount(w, id, title, cover) {
-  w.classList.add('drv-w', 'wait'); w.innerHTML = drvFrame(id, title, cover);
-  return drvProbe(id).then(ok => { if (ok) w.classList.remove('wait'); return ok; });
+/** gắn khung Drive vào w (ẩn tới khi dò xong — khung vẫn tải song song nên không chậm thêm); trả Promise<true/false>
+    (1.97.30) khung mở bằng tài khoản xem file trước; dò ra chỉ tài khoản mặc định mở được thì đổi khung sang tài khoản mặc định · k = loại tài liệu Google (document / spreadsheets / presentation) */
+function drvMount(w, id, title, cover, k) {
+  const au = drvAu(), a0 = au && drvAuSt() !== 0 ? au : '';
+  w.classList.add('drv-w', 'wait'); w.innerHTML = drvFrame(id, title, cover, a0, k);
+  return drvProbe(id).then(r => { const f = w.querySelector('.drv-f'); if (f && r && (r === 'au') !== !!a0) f.src = drvSrc(id, r === 'au' ? au : '', k); if (r) w.classList.remove('wait'); return !!r; });
 }
+function drvSrc(id, au, k) { return (k ? 'https://docs.google.com/' + k + '/d/' : 'https://drive.google.com/file/d/') + encodeURIComponent(id) + '/preview' + (au ? '?authuser=' + encodeURIComponent(au) : ''); }
 /** khung xem của Drive. cover = che nút “Mở trong cửa sổ mới” của Drive (ở đó có Tải xuống / In — bỏ qua quyền in, tải của app / link) */
-function drvFrame(id, title, cover) {
-  return '<iframe class="drv-f" src="https://drive.google.com/file/d/' + encodeURIComponent(id) + '/preview" allow="autoplay; fullscreen" referrerpolicy="no-referrer" title="' +
+function drvFrame(id, title, cover, au, k) {
+  return '<iframe class="drv-f" src="' + drvSrc(id, au, k) + '" allow="autoplay; fullscreen" referrerpolicy="no-referrer" title="' +
     String(title || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])) + '"></iframe>' +
     (cover ? '<span class="drv-cv" title="Đang xem nhanh bằng trình xem Google Drive"><i class="bi bi-lightning-charge-fill"></i></span>' : '');
 }
+/* (1.97.30) XEM NHANH Ở MỌI MODULE: bấm một link tệp Google Drive / Docs / Sheets / Slides trong app (Lớp học, Bảng, Trợ lý AI, Kiến Task…) → khung xem ngay trong app
+   (không rời trang, đúng tài khoản xem file) · Ctrl / ⌘ / Shift / chuột giữa = mở tab mới như cũ (có gắn tài khoản) · link có data-nopeek (nút “Mở trên Drive”) đi thẳng Drive
+   · link thư mục Drive: gắn tài khoản rồi mở như cũ · Drive không mở được tệp → báo ngay trong khung, có nút mở trên Drive */
+function drvParse(href) {
+  const m = /^https:\/\/drive\.google\.com\/(?:file\/d\/|open\?id=)([\w-]{10,})/.exec(href) || /^https:\/\/drive\.google\.com\/uc\?(?:[^#]*&)?id=([\w-]{10,})/.exec(href);
+  if (m) return { id: m[1], k: '' };
+  const d = /^https:\/\/docs\.google\.com\/(document|spreadsheets|presentation)\/d\/([\w-]{10,})/.exec(href); return d ? { id: d[2], k: d[1] } : null;
+}
+function drvPeek(id, title, href, k) {
+  const old = document.getElementById('drvPk'); if (old) old.remove();
+  const e = s => String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const open = drvAuQ(href || drvSrc(id, '', k).replace(/\/preview$/, '/view')), el = document.createElement('div'); el.id = 'drvPk'; el.className = 'drv-pk'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Xem nhanh ' + (title || 'tệp'));
+  el.innerHTML = '<div class="drv-pkc"><div class="drv-pkh"><i class="bi bi-lightning-charge-fill"></i><b title="' + e(title) + '">' + e(title || 'Tệp Google Drive') + '</b><span class="drv-pka">' + (drvAu() ? e(drvAu()) : '') + '</span>' +
+    '<a class="drv-pko" data-nopeek target="_blank" rel="noopener" href="' + e(open) + '"><i class="bi bi-box-arrow-up-right"></i><span>Mở trên Drive</span></a><button type="button" class="drv-pkx" aria-label="Đóng xem nhanh" title="Đóng (Esc)"><i class="bi bi-x-lg"></i></button></div><div class="drv-pkb"></div></div>';
+  document.body.appendChild(el);
+  const close = () => { el.remove(); removeEventListener('keydown', key, true); }, key = ev => { if (ev.key === 'Escape') { ev.preventDefault(); close(); } };
+  el.addEventListener('click', ev => { if (ev.target === el || ev.target.closest('.drv-pkx')) close(); }); addEventListener('keydown', key, true);
+  const b = el.querySelector('.drv-pkb');
+  drvMount(b, id, title, false, k).then(ok => { const a = el.querySelector('.drv-pko'); if (a) a.href = drvAuQ(href || a.href); const sp = el.querySelector('.drv-pka'); if (sp) sp.textContent = drvAuSt() === 1 ? drvAu() : '';
+    if (!ok && el.isConnected) b.insertAdjacentHTML('beforeend', '<div class="drv-pke"><i class="bi bi-eye-slash"></i><b>Không xem nhanh được tệp này</b><span>Tài khoản Google trên trình duyệt chưa có quyền xem' + (drvAu() ? ' (thử đăng nhập ' + e(drvAu()) + ')' : '') + ', hoặc tệp đã bị xoá.</span><a class="drv-pkbtn" data-nopeek target="_blank" rel="noopener" href="' + e(drvAuQ(href || open)) + '">Mở trên Google Drive</a></div>'); });
+}
+document.addEventListener('click', ev => {
+  const a = ev.target && ev.target.closest && ev.target.closest('a[href]'); if (!a) return; const href = a.href || ''; if (!/^https:\/\/(drive|docs)\.google\.com\//.test(href)) return;
+  if (!document.getElementById('app') && !document.querySelector('.app')) return;      // chỉ trong app (link tạm có cách xem riêng)
+  const p = drvParse(href), plain = ev.button || ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.altKey || a.closest('[data-nopeek]') || !p;
+  if (plain) { const q = drvAuQ(href); if (q !== href) a.href = q; return; }      // mở như cũ (tab mới / thư mục) nhưng đúng tài khoản
+  ev.preventDefault(); ev.stopImmediatePropagation(); drvPeek(p.id, (a.textContent || '').trim().slice(0, 120) || a.title, href, p.k);
+}, true);
+document.addEventListener('auxclick', ev => { const a = ev.target && ev.target.closest && ev.target.closest('a[href]'); if (a && /^https:\/\/(drive|docs)\.google\.com\//.test(a.href)) { const q = drvAuQ(a.href); if (q !== a.href) a.href = q; } }, true);
 </script>
 <style>
   /* khung Drive + miếng che góc phải trên (nút mở cửa sổ mới của Drive) */
@@ -6555,6 +6598,17 @@ function drvFrame(id, title, cover) {
   .drv-w.wait .drv-f, .drv-w.wait .drv-cv{ opacity:0 }
   .drv-w.wait::before{ content:''; position:absolute; left:50%; top:38%; width:30px; height:30px; margin:-15px 0 0 -15px; border-radius:50%; border:3px solid #dfe4ec; border-top-color:#2f3fa8; animation:drvSpin .8s linear infinite }
   @keyframes drvSpin{ to{ transform:rotate(360deg) } }
+  /* (1.97.30) khung xem nhanh dùng chung mọi module */
+  .drv-pk{ position:fixed; inset:0; z-index:2000; background:rgba(15,23,42,.55); display:grid; place-items:center; padding:24px }
+  .drv-pkc{ width:min(1100px, 100%); height:min(92vh, 100%); display:flex; flex-direction:column; border-radius:14px; overflow:hidden; background:var(--surface, #fff); box-shadow:0 30px 70px -20px rgba(0,0,0,.5) }
+  .drv-pkh{ display:flex; align-items:center; gap:10px; padding:10px 12px 10px 16px; border-bottom:1px solid var(--border, #e5e7eb); color:var(--ink, #0f172a); font-size:13.5px }
+  .drv-pkh > i{ color:#D97706 } .drv-pkh b{ flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap } .drv-pka{ font-size:11.5px; color:var(--muted, #64748b) }
+  .drv-pko{ display:inline-flex; align-items:center; gap:6px; padding:6px 10px; border-radius:9px; background:var(--surface-2, #f1f5f9); color:inherit; text-decoration:none; font-weight:600; font-size:12.5px; white-space:nowrap }
+  .drv-pkx{ width:32px; height:32px; border:0; border-radius:9px; background:none; color:inherit; cursor:pointer; font-size:15px } .drv-pkx:hover, .drv-pko:hover{ background:var(--surface-3, #e2e8f0) }
+  .drv-pkb{ position:relative; flex:1; min-height:0; display:flex; padding:8px; background:var(--surface-2, #f1f5f9) } .drv-pkb .drv-w{ border-radius:10px }
+  .drv-pke{ position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; text-align:center; padding:20px; color:var(--ink, #0f172a) } .drv-pke > i{ font-size:28px; color:var(--muted, #64748b) } .drv-pke span{ font-size:13px; color:var(--muted, #64748b); max-width:420px }
+  .drv-pkbtn{ margin-top:6px; padding:8px 14px; border-radius:10px; background:var(--primary, #2563EB); color:#fff; text-decoration:none; font-weight:600; font-size:13px }
+  @media (max-width:640px){ .drv-pk{ padding:0 } .drv-pkc{ height:100%; border-radius:0 } .drv-pka, .drv-pko span{ display:none } }
   .drv-cv{ position:absolute; top:0; right:0; width:62px; height:58px; display:grid; place-items:center; border-bottom-left-radius:16px; background:#2b2f36; color:#FBBF24; font-size:17px; box-shadow:-2px 2px 8px rgba(0,0,0,.18); z-index:2 }
 </style>
 
