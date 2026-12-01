@@ -12,7 +12,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Kiến Trẻ">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <script>window.KT_EXEC = "https://script.google.com/macros/s/AKfycbxKXWv9Jg4KnV2ydW9tXWEsZsJIy1Ai07aHrY-cqF1i0t-RYl7xEcjsv2HuNtLC_7c/exec"; window.KT_BUILD = "2026-12-01T05:55:37.279Z";</script>
+  <script>window.KT_EXEC = "https://script.google.com/macros/s/AKfycbxKXWv9Jg4KnV2ydW9tXWEsZsJIy1Ai07aHrY-cqF1i0t-RYl7xEcjsv2HuNtLC_7c/exec"; window.KT_BUILD = "2026-12-01T06:11:34.562Z";</script>
   <script>
 /* Kiến Trẻ — APP CHẠY THẲNG TRÊN TÊN MIỀN (kientre-internal.click)
    Trang này là chính giao diện app (dựng từ src/ bằng tools/build-static.js), nằm trên GitHub Pages — không còn khung Apps Script:
@@ -32541,7 +32541,7 @@ function ktDayView(B) {
     if (KT.d.via === 'office' && !KT._viaT) { KT._viaT = 1; toast('kientre.click chặn tài khoản giáo viên đọc lịch — app đọc bằng phiên giáo vụ (đúng các lớp của bạn)', 'info', 6000); }
   };
   $$('[data-kd]', B).forEach(b => { b.onclick = () => { const k = Number(b.dataset.kd); KT.day = k ? ktAdd(KT.day, k) : ktToday(); $('#ktDate', B).value = KT.day; load(); }; });
-  $('#ktTodoBtn', B).onclick = () => { KT.mode = KT.mode === 'todo' ? '' : 'todo'; load(); };
+  $('#ktTodoBtn', B).onclick = () => { KT.mode = KT.mode === 'todo' ? '' : 'todo'; lsSet('ktMode', KT.mode === 'todo' ? 'todo' : 'day'); load(); };      // (1.97.24) nhớ chế độ cho lần mở sau
   $$('[data-kvw]', B).forEach(b => { b.onclick = () => { if (KT.view === b.dataset.kvw) return; KT.view = b.dataset.kvw; lsSet('ktView', KT.view);      // (1.97.5) Thẻ ↔ Bảng — giữ nguyên dữ liệu đang sửa
     $$('[data-kvw]', B).forEach(x => x.setAttribute('aria-pressed', x.dataset.kvw === KT.view)); if (KT.d) ktPaintDay(D); }; });      // (1.95) bật / tắt chế độ Chưa nhận xét
   KT.reload = load;      // (1.95.1) ô khoảng ngày nằm trong thanh Chưa nhận xét
@@ -32806,7 +32806,10 @@ function ktAutoH(root) { $$('.kt-f textarea, textarea.kt-ta', root || document).
   if (!KT._fitR) { KT._fitR = 1; let tm; window.addEventListener('resize', () => { clearTimeout(tm); tm = setTimeout(() => ktAutoH($('#ktDay')), 200); }); } }
 /* (1.95) KỸ NĂNG CHỌN NHIỀU — cả lớp: KT.csk[ngày|lớp] · từng bé: e.inp.sk (lưu theo bản nháp). Tên kỹ năng (nhan) → { nhan, y } gửi AI. */
 const KT_TODO_N = [3, 7, 14, 30];
-KT.csk = {}; KT.tsel = {}; KT.tsl = {}; KT.todoCls = ''; KT.view = lsGet('ktView', '') === 'tbl' ? 'tbl' : 'card';      // (1.97.5) tsl = bé đang chọn trong Bảng KT.todoN = KT_TODO_N.indexOf(Number(lsGet('ktTodoN', 7))) >= 0 ? Number(lsGet('ktTodoN', 7)) : 7;
+KT.csk = {}; KT.tsel = {}; KT.tsl = {}; KT.todoCls = ''; KT.view = lsGet('ktView', '') === 'tbl' ? 'tbl' : 'card';      // (1.97.5) tsl = bé đang chọn trong Bảng
+// (1.97.24) khoảng ngày đã chọn — trước dòng này nằm sau dấu // ở cuối dòng trên nên không chạy: mở lại là mất “1 tháng qua”
+KT.todoN = KT_TODO_N.indexOf(Number(lsGet('ktTodoN', 7))) >= 0 ? Number(lsGet('ktTodoN', 7)) : 7;
+KT.mode = lsGet('ktMode', 'todo') === 'day' ? '' : 'todo';      // (1.97.24) vào màn Nhận xét là tải ngay các lớp CHƯA NHẬN XÉT (trừ khi lần trước chủ động chuyển về xem theo ngày)
 function ktTodoLab(n) { return n === 30 ? '1 tháng qua' : n + ' ngày qua'; }
 function ktCSk(s) { const L = KT.csk[ktSKey(s)] || [], G = (s.les && s.les.goi) || []; return L.filter(x => G.some(g => g.nhan === x)); }
 function ktSkObj(s, L) { const G = (s.les && s.les.goi) || []; return (L || []).map(n => G.find(g => g.nhan === n) || (n ? { nhan: n } : null)).filter(Boolean).map(g => ({ nhan: g.nhan, y: g.y || '' })); }      // (1.97.5) nhận cả ý gõ thêm
