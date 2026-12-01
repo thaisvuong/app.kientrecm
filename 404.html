@@ -12,7 +12,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Kiến Trẻ">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <script>window.KT_EXEC = "https://script.google.com/macros/s/AKfycbxKXWv9Jg4KnV2ydW9tXWEsZsJIy1Ai07aHrY-cqF1i0t-RYl7xEcjsv2HuNtLC_7c/exec"; window.KT_BUILD = "2026-12-01T06:27:18.180Z";</script>
+  <script>window.KT_EXEC = "https://script.google.com/macros/s/AKfycbxKXWv9Jg4KnV2ydW9tXWEsZsJIy1Ai07aHrY-cqF1i0t-RYl7xEcjsv2HuNtLC_7c/exec"; window.KT_BUILD = "2026-12-01T07:06:26.868Z";</script>
   <script>
 /* Kiến Trẻ — APP CHẠY THẲNG TRÊN TÊN MIỀN (kientre-internal.click)
    Trang này là chính giao diện app (dựng từ src/ bằng tools/build-static.js), nằm trên GitHub Pages — không còn khung Apps Script:
@@ -32442,6 +32442,9 @@ function svMemoV(b) {
 .kt-tbl .kt-cell{ display:flex; gap:5px; flex-wrap:wrap; align-items:center }
 .kt-tbl .kt-cell select{ height:28px; border-radius:8px; border:1px solid var(--border); background:var(--surface); color:var(--ink); font-size:12px; padding:0 6px; max-width:100% }
 .kt-tbl .kt-cell small{ color:var(--muted); font-size:11.5px; font-weight:700 }
+.kt-tbl .kt-pp{ display:inline-flex; align-items:center; gap:5px; white-space:nowrap; flex:none }      /* (1.97.26) “làm [ ]” / “đúng [ ]” đi liền một khối — chữ không bị bỏ lại cuối dòng trên */
+.kt-tbl textarea.kt-ta.kt-tnote{ min-height:56px; font-size:12.5px }
+.kt-tgh .kt-tcn{ display:flex; align-items:center; gap:6px; flex:1 1 320px; min-width:240px; font-size:12px; font-weight:700; color:var(--muted) } .kt-tgh .kt-tcn input{ flex:1; min-width:0; height:30px; border-radius:8px; border:1px solid var(--border); background:var(--surface); color:var(--ink); padding:0 10px; font:inherit; font-weight:500; font-size:12.5px }
 .kt-tbl .kt-cell select[data-kpct]{ width:78px; min-width:78px } .kt-tbl .kt-cell [data-thw], .kt-tbl .kt-cell [data-tt]{ width:100% }
 .kt-tbl .kt-chip, .kt-tbl .kt-lsug{ height:25px; padding:0 8px; font-size:11.5px }
 .kt-tbl .kt-skin{ height:25px; min-width:110px; flex-basis:110px; font-size:11.5px }
@@ -32613,13 +32616,18 @@ function ktPaintDay(D) {
   if (tbl) ktTblBind(D); else { d.sess.forEach((s, i) => ktBindSess(D, s, i)); ktAutoH(D); } ktTodoPaint();
   d.sess.forEach(s => { if (ktLesId(s)) ktLesLoad(s); });      // (1.90) đọc bài (bộ đệm theo mã tệp + ngày sửa) → nút gợi ý
 }
+/** (1.97.26) trang buổi dạy của giáo viên trên kientre.click — đường /staff/session/<mã LỊCH> (mã trang check-in / nhận xét bên đó là scheduleId;
+    trước mở bằng coreSession.id). Không có mã lịch thì dùng mã cũ. */
+function ktKtcUrl(s, sub) { return 'https://kientre.click/staff/session/' + encodeURIComponent(s.sid || s.core || '') + (sub || ''); }
+/** (1.97.26) đã check-in mà chưa check-out → nút mở trang buổi dạy để check-out (bên đó ghi vị trí / ảnh — app không check-out hộ) */
+function ktCoBtn(s) { return s.ck && s.ck.in && !s.ck.out && (s.sid || s.core) ? '<a class="btn sm" href="' + ktKtcUrl(s) + '" target="_blank" rel="noopener" title="Nhận xét xong thì check-out — mở trang buổi dạy trên kientre.click (bên đó ghi vị trí)"><i class="bi bi-box-arrow-right"></i> Check-out</a>' : ''; }
 function ktSessHtml(s, i) {
   const m = s.mat, A = KT.ai[ktSKey(s)] || {}, busy = A.busy, lcv = s.st.map(st => ktEd(s, st).f.lc).find(Boolean) || s.lc || A.lc || ktLcAuto(s) || '';
   const live = s.st.filter(st => !ktAbs(st)), done = live.filter(st => ktDone(s, st)).length, todo = live.filter(st => { const e = ktEd(s, st); return ktHasCmt(e.f) && !ktDone(s, st); }).length;
   const td = KT.d && KT.d.todo, on = !td || ktTSel(s), nk = ktCSk(s).length;
   return '<div class="kt-card' + (on ? '' : ' off') + '" data-kss="' + i + '"><div class="kt-pad"><div class="kt-h">' + (td ? '<input type="checkbox" class="kt-tsel" data-ktsel' + (on ? ' checked' : '') + ' aria-label="Chọn lớp ' + esc(s.cls) + ' để làm đồng loạt">' : '') + ktRing(done, live.length) + '<div class="kt-t"><b>' + (td ? '<span class="kt-dayp"><i class="bi bi-calendar3"></i>' + ktThu(s.day) + ', ' + ktDm(s.day) + '</span> ' : '') + esc(s.cls) + (s.sjT ? ' <span class="kt-pill">' + esc(s.sjT) + '</span>' : '') + (s.extra ? ' <span class="kt-pill warn">Học bù</span>' : '') + '</b>' +
     '<span class="kt-meta">' + [s.time && '<span><i class="bi bi-clock"></i>' + esc(s.time) + '</span>', s.lesson && '<span>' + esc(s.lesson) + '</span>', s.loc && '<span><i class="bi bi-geo-alt"></i>' + esc(s.loc) + '</span>', '<span><i class="bi bi-people"></i>' + live.length + ' bé</span>', s.st.length > live.length ? '<span title="Bé vắng buổi này — không cần nhận xét, app đã bỏ qua"><i class="bi bi-person-dash"></i>' + (s.st.length - live.length) + ' vắng</span>' : ''].filter(Boolean).join('') + ktCkHtml(s) + '</span></div><span class="sp"></span>' +
-    '<div class="kt-acts">' + (s.core ? '<a class="btn sm ghost" href="https://kientre.click/staff/session/' + encodeURIComponent(s.core) + '/checkin" target="_blank" rel="noopener" title="Mở buổi này trên kientre.click (trang check-in / điểm danh của giáo viên)"><i class="bi bi-box-arrow-up-right"></i> kientre.click</a>' : '') + (busy ? '<span class="kt-wait"><i class="bi bi-arrow-repeat"></i> AI đang viết…</span>' : '<button class="btn sm" data-kai="all" title="' + (nk ? 'AI viết cả lớp xoay quanh ' + nk + ' kỹ năng đã chọn (bé nào có kỹ năng riêng thì theo của bé)' : 'AI viết cả lớp') + '"><i class="bi bi-stars"></i> AI viết cả lớp' + (nk ? ' · ' + nk + ' kỹ năng' : '') + '</button>') + '<button class="btn sm pri" data-kpu="all"' + (todo ? '' : ' disabled') + '><i class="bi bi-send"></i> Đẩy' + (todo ? ' ' + todo : '') + '</button></div></div>' +
+    '<div class="kt-acts">' + (s.sid || s.core ? '<a class="btn sm ghost" href="' + ktKtcUrl(s) + '" target="_blank" rel="noopener" title="Mở buổi này trên kientre.click (trang buổi dạy của giáo viên: check-in, điểm danh, check-out)"><i class="bi bi-box-arrow-up-right"></i> kientre.click</a>' : '') + ktCoBtn(s) + (busy ? '<span class="kt-wait"><i class="bi bi-arrow-repeat"></i> AI đang viết…</span>' : '<button class="btn sm" data-kai="all" title="' + (nk ? 'AI viết cả lớp xoay quanh ' + nk + ' kỹ năng đã chọn (bé nào có kỹ năng riêng thì theo của bé)' : 'AI viết cả lớp') + '"><i class="bi bi-stars"></i> AI viết cả lớp' + (nk ? ' · ' + nk + ' kỹ năng' : '') + '</button>') + '<button class="btn sm pri" data-kpu="all"' + (todo ? '' : ' disabled') + '><i class="bi bi-send"></i> Đẩy' + (todo ? ' ' + todo : '') + '</button></div></div>' +
     '<div class="kt-mat' + (m ? '' : ' miss') + '">' + (m ? '<i class="bi bi-file-earmark-text"></i><span>' + (m.u ? '<a href="' + esc(m.u) + '" target="_blank" rel="noopener">' + esc(m.t || 'Tài liệu') + '</a>' : esc(m.t)) + (m.hw ? ' · <a href="' + esc(m.hw) + '" target="_blank" rel="noopener">BTVN</a>' : '') + '</span>' : '<i class="bi bi-lightbulb"></i><span>Buổi này <b>chưa có tài liệu</b> trên kientre.click — bấm “AI viết” để AI gợi ý nội dung buổi.</span>') + '</div>' +
     (A.goi && A.goi.length ? '<div class="kt-goi"><b>AI gợi ý nội dung buổi</b><ul>' + A.goi.map(g => '<li>' + esc(g) + '</li>').join('') + '</ul></div>' : '') + ktLesHtml(s, busy) +
     '<div class="kt-lcs"><label for="ktLc' + i + '">Nội dung buổi</label><input id="ktLc' + i + '" data-klc value="' + esc(lcv) + '" placeholder="VD: Ôn tập phân số, số thập phân">' +
@@ -32920,7 +32928,7 @@ function ktPushRun(s, L, o) { o = o || {};
 /* ══ (1.97.5) GIAO DIỆN BẢNG — mỗi hàng một bé, nhóm theo lớp (nhiều lớp / nhiều ngày ở chế độ Chưa nhận xét).
    Dùng CHUNG trạng thái với giao diện Thẻ (ktEd, bản nháp, AI viết, Đẩy) → chuyển qua lại không mất gì.
    Ô chữ tự giãn theo nội dung (ktFit) — đọc trọn nhận xét dài, không kéo ô. Tích chọn nhiều bé → đặt nhanh Tiếp thu / BTVN / Thái độ / cờ, AI viết, Đẩy hàng loạt. ══ */
-const KT_TCOL = [['c-sel', 38, ''], ['c-name', 172, 'Học sinh'], ['', 148, 'Tiếp thu'], ['', 218, 'BTVN'], ['', 300, 'Thái độ'], ['', 230, 'Kỹ năng đạt'], ['', 230, 'Chưa đạt'],
+const KT_TCOL = [['c-sel', 38, ''], ['c-name', 172, 'Học sinh'], ['', 190, 'Ghi chú riêng'], ['', 148, 'Tiếp thu'], ['', 218, 'BTVN'], ['', 300, 'Thái độ'], ['', 230, 'Kỹ năng đạt'], ['', 230, 'Chưa đạt'],
   ['', 270, 'Thái độ học tập'], ['', 300, 'Khả năng vận dụng trên lớp'], ['', 280, 'Nhận xét'], ['c-st', 150, 'Trạng thái']];
 const KT_TDS = { a: 'Tích cực', b: 'Tập trung', h: 'Ngoan', i: 'Hay hỏi bài', j: 'Làm nhanh', f: 'Cẩn thận', k: 'Có tiến bộ', o: 'Hợp tác tốt',
   c: 'Hơi lơ là', d: 'Làm việc riêng', e: 'Làm chậm', g: 'Chưa cẩn thận', n: 'Trình bày chưa gọn', l: 'Rụt rè', p: 'Cần nhắc nhở', m: 'Mệt' };      // (1.97.9) thêm lựa chọn — khớp KT_TD máy chủ
@@ -32943,8 +32951,9 @@ function ktTblSessHtml(s, i) {
     (td ? '<span class="kt-dayp"><i class="bi bi-calendar3"></i>' + ktThu(s.day) + ', ' + ktDm(s.day) + '</span>' : '') + '<b>' + esc(s.cls) + '</b>' + (s.sjT ? '<span class="kt-pill">' + esc(s.sjT) + '</span>' : '') + (s.extra ? '<span class="kt-pill warn">Học bù</span>' : '') +
     '<span class="kt-meta">' + [s.time && '<span><i class="bi bi-clock"></i> ' + esc(s.time) + '</span>', s.lesson && '<span>' + esc(s.lesson) + '</span>', '<span>' + done + '/' + live.length + ' đã nhận xét</span>', s.st.length > live.length ? '<span title="Bé vắng buổi này — không cần nhận xét, app đã bỏ qua">' + (s.st.length - live.length) + ' bé vắng</span>' : ''].filter(Boolean).join('') + '</span>' +
     '<label class="kt-tlc">Nội dung buổi<input data-klc value="' + esc(lcv) + '" placeholder="VD: Ôn tập phân số"></label>' + ktCNhBtn(s) +
+    '<label class="kt-tcn" title="Một ô cho cả lớp — app tách theo tên bé (chữ cuối của họ tên hoặc tên gọi) rồi gửi AI cùng ghi chú riêng của từng bé">Ghi nhanh cả lớp<input data-kcn value="' + esc(ktCnGet(s)) + '" placeholder="VD: Khoa ngoan, còn lơ là, Lam học tốt, Linh tiếp thu được"></label>' +      // (1.97.26) như giao diện Thẻ
     (busy ? '<span class="kt-wait"><i class="bi bi-arrow-repeat"></i> AI đang viết…</span>' : '<button class="btn sm" data-kai="all" title="AI viết nhận xét cả lớp — và chọn sẵn Tiếp thu · Thái độ · Kỹ năng cho bé chưa chấm (theo nhận xét cũ mọi môn), ô đoán có viền đứt"><i class="bi bi-stars"></i> AI viết lớp</button>') +
-    '<button class="btn sm pri" data-kpu="all"' + (nPu ? '' : ' disabled') + '><i class="bi bi-send"></i> Đẩy' + (nPu ? ' ' + nPu : '') + '</button></div></td></tr>' +
+    '<button class="btn sm pri" data-kpu="all"' + (nPu ? '' : ' disabled') + '><i class="bi bi-send"></i> Đẩy' + (nPu ? ' ' + nPu : '') + '</button>' + ktCoBtn(s) + '</div></td></tr>' +      // (1.97.26) nút Check-out cạnh Đẩy
     s.st.map((st, j) => ktAbs(st) ? '' : ktTblRowHtml(s, st, j)).join('') + '</tbody>';      // (1.97.12) bé vắng không cần nhận xét → không vẽ hàng
 }
 function ktTblRowHtml(s, st, j) {
@@ -32958,8 +32967,9 @@ function ktTblRowHtml(s, st, j) {
   const hw = e.inp.hw || [], hv = ['s', 'v', 'm', 'q'].find(x => hw.indexOf(x) >= 0) || '';
   const tx = F => '<td class="' + (e.ai && e.ai[F[0]] && e.ai[F[0]] === e.f[F[0]] ? 'ai' : '') + '"><textarea class="kt-ta" data-kf="' + F[0] + '" rows="2" aria-label="' + F[1] + ' — ' + esc(st.name) + '" placeholder="' + (F[0] === 'nx' ? 'Không bắt buộc' : '') + '">' + esc(e.f[F[0]] || '') + '</textarea></td>';
   return '<tr data-tst="' + j + '"' + (sel ? ' class="sel"' : '') + '><td class="c-sel"><input type="checkbox" data-tsel' + (sel ? ' checked' : '') + ' aria-label="Chọn ' + esc(st.name) + '"></td>' + name +
+    '<td><textarea class="kt-ta kt-tnote" data-knote rows="2" aria-label="Ghi chú riêng — ' + esc(st.name) + '" placeholder="Ghi riêng cho AI: hay sai dấu phẩy, làm nhanh bài khó…">' + esc(e.inp.note || '') + '</textarea></td>' +      // (1.97.26) ghi chú riêng từng bé ngay trong Bảng (như thẻ)
     '<td><div class="kt-cell"><span class="kt-seg wrap">' + [[4, 'Tốt'], [3, 'Khá'], [2, 'TB'], [1, 'Cần kèm']].map(x => '<button type="button" class="' + ktGiC(e, 'tt').trim() + '" data-tt data-kv="' + x[0] + '" aria-pressed="' + (String(e.inp.tt) === String(x[0])) + '">' + x[1] + '</button>').join('') + '</span></div></td>' +      // (1.97.20) nút ra ngoài — không phải mở danh sách
-    '<td><div class="kt-cell">' + (cnh ? '<span class="kt-pill">Không có · cả lớp</span>' : '<small>làm</small>' + pct('lam', e.f.lam != null ? e.f.lam : e.inp.lam) + '<small>đúng</small>' + pct('dung', e.f.dung != null ? e.f.dung : e.inp.dung)) +
+    '<td><div class="kt-cell">' + (cnh ? '<span class="kt-pill">Không có · cả lớp</span>' : '<span class="kt-pp"><small>làm</small>' + pct('lam', e.f.lam != null ? e.f.lam : e.inp.lam) + '</span><span class="kt-pp"><small>đúng</small>' + pct('dung', e.f.dung != null ? e.f.dung : e.inp.dung) + '</span>') +
       '<select data-thw aria-label="Ghi chú BTVN" title="' + esc(hv ? ktHwTip(st, KT_HWB.find(H => H[0] === hv)) : 'Quên làm · Quên đem bài tập · Hôm trước vắng · Học sinh mới') + '">' + opt('', hv, 'BTVN bình thường') + ktHwB(cnh).map(H => opt(H[0], hv, H[1])).join('') + '</select></div></td>' +
     '<td><div class="kt-cell kt-tdw">' + ktTdChips(e, (KT.b && KT.b.td) || {}) + '</div></td>' +      // (1.97.20) chia hai bên: khen · cần nhắc
     '<td><div class="kt-cell" data-tsk="sk">' + ktSkChips(s, e, 'sk') + '</div></td><td><div class="kt-cell" data-tsk="skx">' + ktSkChips(s, e, 'skx') + '</div></td>' +
@@ -32988,6 +32998,7 @@ function ktTblBindSess(D, s, i) {
   const B = $('[data-tss="' + i + '"]', D); if (!B) return;
   const lcIn = $('[data-klc]', B); if (lcIn) lcIn.oninput = () => { s.st.forEach(st => { const e = ktEd(s, st); e.f.lc = lcIn.value; e.dirty = true; }); ktSaveCls(s); };
   const nh = $('[data-kcnh]', B); if (nh) nh.onclick = () => ktCNhSet(s, !ktCNh(s));
+  const cnIn = $('[data-kcn]', B); if (cnIn) cnIn.oninput = () => ktCnSet(s, cnIn.value);      // (1.97.26) ghi nhanh cả lớp trong Bảng
   const tc = $('[data-tcls]', B); if (tc) tc.onchange = () => { ktTblLive(s).forEach(st => { KT.tsl[ktKey(s, st)] = tc.checked; }); ktTblSyncSel(D); };
   const aa = $('[data-kai="all"]', B); if (aa) aa.onclick = () => ktAiRun(s, ktTodoAi(s));
   const pa = $('[data-kpu="all"]', B); if (pa) pa.onclick = () => ktPushRun(s, ktPushable(s));
@@ -33002,6 +33013,7 @@ function ktTblBindSess(D, s, i) {
     $$('[data-tsk]', tr).forEach(c => { const redo = (fo, soft) => { ktSave(s, st, false); if (soft) return ktSkSync(tr, e);      // (1.97.10) tick kỹ năng không vẽ lại cả bảng của lớp
       ktTblRepaint(s, i, { j: j, sel: fo ? '[data-kskin="' + fo + '"]' : null }); }; ktSkWire(c, s, e, redo); });
     $$('[data-kf]', tr).forEach(t => { t.oninput = () => { e.f[t.dataset.kf] = t.value; ktFit(t); t.parentElement.classList.remove('ai'); save(); }; });
+    const nt = $('[data-knote]', tr); if (nt) nt.oninput = () => { e.inp.note = nt.value; ktSave(s, st, false); };      // (1.97.26) ghi chú riêng — không đổi trạng thái nhận xét
     const ai = $('[data-kai="one"]', tr); if (ai) ai.onclick = () => ktAiRun(s, [st]);
     const pu = $('[data-kpu="one"]', tr); if (pu) pu.onclick = () => ktPushRun(s, [st]);
   });
