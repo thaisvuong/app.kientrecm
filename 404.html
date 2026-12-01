@@ -12,7 +12,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Kiến Trẻ">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <script>window.KT_EXEC = "https://script.google.com/macros/s/AKfycbxKXWv9Jg4KnV2ydW9tXWEsZsJIy1Ai07aHrY-cqF1i0t-RYl7xEcjsv2HuNtLC_7c/exec"; window.KT_BUILD = "2026-12-01T06:11:34.562Z";</script>
+  <script>window.KT_EXEC = "https://script.google.com/macros/s/AKfycbxKXWv9Jg4KnV2ydW9tXWEsZsJIy1Ai07aHrY-cqF1i0t-RYl7xEcjsv2HuNtLC_7c/exec"; window.KT_BUILD = "2026-12-01T06:27:18.180Z";</script>
   <script>
 /* Kiến Trẻ — APP CHẠY THẲNG TRÊN TÊN MIỀN (kientre-internal.click)
    Trang này là chính giao diện app (dựng từ src/ bằng tools/build-static.js), nằm trên GitHub Pages — không còn khung Apps Script:
@@ -32045,7 +32045,7 @@ function svMemoV(b) {
 .kt-les-h{ display:flex; gap:8px; align-items:center; font-size:11.5px; font-weight:800; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; white-space:nowrap }
 .kt-les-h .sp{ flex:1 } .kt-les-h > i{ font-size:13px; color:var(--brand-600) }
 .kt-les-h button{ border:0; background:none; color:var(--brand-700); font-size:12px; font-weight:700; cursor:pointer; padding:0; text-transform:none; letter-spacing:0; white-space:nowrap }
-.kt-lsugs{ display:flex; gap:6px; flex-wrap:wrap; min-width:0 }
+.kt-lsugs{ display:flex; gap:6px; flex-wrap:wrap; min-width:0 } .kt-lsug[hidden]{ display:none !important }
 .kt-lsug{ display:inline-flex; align-items:center; gap:5px; height:30px; padding:0 12px; border-radius:999px; border:1px solid color-mix(in oklab, var(--brand-600) 30%, var(--border)); background:color-mix(in oklab, var(--brand-600) 7%, var(--surface)); color:var(--brand-700); font:inherit; font-size:12.5px; font-weight:650; cursor:pointer; white-space:nowrap; flex:none }
 .kt-lsug:hover:not(:disabled){ background:color-mix(in oklab, var(--brand-600) 15%, var(--surface)) }
 .kt-lsug > i{ font-size:12px } .kt-lsug:disabled{ opacity:.5; cursor:default }
@@ -32590,11 +32590,12 @@ function ktGiOff(e, k, scope, sel) {
 function ktGiN(e) { return e && e.inp && e.inp.gi ? Object.keys(e.inp.gi).length : 0; }
 /** bản đoán của AI → điền vào các ô giáo viên CHƯA chọn (ô đã chọn giữ nguyên) */
 function ktGiPut(e, g) {
-  const G = {};
-  if (g.tt && !e.inp.tt) { e.inp.tt = g.tt; G.tt = 1; }
-  if (g.td && !(e.inp.td || []).length) { e.inp.td = g.td.slice(); G.td = 1; }
-  if (g.sk && !(e.inp.sk || []).length) { e.inp.sk = g.sk.slice(); G.sk = 1; }
-  if (g.skx && !(e.inp.skx || []).length) { const x = g.skx.filter(y => (e.inp.sk || []).indexOf(y) < 0); if (x.length) { e.inp.skx = x; G.skx = 1; } }
+  const G = {}, free = k => ktGi(e, k) || !(Array.isArray(e.inp[k]) ? e.inp[k].length : e.inp[k]);      // (1.97.25) ô trống HOẶC ô do AI đoán lần trước mà giáo viên chưa chạm → đoán lại được
+  if (g.tt && free('tt')) { e.inp.tt = g.tt; G.tt = 1; }
+  if (g.td && free('td')) { e.inp.td = g.td.slice(); G.td = 1; }
+  if (g.sk && free('sk')) { e.inp.sk = g.sk.slice(); G.sk = 1; }
+  if (g.skx && free('skx')) { const x = g.skx.filter(y => (e.inp.sk || []).indexOf(y) < 0); if (x.length) { e.inp.skx = x; G.skx = 1; } }
+  if (G.sk && !G.skx && (e.inp.skx || []).length) e.inp.skx = e.inp.skx.filter(y => e.inp.sk.indexOf(y) < 0);      // (1.97.25) không để một kỹ năng nằm cả hai bên
   if (Object.keys(G).length) e.inp.gi = Object.assign({}, e.inp.gi || {}, G);
 }
 const ktAbs = st => /vắng|absent/i.test(st.att || '');
@@ -32745,8 +32746,9 @@ function ktLesHtml(s, busy) {
 const KT_SKL = { sk: ['Kỹ năng đạt', '+ Thêm kỹ năng đạt', 'Con làm được — AI khen đúng kỹ năng này'], skx: ['Chưa đạt', '+ Thêm ý chưa đạt', 'Con chưa đạt — AI nêu gọn ở Khả năng vận dụng (sau “Tuy nhiên”)'] };
 function ktSkG(s) { return ((s && s.les && s.les.goi) || []).map(g => g.nhan); }
 function ktSkChips(s, e, key) {
-  const G = ktSkG(s), L = (e.inp[key] || []), all = G.concat(L.filter(x => G.indexOf(x) < 0)), g = n => ((s.les && s.les.goi) || []).find(x => x.nhan === n);
-  return all.map(n => '<button type="button" class="kt-lsug' + (key === 'skx' ? ' x' : '') + ktGiC(e, key) + '" data-ksk="' + key + '" data-kn="' + esc(n) + '" aria-pressed="' + (L.indexOf(n) >= 0) + '" title="' + esc((g(n) && g(n).y ? g(n).y + ' — ' : (G.indexOf(n) < 0 ? 'Ý bạn gõ thêm — bấm để bỏ. ' : '')) + KT_SKL[key][2] + (ktGi(e, key) ? ' · AI đoán theo sức học của con — sửa nếu chưa đúng' : '')) + '"><i class="bi bi-check2"></i>' + (key === 'skx' ? '<i class="bi bi-x-lg"></i>' : '') + esc(n) + '</button>').join('') +
+  const G = ktSkG(s), L = (e.inp[key] || []), O = e.inp[key === 'sk' ? 'skx' : 'sk'] || [], all = G.concat(L.filter(x => G.indexOf(x) < 0)), g = n => ((s.les && s.les.goi) || []).find(x => x.nhan === n);
+  // (1.97.25) kỹ năng đã chọn ở cột kia thì ẩn ở cột này — mỗi kỹ năng chỉ hiện một chỗ, không còn trông như “vừa đạt vừa chưa đạt”
+  return all.map(n => '<button type="button"' + (O.indexOf(n) >= 0 && L.indexOf(n) < 0 ? ' hidden' : '') + ' class="kt-lsug' + (key === 'skx' ? ' x' : '') + ktGiC(e, key) + '" data-ksk="' + key + '" data-kn="' + esc(n) + '" aria-pressed="' + (L.indexOf(n) >= 0) + '" title="' + esc((g(n) && g(n).y ? g(n).y + ' — ' : (G.indexOf(n) < 0 ? 'Ý bạn gõ thêm — bấm để bỏ. ' : '')) + KT_SKL[key][2] + (ktGi(e, key) ? ' · AI đoán theo sức học của con — sửa nếu chưa đúng' : '')) + '"><i class="bi bi-check2"></i>' + (key === 'skx' ? '<i class="bi bi-x-lg"></i>' : '') + esc(n) + '</button>').join('') +
     '<input class="kt-skin" data-kskin="' + key + '" placeholder="' + KT_SKL[key][1] + '" aria-label="' + KT_SKL[key][1] + '" title="Gõ rồi Enter — nhiều ý cách nhau bằng dấu phẩy">';
 }
 function ktSkRowsHtml(s, e) { return '<label title="' + KT_SKL.sk[2] + '">' + KT_SKL.sk[0] + '</label><div>' + ktSkChips(s, e, 'sk') + '</div><label class="kt-lx" title="' + KT_SKL.skx[2] + '">' + KT_SKL.skx[0] + '</label><div>' + ktSkChips(s, e, 'skx') + '</div>'; }
@@ -32780,7 +32782,8 @@ function ktCSkClr(C, s) { KT.csk[ktSKey(s)] = []; $$('[data-ksug]', C).forEach(b
     scope = phần chứa cả hai hàng Đạt / Chưa đạt của MỘT bé (thẻ của bé, hoặc hàng <tr> trong giao diện Bảng). */
 function ktSkSync(scope, e) {
   if (!scope) return;
-  $$('[data-ksk]', scope).forEach(b => b.setAttribute('aria-pressed', (e.inp[b.dataset.ksk] || []).indexOf(b.dataset.kn) >= 0));
+  $$('[data-ksk]', scope).forEach(b => { const on = (e.inp[b.dataset.ksk] || []).indexOf(b.dataset.kn) >= 0, oth = (e.inp[b.dataset.ksk === 'sk' ? 'skx' : 'sk'] || []).indexOf(b.dataset.kn) >= 0;
+    b.setAttribute('aria-pressed', on); b.hidden = !on && oth; });      // (1.97.25) chọn bên này → ẩn bên kia, bỏ chọn → hiện lại
   const ai = $('[data-kai="one"]', scope), lab = ktAiLab(e);
   if (ai) ai.innerHTML = '<i class="bi bi-stars"></i> ' + (scope.tagName === 'TR' ? lab.replace('AI viết', 'AI') : lab);
 }
