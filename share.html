@@ -6540,8 +6540,8 @@ const DRV_OK = {};
 /* (1.97.30) TÀI KHOẢN GOOGLE ĐỂ XEM FILE (Quản trị › Chế độ xem tài liệu · mặc định kitee@kitee.vn): trình duyệt đăng nhập nhiều tài khoản Google thì Drive
    mặc định dùng tài khoản ĐẦU TIÊN → file của trung tâm hay báo “cần quyền”. Gắn authuser=<email> để Drive chọn đúng tài khoản.
    An toàn cho người KHÔNG đăng nhập tài khoản đó (gia sư…): dò bằng ảnh thu nhỏ có authuser trước, hỏng thì dò lại bằng tài khoản mặc định;
-   kết quả nhớ 12 giờ trên máy (drvAuSt) → link mở tab mới chỉ gắn authuser khi đã biết trình duyệt có tài khoản đó. Link tạm (người ngoài) không có email → như cũ. */
-function drvAu() { try { const v = typeof S !== 'undefined' && S && S.boot && S.boot.view; return String((v && v.au) || '').toLowerCase(); } catch (e) { return ''; } }
+   kết quả nhớ 12 giờ trên máy (drvAuSt) → link mở tab mới chỉ gắn authuser khi đã biết trình duyệt có tài khoản đó. Link tạm: (1.97.32) máy chủ gửi kèm tài khoản xem file (L.au → window.DRV_AU) nên cũng mở đúng tài khoản; người xem không đăng nhập tài khoản đó thì tự về tài khoản mặc định như trên. */
+function drvAu() { try { const v = typeof S !== 'undefined' && S && S.boot && S.boot.view; return String((v && v.au) || window.DRV_AU || '').toLowerCase(); } catch (e) { return String(window.DRV_AU || ''); } }      // (1.97.32) DRV_AU = trang Link tạm (Share.html)
 /** 1 = trình duyệt mở được file bằng tài khoản đó · 0 = không · null = chưa biết */
 function drvAuSt() { const au = drvAu(); if (!au) return null; try { const o = JSON.parse(localStorage.getItem('drvAu') || 'null'); return o && o.e === au && Date.now() - o.at < 432e5 ? o.ok : null; } catch (e) { return null; } }
 function drvAuSet(ok) { const au = drvAu(); if (!au) return; try { localStorage.setItem('drvAu', JSON.stringify({ e: au, ok: ok ? 1 : 0, at: Date.now() })); } catch (e) {} }
@@ -6769,6 +6769,7 @@ async function start(tries) {
   addEventListener('keydown', e => { if (e.target.closest('input') || FV.on) return; if (e.key === '+' || e.key === '=') stepZoom(1); if (e.key === '-') stepZoom(-1); if (e.key === '0') setZoom(1); });
   track();
   // (1.89) XEM NHANH: link không chọn sẵn tệp in, tài liệu đầu là cả tệp → hiện ngay bằng trình xem Drive; các tài liệu vẫn tải đầy đủ ngầm như cũ
+  window.DRV_AU = String(L.au || '').toLowerCase();      // (1.97.32) link tạm cũng mở bằng tài khoản xem file (authuser) như Kiến Lib — trang này không có S.boot
   FV.can = fvCan(L);
   if (FV.can) { fvInit(L); if (fvAble(L.files[0])) fvOn(0); else $('#fvT').hidden = false; }
   // (1.80) LINK GỘP (≥ 2 tệp, được in): mở là hiện ngay bảng chọn tệp in — không phải chờ xem; các tệp tải ngầm, chọn xong bấm In là in khi tải xong
