@@ -12,7 +12,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Kiến Trẻ">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <script>window.KT_EXEC = "https://script.google.com/macros/s/AKfycbxKXWv9Jg4KnV2ydW9tXWEsZsJIy1Ai07aHrY-cqF1i0t-RYl7xEcjsv2HuNtLC_7c/exec"; window.KT_BUILD = "2026-12-01T04:14:24.276Z";</script>
+  <script>window.KT_EXEC = "https://script.google.com/macros/s/AKfycbxKXWv9Jg4KnV2ydW9tXWEsZsJIy1Ai07aHrY-cqF1i0t-RYl7xEcjsv2HuNtLC_7c/exec"; window.KT_BUILD = "2026-12-01T05:55:37.279Z";</script>
   <script>
 /* Kiến Trẻ — APP CHẠY THẲNG TRÊN TÊN MIỀN (kientre-internal.click)
    Trang này là chính giao diện app (dựng từ src/ bằng tools/build-static.js), nằm trên GitHub Pages — không còn khung Apps Script:
@@ -32900,7 +32900,9 @@ function ktPushRun(s, L, o) { o = o || {};
   const items = L.map(st => { const e = ktEd(s, st), f = Object.assign({}, e.f); if (lc) f.lc = lc; KT.push[ktKey(s, st)] = 'run';
     return { cls: s.cls, code: st.code, name: st.name, sid: st.sid || s.sid, rid: st.rid, st: st.st, f: f, inp: e.inp, ai: e.ai, lc: lc }; });
   ktRepaintSess(s);
-  const cs = s.core && s.st.some(st => { const c = ktEd(s, st).inp.cnh; return c === 0 || c === 1; }) ? { core: s.core, lc: lc, nohw: ktCNh(s) ? 1 : 0 } : null;      // (1.97.5) ô của cả lớp — chỉ khi giáo viên đã bấm
+  // (1.97.5) ô của cả lớp · (1.97.23) gửi kèm mọi lượt có mã buổi: phiên giáo viên chỉ ghi được “Nội dung bài học” bằng lệnh của lớp; set = giáo viên đã bấm ô “không có BTVN”
+  const set = s.st.some(st => { const c = ktEd(s, st).inp.cnh; return c === 0 || c === 1; });
+  const cs = s.core && (set || lc) ? { core: s.core, lc: lc, nohw: ktCNh(s) ? 1 : 0, set: set ? 1 : 0 } : null;
   queueRpc('ktPush', Object.assign({ day: ktSDay(s), teacher: KT.teacher, items: items }, cs ? { cs: cs } : {}), { label: 'Đẩy ' + items.length + ' nhận xét sang kientre.click' }).then(r => {
     let ok = 0; (r.res || []).forEach(x => { const st = s.st.find(y => y.code === x.code); if (!st) return; const e = ktEd(s, st);
       if (x.ok) { ok++; e.st = 'pushed'; e.dirty = false; e.err = ''; st.rid = x.rid; st.st = 'marked'; st.f = Object.assign({}, e.f); KT.op[ktKey(s, st)] = false; } else { e.st = 'err'; e.err = x.err; KT.op[ktKey(s, st)] = true; } });
