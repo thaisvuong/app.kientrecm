@@ -12,7 +12,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Kiến Trẻ">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <script>window.KT_EXEC = "https://script.google.com/macros/s/AKfycbxKXWv9Jg4KnV2ydW9tXWEsZsJIy1Ai07aHrY-cqF1i0t-RYl7xEcjsv2HuNtLC_7c/exec"; window.KT_BUILD = "2026-12-01T07:06:26.868Z";</script>
+  <script>window.KT_EXEC = "https://script.google.com/macros/s/AKfycbxKXWv9Jg4KnV2ydW9tXWEsZsJIy1Ai07aHrY-cqF1i0t-RYl7xEcjsv2HuNtLC_7c/exec"; window.KT_BUILD = "2026-12-01T08:25:55.694Z";</script>
   <script>
 /* Kiến Trẻ — APP CHẠY THẲNG TRÊN TÊN MIỀN (kientre-internal.click)
    Trang này là chính giao diện app (dựng từ src/ bằng tools/build-static.js), nằm trên GitHub Pages — không còn khung Apps Script:
@@ -4023,7 +4023,7 @@ body.cp-dragging, body.cp-dragging *{ cursor:grabbing !important; user-select:no
 .bd-src{ min-height:0; display:flex; flex-direction:column; background:var(--surface-2) }
 .bd-st{ margin:10px 12px 6px; display:flex } .bd-st .seg-b{ flex:1; justify-content:center; display:inline-flex; align-items:center; gap:5px }
 .bd-sb{ flex:1; min-height:0; overflow:auto; padding:4px 12px 10px; display:flex; flex-direction:column; gap:8px }
-.bd-q .inp{ height:34px } .bd-lq{ display:flex; flex-direction:column; gap:6px } .bd-lq .sel{ height:34px; font-size:12.5px }
+.bd-q .inp{ height:34px } .bd-pq{ display:flex; gap:6px; align-items:center } .bd-pq .bd-q{ flex:1; min-width:0 } .bd-rs{ flex:none; white-space:nowrap } .bd-rs.busy i{ animation:spin 1s linear infinite } .lk-empty .bd-rs{ margin-top:8px } .bd-lq{ display:flex; flex-direction:column; gap:6px } .bd-lq .sel{ height:34px; font-size:12.5px }
 .bd-il{ display:flex; flex-direction:column; gap:2px }
 .bd-it{ display:flex; align-items:center; gap:7px; padding:6px 8px; border-radius:9px; background:var(--surface); border:1px solid transparent; font-size:12.5px; cursor:grab; min-width:0 }
 .bd-it:hover{ border-color:var(--border-strong) } .bd-it:has(input:checked){ background:var(--brand-50); border-color:var(--brand-400) }
@@ -16486,7 +16486,7 @@ function clOverlay(d) {
   if (d.manage) P('classStart').forEach(p => { const c = C[p.id]; if (c) { c.done = clStartMerge(c.done, p); c.started = 1; } });
   P('sessionAdd').forEach(p => { if (p.newId && !X[p.newId] && C[p.classId]) { const x = { id: p.newId, classId: p.classId, no: 0, date: p.date, time: p.time || '', status: '', note: '', released: false, gate: 'wait', folders: [], extra: [], auto: false, fill: C[p.classId].manual ? 0 : 1 }; d.sessions.push(x); X[x.id] = x; } });   // buổi vừa thêm, chưa lưu xong — máy chủ đang tự xếp bài
   P('sessionTaught').forEach(p => { const x = X[p.id]; if (x) { x.status = p.undo ? ((x.folders || []).length || (x.extra || []).length ? 'approved' : '') : 'taught'; if (!p.undo) x.taughtAt = x.taughtAt || new Date().toISOString();
-    if (!p.undo && p.rate) x.rate = p.rate;
+    if (!p.undo && p.rate) { x.rate = p.rate; if ('rnote' in p) x.rnote = p.rnote || ''; }
     if (!p.undo && (p.taught || p.more)) { const T = p.taught || x.folders || [], M = p.more || []; x.folders = (x.folders || []).filter(f => T.indexOf(f) >= 0 || M.indexOf(f) >= 0).concat(M.filter(f => (x.folders || []).indexOf(f) < 0));      // buổi chỉ còn đúng bài đã dạy; bài dạy thêm rời khỏi buổi khác
       if (M.length) d.sessions.forEach(y => { if (y !== x && y.classId === x.classId && y.status !== 'taught' && y.folders) y.folders = y.folders.filter(f => M.indexOf(f) < 0); }); } } });
   P('sessionMark').forEach(p => (p.ids || []).forEach(id => { const x = X[id]; if (x) x.mark = p.mark || ''; }));
@@ -21454,7 +21454,7 @@ function clApply(c, list, opt) {
   /* (1.82.39) “ĐÃ DẠY” ĐI THEO TOPIC: xác nhận Đã dạy là xác nhận NỘI DUNG đã dạy → buổi đã dạy mà topic của nó được CHUYỂN sang buổi khác của lớp
      thì trạng thái Đã dạy (kèm lúc dạy) chuyển theo topic, buổi cũ thôi là đã dạy. Chỉ ĐỔI bài (topic không nằm ở buổi nào khác — vd Đổi bài theo KGS) → giữ Đã dạy. */
   const tkey = f => (f || []).slice().sort().join(','), T0 = [];
-  list.forEach(o => { const x = D.sessions.find(s => s.id === o.id); if (x && x.status === 'taught' && (x.folders || []).length) T0.push({ x: x, key: tkey(x.folders), at: x.taughtAt }); });
+  list.forEach(o => { const x = D.sessions.find(s => s.id === o.id); if (x && x.status === 'taught' && (x.folders || []).length) T0.push({ x: x, key: tkey(x.folders), at: x.taughtAt, rate: x.rate || '', rnote: x.rnote || '' }); });
   list.forEach(o => {
     if (o.add && !D.sessions.some(s => s.id === o.id)) {
       added.push(o.id);
@@ -21470,15 +21470,27 @@ function clApply(c, list, opt) {
     clQueue('sessionContent', Object.assign({ id: x.id, folders: t.folders, pick: t.pick, extra: t.extra, approve: approve, lnote: t.lnote, hold: hold, tags: t.tags || [] }, nl ? { nolink: 1 } : {}),
       { key: 'content:' + x.id, label: (opt.label || 'Nội dung buổi') + ' · ' + clName(c) + ' ' + clDay(x.date, D.today).dm });
   });
+  /* (1.97.27) ĐÃ DẠY + ĐỘ KHÓ (Dễ quá · Vừa sức · Khó quá) LÀ CỦA TOPIC: topic chuyển về đúng buổi gia sư khai bên KGS (bé học nhanh / chậm) thì
+     · buổi nhận topic thành Đã dạy (kể cả buổi đã là Đã dạy sẵn) và nhận luôn độ khó gia sư chấm cho topic (buổi nhận chưa có độ khó riêng)
+     · buổi cũ CHƯA TỚI NGÀY (dạy trước) tự bỏ Đã dạy + bỏ độ khó · buổi cũ đã qua là buổi đã diễn ra thật → giữ Đã dạy, chỉ bỏ độ khó khi buổi không còn topic nào */
   let nMv = 0;
+  const rateQ = (y, k, n, lb) => { y.rate = k; y.rnote = n; clQueue('sessionRate', { id: y.id, rate: k, rnote: n }, { key: 'rate:' + y.id, label: lb + ' · ' + clName(c) + ' ' + clDay(y.date, D.today).dm, merge: (a, b) => b }); };
   T0.forEach(t => { const x = t.x; if (x.status !== 'taught' || tkey(x.folders) === t.key) return; const F0 = t.key.split(',');
     if (F0.some(f => (x.folders || []).includes(f))) return;      // topic vẫn còn ở buổi này (chỉ thêm / bớt bài khác) → giữ
-    const tg = D.sessions.filter(y => y.classId === x.classId && y !== x && y.status !== 'taught' && y.status !== 'off' && F0.every(f => (y.folders || []).includes(f))).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0)[0];
+    const tg = D.sessions.filter(y => y.classId === x.classId && y !== x && y.status !== 'off' && F0.every(f => (y.folders || []).includes(f))).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0)[0];
     if (!tg) return;      // topic không chuyển tới buổi nào → chỉ là đổi bài, giữ Đã dạy
-    x.status = (x.folders || []).length || (x.extra || []).length ? 'approved' : ''; x.taughtAt = '';
-    clQueue('sessionTaught', { id: x.id, undo: 1 }, { key: 'taught:' + x.id, label: 'Topic chuyển đi — bỏ Đã dạy · ' + clName(c) + ' ' + clDay(x.date, D.today).dm });
-    tg.status = 'taught'; tg.taughtAt = t.at || new Date().toISOString();
-    clQueue('sessionTaught', { id: tg.id, at: t.at || '' }, { key: 'taught:' + tg.id, label: 'Đã dạy đi theo topic · ' + clName(c) + ' ' + clDay(tg.date, D.today).dm }); nMv++; });
+    const ahead = x.date > D.today, empty = !(x.folders || []).length && !(x.extra || []).length;
+    if (ahead) {
+      x.status = empty ? '' : 'approved'; x.taughtAt = '';
+      clQueue('sessionTaught', { id: x.id, undo: 1 }, { key: 'taught:' + x.id, label: 'Topic chuyển về buổi đã dạy — bỏ Đã dạy (chưa tới ngày) · ' + clName(c) + ' ' + clDay(x.date, D.today).dm });
+    }
+    const rt = CL_RATE[t.rate] ? t.rate : '', give = rt && !(tg.status === 'taught' && CL_RATE[tg.rate]);
+    if (tg.status !== 'taught') {
+      tg.status = 'taught'; tg.taughtAt = t.at || new Date().toISOString(); if (give) { tg.rate = rt; tg.rnote = t.rnote; }
+      clQueue('sessionTaught', Object.assign({ id: tg.id, at: t.at || '' }, give ? { rate: rt, rnote: t.rnote } : {}), { key: 'taught:' + tg.id, label: 'Đã dạy đi theo topic · ' + clName(c) + ' ' + clDay(tg.date, D.today).dm });
+    } else if (give) rateQ(tg, rt, t.rnote, 'Độ khó đi theo topic');
+    if (rt && (ahead || empty)) rateQ(x, '', '', 'Topic chuyển đi — bỏ độ khó');
+    nMv++; });
   if (nMv && !opt.quiet) toast('“Đã dạy” đi theo topic: ' + nMv + ' buổi đổi trạng thái theo bài đã chuyển', 'info', 5000);
   CL._fl = null; clKeep(); clBadge();
   if (added.length && c.kgs && !opt.quiet) toast(added.length + ' buổi dư — lớp lấy lịch từ Kiến Gia Sư nhưng KGS chưa có buổi này. Gia sư chưa thấy; KGS thêm buổi thì bài tự vào đúng thứ tự', 'info', 7000);
@@ -21753,9 +21765,10 @@ function clSplit(lay, sp, key, def) {
 /* ══════════ BẢNG GÁN BÀI ══════════ */
 function clBoard(c, focusId, opt) {      // (1.80.38) opt.onClose = đóng bảng (đã lưu hoặc huỷ) → nơi mở bảng tính lại số
   if (!CL.d || !CL.d.manage) return;
-  const D = CL.d, p = clProg(c), lc = clLcfgC(c), T = p ? progTarget(p) : { ok: false };
+  const D = CL.d, p = clProg(c), lc = clLcfgC(c);
+  let T = p ? progTarget(p) : { ok: false };
   const all = clSess(c.id);
-  const L = T.ok ? clLessonList(p, new Set(lc.skip)) : [], LI = {}; L.forEach((id, i) => { LI[id] = i; });
+  let L = T.ok ? clLessonList(p, new Set(lc.skip)) : [], LI = {}; L.forEach((id, i) => { LI[id] = i; });
   const fn = {}; all.forEach(x => { if (x.fnames) Object.assign(fn, x.fnames); });
   const nm = id => clDirName(id) || fn[id] || '(không còn trong thư viện)';
   const shortSt = s => ({ taught: 'Đã dạy', out: 'Đã phát', prev: 'Đã duyệt', draft: 'Chờ duyệt', none: 'Trống', off: 'Nghỉ' })[s.k] || s.t;
@@ -21766,8 +21779,11 @@ function clBoard(c, focusId, opt) {      // (1.80.38) opt.onClose = đóng bản
   let rows = all.filter(x => !(x.status === 'taught' && x.date < clAdd(D.today, -30))).map(x => ({ id: x.id, date: x.date, time: x.time || '', sj: x.ksj || '', ed: clEditable(x), tg: x.status === 'taught', kr: x.krep || null, ai: kAi(x), rt: x.status === 'taught' && CL_RATE[x.rate] ? { k: x.rate, d: x.date, n: x.rnote || '' } : null, self: clSelf(x), rel: !!x.released, st: clState(x), orig: clCont(x), cur: clCont(x) }));
   /* (1.82) MỐC TIẾN ĐỘ: bài xa nhất bé đã học (học trước, buổi đã dạy / đã phát mà đã qua — kể cả buổi cũ hơn 30 ngày không hiện, topic KGS của buổi đã qua).
      “Kế tiếp” / Xếp theo CT / kéo điền đi tiếp SAU mốc — bài chưa học nằm trước mốc là bài bị bỏ qua (ghi “bỏ qua”), chỉ gán khi quản lý chủ động kéo vào. */
-  const FR = (() => { let m = -1; const f = id => { if (id in LI && LI[id] > m) m = LI[id]; };
-    (c.done || []).forEach(f); all.forEach(x => { if (x.status === 'taught' || (x.date < D.today && x.released)) clCont(x).folders.forEach(f); if (x.date < D.today && x.kt && x.kt.f) f(x.kt.f); }); return m; })();
+  const frOf = () => { let m = -1; const f = id => { if (id in LI && LI[id] > m) m = LI[id]; };
+    (c.done || []).forEach(f); all.forEach(x => { if (x.status === 'taught' || (x.date < D.today && x.released)) clCont(x).folders.forEach(f); if (x.date < D.today && x.kt && x.kt.f) f(x.kt.f); }); return m; };
+  let FR = frOf();
+  /* (1.97.27) TẢI LẠI THƯ MỤC CHƯƠNG TRÌNH ngay trong bảng (topic / tệp mới thêm trên Drive) — không phải vào Thư viện quét / upload */
+  const relist = () => { T = p ? progTarget(p) : { ok: false }; L = T.ok ? clLessonList(p, new Set(lc.skip)) : []; LI = {}; L.forEach((id, i) => { LI[id] = i; }); FR = frOf(); };
   /* (1.80.6) buổi ĐÃ DẠY: thả / kéo bài để khớp với nội dung gia sư ghi bên KGS (hiện ngay dưới buổi) — đẩy lùi / dồn lên / kéo điền vẫn bỏ qua buổi đã dạy · lưu xong, dòng 📄 tài liệu bên KGS ghi lại theo bài mới ở lần đồng bộ tới */
   const dz = r => !!r && (r.ed || r.tg);
   const krTxt = r => { const o = r.kr; if (!o) return ''; const K = Object.keys(o).filter(k => String(o[k] || '').trim()); if (!K.length) return ''; const mk = K.find(k => /content|noidung|summary|detail|taught|teach|lesson/i.test(k)) || K.find(k => /comment|review|feedback|remark/i.test(k)) || K[0];
@@ -21777,7 +21793,15 @@ function clBoard(c, focusId, opt) {      // (1.80.38) opt.onClose = đóng bản
   const krHas = r => !!r.kr && Object.keys(r.kr).some(k => String(r.kr[k] || '').trim());
   const kd = r => !r.add && (r.tg || (krHas(r) && r.date <= D.today));
   const aiPend = r => { const a = r.ai; return !!(a && a.bai && a.bai.length && !a.no && !a.bai.every(id => r.cur.folders.indexOf(id) >= 0)); };
+  /* (1.97.27) XEM TRƯỚC “ĐÃ DẠY ĐI THEO TOPIC” (như clApply làm khi Lưu): topic của buổi Đã dạy kéo sang buổi khác → buổi nhận hiện Đã dạy + độ khó của topic,
+     buổi cũ chưa tới ngày (dạy trước) hiện “Bỏ Đã dạy” */
+  const mvTo = r => { if (!r.tg || !r.orig.folders.length || r.orig.folders.some(f => r.cur.folders.indexOf(f) >= 0)) return null;
+    return rows.filter(z => z !== r && r.orig.folders.every(f => z.cur.folders.indexOf(f) >= 0)).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0)[0] || null; };
+  const mvFrom = r => rows.find(z => z !== r && mvTo(z) === r) || null;
+  const rtOf = r => { if (mvTo(r) && (r.date > D.today || !r.cur.folders.length)) return null; if (r.rt) return r.rt; const f = mvFrom(r); return f ? f.rt : null; };
   const stOf = r => { if (r.add) return { c: 'blue', i: 'bi-plus-circle', s: 'Buổi mới', t: r.st.t };
+    const mt = mvTo(r); if (mt && r.date > D.today) return { c: 'gray', i: 'bi-arrow-return-left', s: 'Bỏ Đã dạy', t: 'Topic đã chuyển về buổi ' + clDay(mt.date, D.today).dm + ' — buổi này chưa tới ngày (dạy trước) nên bỏ Đã dạy + độ khó khi Lưu' };
+    const mf = mvFrom(r); if (mf && !r.tg) return { c: 'ok', i: 'bi-check2-all', s: 'Đã dạy', t: 'Đã dạy đi theo topic (từ buổi ' + clDay(mf.date, D.today).dm + ') — kèm độ khó gia sư chấm, ghi khi bấm Lưu' };
     if (kd(r)) return clContHas(r.cur) && !aiPend(r) ? { c: 'ok', i: 'bi-check2-all', s: 'Đã dạy', t: 'Đã xác nhận topic đã dạy — buổi học lấy theo KGS' }
       : { c: 'warn', i: 'bi-hourglass-split', s: 'Chờ xác nhận', t: 'KGS ghi đã dạy buổi này — chưa xác nhận topic (kéo bài vào hoặc bấm Xác nhận ở đề xuất AI)' };
     return { c: r.st.c, i: r.st.i, s: shortSt(r.st), t: r.st.t }; };
@@ -21842,7 +21866,7 @@ function clBoard(c, focusId, opt) {      // (1.80.38) opt.onClose = đóng bản
     if (!clContHas(o)) return '<span class="bd-e">' + (kd(r) ? '<i class="bi bi-hourglass-split"></i>Chưa xác nhận topic — ' + (aiPend(r) ? 'bấm Xác nhận ở đề xuất AI hoặc kéo bài vào' : 'kéo bài khớp nội dung KGS vào đây') : r.ed ? (o.hold ? '<i class="bi bi-hourglass"></i>Để trống — thả bài vào đây' : 'Trống — thả bài vào đây' + (L.length ? ' (hoặc để hệ thống tự xếp)' : '')) : r.self ? '<i class="bi bi-link-45deg"></i>Không có link tài liệu' : '—') + '</span>';
     return o.folders.map((id, k) => '<span class="bd-ch' + (dup(id) ? ' dup' : '') + (id in LI ? '' : ' ext') + '"' + (dz(r) ? ' draggable="true"' : '') + ' data-ck="f:' + k + '" title="' + esc(nm(id)) + (dup(id) ? ' — bài này đã có ở buổi khác' : '') + '">' + (IX.dirs[id] ? '<i class="bi bi-folder2"></i>' : '<i class="bi bi-file-earmark-text"></i>') + '<span>' + esc(nm(id)) + '</span>' + (dz(r) ? '<button type="button" data-rm="f:' + k + '" aria-label="Bỏ bài này">×</button>' : '') + '</span>').join('') +
       o.extra.map((f, k) => '<span class="bd-ch x"' + (dz(r) ? ' draggable="true"' : '') + ' data-ck="x:' + k + '" title="' + esc(f.n) + ' (tệp ngoài)"><i class="bi bi-paperclip"></i><span>' + esc(clFName(f.n)) + '</span>' + (dz(r) ? '<button type="button" data-rm="x:' + k + '" aria-label="Bỏ tệp này">×</button>' : '') + '</span>').join('') +
-      (o.lnote ? '<span class="bd-nt" title="' + esc(o.lnote) + '"><i class="bi bi-sticky"></i></span>' : '') + clTagHtml(o) + (o.folders.length ? clRateTag(r.rt) : '');      // (1.93.3) độ khó gia sư chấm → ghi cho các topic của buổi
+      (o.lnote ? '<span class="bd-nt" title="' + esc(o.lnote) + '"><i class="bi bi-sticky"></i></span>' : '') + clTagHtml(o) + (o.folders.length ? clRateTag(rtOf(r)) : '');      // (1.93.3) độ khó gia sư chấm → ghi cho các topic của buổi
   };
   const rowH = (r, i) => {
     const dd = clDay(r.date, D.today), ch = changed(r), fl = fill && i > fill.s && i <= fill.t && r.ed;
@@ -21869,11 +21893,12 @@ function clBoard(c, focusId, opt) {      // (1.80.38) opt.onClose = đóng bản
   const itemKey = it => it.t + ':' + (it.t === 'f' ? it.id : it.f.id);
   const ck = (key, on) => '<input type="checkbox" data-pk="' + esc(key) + '"' + (on ? ' checked' : '') + ' aria-label="Chọn">';
   const srcProg = () => {
-    if (!T.ok) return '<div class="lk-empty sm"><i class="bi bi-mortarboard"></i><span>' + (p ? 'Thư mục của chương trình không còn' : 'Lớp chưa gán chương trình — dùng tab Thư viện hoặc Link Drive') + '</span></div>';
+    const rsB = p && p.link ? '<button type="button" class="btn xs ghost bd-rs" data-b="rescan" title="Tải lại thư mục chương trình từ Google Drive — topic / tệp mới thêm hiện ngay, không phải vào Thư viện"><i class="bi bi-arrow-repeat"></i><span>Tải lại</span></button>' : '';
+    if (!T.ok) return '<div class="lk-empty sm"><i class="bi bi-mortarboard"></i><span>' + (p ? 'Thư mục của chương trình không còn' : 'Lớp chưa gán chương trình — dùng tab Thư viện hoặc Link Drive') + '</span>' + rsB + '</div>';
     const u = usedAt(), w = fold(progQ).split(/\s+/).filter(Boolean);
     const list = L.map((id, i) => ({ id: id, i: i })).filter(o => !w.length || w.every(z => fold(nm(o.id)).indexOf(z) >= 0));
     const firstFree = L.findIndex((id, i) => i > FR && !u[id]);      // (1.82) bài kế tiếp = bài chưa dùng đầu tiên SAU mốc tiến độ
-    return '<div class="search bd-q"><i class="bi bi-search"></i><input class="inp" id="bdPQ" value="' + esc(progQ) + '" placeholder="Lọc ' + L.length + ' bài của chương trình"></div>' +
+    return '<div class="bd-pq"><div class="search bd-q"><i class="bi bi-search"></i><input class="inp" id="bdPQ" value="' + esc(progQ) + '" placeholder="Lọc ' + L.length + ' bài của chương trình"></div>' + rsB + '</div>' +
       '<div class="bd-il" data-list="prog">' + list.map(o => { const k = 'f:' + o.id, us = u[o.id];
         return '<label class="bd-it' + (us ? ' used' : '') + (o.i === firstFree ? ' nx' : '') + '" draggable="true" data-it="' + esc(k) + '">' + ck(k, pk.has(k)) + '<em class="bd-n">' + (o.i + 1) + '</em>' + (IX.dirs[o.id] ? '<i class="bi bi-folder2"></i>' : '<i class="bi bi-file-earmark-text"></i>') + '<span class="bd-itn">' + esc(nm(o.id)) + '</span>' +
           (us ? '<small class="bd-u">' + (us[0].pre ? 'học trước' : us.map(r => clDay(r.date, D.today).dm).slice(0, 2).join(', ')) + '</small>' : o.i === firstFree ? '<small class="bd-u nx">kế tiếp</small>' : o.i < FR ? '<small class="bd-u sk" title="Bé đã học các bài sau bài này — chỉ gán khi muốn dạy lại / bù">bỏ qua</small>' : '') +
@@ -21905,7 +21930,8 @@ function clBoard(c, focusId, opt) {      // (1.80.38) opt.onClose = đóng bản
       if (moveFrom && !copy) { const r0 = rows[moveFrom.i], o = JSON.parse(JSON.stringify(r0.cur)), k = moveFrom.k.split(':'); if (k[0] === 'f') o.folders.splice(Number(k[1]), 1); else o.extra.splice(Number(k[1]), 1); setCur(r0, o); if (!clContHas(o)) r0.cur.hold = 1; }
       if (one || items.length === 1 || !rows[i].ed) return addTo(rows[i], items);      // buổi đã dạy: mọi mục vào đúng buổi đó
       let j = i; items.forEach(it => { while (j < rows.length && !rows[j].ed) j++; const r = j < rows.length ? rows[j] : addRow(); addTo(r, [it]); j = rows.indexOf(r) + 1; });
-    }, (moveFrom ? (copy ? 'Đã chép' : 'Đã chuyển') : 'Đã đặt ' + items.length + ' mục') + ' vào ' + clDay(rows[i].date, D.today).dm + (one || items.length === 1 || !rows[i].ed ? '' : ' và các buổi sau'));
+    }, (moveFrom ? (copy ? 'Đã chép' : 'Đã chuyển') : 'Đã đặt ' + items.length + ' mục') + ' vào ' + clDay(rows[i].date, D.today).dm + (one || items.length === 1 || !rows[i].ed ? '' : ' và các buổi sau') +
+      (moveFrom && !copy && rows[moveFrom.i] && rows[moveFrom.i].tg ? ' — Đã dạy + độ khó đi theo topic' + (rows[moveFrom.i].date > D.today ? ', buổi ' + clDay(rows[moveFrom.i].date, D.today).dm + ' (chưa tới ngày) bỏ Đã dạy' : '') + ' khi Lưu' : ''));
     if (!moveFrom) { pk.clear(); paintSrc(); }
   };
   /** kéo điền: buổi s → các buổi tới t · Xếp tiếp = các bài kế tiếp trong chương trình (bỏ bài đã dùng ở buổi khác) · Chép y = chép nguyên nội dung */
@@ -21977,6 +22003,24 @@ function clBoard(c, focusId, opt) {      // (1.80.38) opt.onClose = đóng bản
       if (/^(send|wait|proc)$/.test(r.log.status) && typeof aiWatch === 'function') aiWatch(r.log.id, done); else done(r.log);
     } catch (e) { end(); hint('Trợ lý AI: ' + (e && e.message || e)); }
   }
+  let rsBusy = false;
+  async function rescan(btn) {
+    const l = p && p.link; if (!l) return hint('Lớp chưa gán chương trình');
+    if (rsBusy) return; rsBusy = true; btn.classList.add('busy'); btn.disabled = true;
+    H.innerHTML = '<i class="bi bi-arrow-repeat"></i><span>Đang tải lại thư mục chương trình từ Google Drive…</span>'; H.classList.remove('ok'); clearTimeout(hT);
+    try {
+      let r;
+      if (l.t === 's') {      // chương trình trỏ cả một nguồn → quét lại nguồn đó (như Thư viện › Quét lại)
+        if (!can('sources.manage')) throw new Error('chương trình trỏ cả một nguồn — cần quyền quản lý nguồn dữ liệu để quét lại');
+        let st = await rpc('scanStart', { id: l.id }, { quiet: true }); while (!st.done) st = await rpc('scanStep', { id: l.id }, { quiet: true }); r = st.result || {};
+      } else r = await rpc('libDirRescan', { id: l.id }, { quiet: true });
+      const n0 = L.length; await reloadIndex(); if (!m.el.isConnected) return;
+      relist(); paint(); paintSrc();
+      const d = L.length - n0, same = !r.added && !r.changed && !r.removed && !d;
+      hint('Đã tải lại thư mục chương trình: ' + L.length + ' bài' + (d > 0 ? ' (thêm ' + d + ' bài)' : d < 0 ? ' (bớt ' + (-d) + ' bài)' : '') + (r.added ? ' · ' + r.added + ' tệp mới' : '') + (r.changed ? ' · ' + r.changed + ' tệp đổi' : '') + (r.removed ? ' · ' + r.removed + ' tệp bỏ' : '') + (same ? ' · không có gì mới' : ''), 1);
+    } catch (e) { hint('Tải lại thư mục: ' + (e && e.message || e)); }
+    finally { rsBusy = false; if (btn.isConnected) { btn.classList.remove('busy'); btn.disabled = false; } }
+  }
   async function save(approve) {
     const list = [], lastAdd = rows.map((r, i) => r.add && clContHas(r.cur) ? i : -1).reduce((a, b) => Math.max(a, b), -1);
     rows.forEach((r, i) => {
@@ -22006,7 +22050,7 @@ function clBoard(c, focusId, opt) {      // (1.80.38) opt.onClose = đóng bản
     const vw = e.target.closest('[data-view]'); if (vw) { e.preventDefault(); e.stopPropagation(); return clLessonPeek(vw.dataset.view); }      // (1.82) xem nội dung bài
     const ao = e.target.closest('[data-aiok]'); if (ao) { e.preventDefault(); e.stopPropagation(); return aiOk(Number(ao.dataset.aiok)); }      // (1.93.3)
     const an = e.target.closest('[data-aino]'); if (an) { e.preventDefault(); e.stopPropagation(); return aiNo(Number(an.dataset.aino)); }
-    const b = e.target.closest('[data-b]'); if (b) { const a = b.dataset.b; return a === 'aiall' ? aiAll() : a === 'undo' ? undo() : a === 'redo' ? redo() : a === 'push' ? shift(1) : a === 'pull' ? shift(-1) : a === 'clear' ? clear() : a === 'auto' ? auto() : a === 'aimatch' ? aiMatch(b) : a === 'addrow' ? addOne() : null; }
+    const b = e.target.closest('[data-b]'); if (b) { const a = b.dataset.b; return a === 'aiall' ? aiAll() : a === 'undo' ? undo() : a === 'redo' ? redo() : a === 'push' ? shift(1) : a === 'pull' ? shift(-1) : a === 'clear' ? clear() : a === 'auto' ? auto() : a === 'aimatch' ? aiMatch(b) : a === 'addrow' ? addOne() : a === 'rescan' ? rescan(b) : null; }
     const fm = e.target.closest('[data-fm]'); if (fm) { fillMode = fm.dataset.fm; lsSet('bdFill', fillMode); return paint(); }
     const sb = e.target.closest('[data-src]'); if (sb) { src = sb.dataset.src; lsSet('bdSrc', src); paintBar(); return paintSrc(); }
     if (e.target.closest('#bdPut')) { const r = rows[foc]; if (dz(r)) place(picked(), foc); return; }
