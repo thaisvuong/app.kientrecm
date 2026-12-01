@@ -12,7 +12,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Kiến Trẻ">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <script>window.KT_EXEC = "https://script.google.com/macros/s/AKfycbxKXWv9Jg4KnV2ydW9tXWEsZsJIy1Ai07aHrY-cqF1i0t-RYl7xEcjsv2HuNtLC_7c/exec"; window.KT_BUILD = "2026-12-01T17:06:42.319Z";</script>
+  <script>window.KT_EXEC = "https://script.google.com/macros/s/AKfycbxKXWv9Jg4KnV2ydW9tXWEsZsJIy1Ai07aHrY-cqF1i0t-RYl7xEcjsv2HuNtLC_7c/exec"; window.KT_BUILD = "2026-12-01T17:22:12.643Z";</script>
   <script>
 /* Kiến Trẻ — APP CHẠY THẲNG TRÊN TÊN MIỀN (kientre-internal.click)
    Trang này là chính giao diện app (dựng từ src/ bằng tools/build-static.js), nằm trên GitHub Pages — không còn khung Apps Script:
@@ -17060,7 +17060,16 @@ async function clKgsRoad(c) {
     const re = !!l.pend.from;
     return l.pend.items.map(it => { const t = it.id && by[it.id]; if (t) return Object.assign({ key: t.id }, t, { len: it.length }, re ? { status: t.status === 'DONE' ? 'REDO' : t.status, used: 0 } : {});
       const z = lb[it.sourceTopicId] || { name: '(topic ' + it.sourceTopicId + ')' }; return { key: 'n-' + it.sourceTopicId + '-' + Math.random().toString(36).slice(2, 7), id: '', src: it.sourceTopicId, name: z.name, len: it.length, status: 'NEW', used: 0, f: z.f || '', lib: z.lib || 0 }; }); };
-  const init = () => { E = {}; dirty = {}; FROM = {}; R.lanes.forEach(l => { E[l.spId] = l.pend ? fromPend(l) : l.topics.map(t => Object.assign({ key: t.id }, t)); }); };
+  const fromWant = l => { const by = {}, pool = {}; l.topics.forEach(t => { by[t.id] = t; }); const lb = {}; libOf(l).forEach(t => { lb[t.id] = t; });
+    const re = !!l.want.from;      // áp dụng lại: topic KGS đã tự tính “Đã học” được học lại từ buổi đó
+    return l.want.items.map((it, i) => { const t = it.id && by[it.id]; if (t) return Object.assign({ key: t.id }, t, { len: it.len }, re ? { status: t.status === 'DONE' ? 'REDO' : t.status, used: 0 } : {});
+      const z = lb[it.src] || { name: '(topic ' + it.src + ')' }; return { key: 'n-' + it.src + '-' + i, id: '', src: it.src, name: z.name, len: it.len, status: 'NEW', used: 0, f: z.f || '', lib: z.lib || 0, hold: it.src === l.hold ? 1 : 0 }; }); };
+  /** (1.97.32) danh sách đang có của một lộ trình: bản chờ sắp TỰ ĐỘNG (auto) được máy chủ tính lại theo bài ở Kiến GS ngay lúc gửi (kgsFresh_)
+      → vẽ theo bản tính lại (l.want), không theo bản lưu cũ — trước đây bản lưu 23:25 còn 2 buổi giữ chỗ nên cột “Dự kiến” lệch một buổi */
+  const base = l => { const cur = () => l.topics.map(t => Object.assign({ key: t.id }, t));
+    if (l.pend && l.pend.by === 'auto' && !l.pend.from && l.want && !l.want.from && !l.want.ahead) return l.want.same ? cur() : fromWant(l);
+    return l.pend ? fromPend(l) : cur(); };
+  const init = () => { E = {}; dirty = {}; FROM = {}; R.lanes.forEach(l => { E[l.spId] = base(l); }); };
   /** đang đồng bộ trên máy chủ → hỏi lại mỗi 4 giây tới khi xong (đóng hộp thì thôi) */
   let pt = 0, watch = '';
   const poll = () => { clearTimeout(pt); if (!R || !R.run) return;
@@ -17090,10 +17099,6 @@ async function clKgsRoad(c) {
     const o = {}; sess().filter(x => clKgsSlot(x, today)).forEach((x, i) => { o[x.id] = slots[i] || null; }); return o; };      // (1.81.1) cùng luật với máy chủ (kgsWant_ › live): buổi KGS ngày tới đã bấm “Đã dạy” sớm vẫn giữ chỗ — trước bỏ qua → mọi topic dự kiến dồn lùi
   /** sắp lộ trình theo bài đã xếp ở Kiến GS: topic đã học giữ nguyên → topic đang học → topic theo thứ tự các buổi sắp tới (độ dài = số buổi) → topic còn lại */
   /** (1.62) máy chủ tính sẵn lộ trình theo đúng từng buổi ở Kiến GS (theo mã thư mục topic; buổi trống = topic giữ chỗ; buổi dư nối tiếp) */
-  const fromWant = l => { const by = {}, pool = {}; l.topics.forEach(t => { by[t.id] = t; }); const lb = {}; libOf(l).forEach(t => { lb[t.id] = t; });
-    const re = !!l.want.from;      // áp dụng lại: topic KGS đã tự tính “Đã học” được học lại từ buổi đó
-    return l.want.items.map((it, i) => { const t = it.id && by[it.id]; if (t) return Object.assign({ key: t.id }, t, { len: it.len }, re ? { status: t.status === 'DONE' ? 'REDO' : t.status, used: 0 } : {});
-      const z = lb[it.src] || { name: '(topic ' + it.src + ')' }; return { key: 'n-' + it.src + '-' + i, id: '', src: it.src, name: z.name, len: it.len, status: 'NEW', used: 0, f: z.f || '', lib: z.lib || 0, hold: it.src === l.hold ? 1 : 0 }; }); };
   const arrange = () => {
     const l = lane();
     if (l.want) {
@@ -17162,7 +17167,9 @@ async function clKgsRoad(c) {
       '<section class="kr-c"><div class="kr-h"><b>Lộ trình bên KGS</b><small>' + T.length + ' topic · ' + T.reduce((a, t) => a + t.len, 0) + ' buổi' + (dt ? ' · <span class="kr-bad">chưa lưu' + (FROM[l.spId] ? ' · áp dụng lại từ ' + esc(dmy(FROM[l.spId])) : '') + '</span>' : '') + '</small><span class="sp"></span>' +
           '<button type="button" class="btn xs" id="krAr" title="Đưa các bài đã xếp cho buổi sắp tới ở Kiến GS thành thứ tự lộ trình bên KGS"><i class="bi bi-magic"></i>Sắp theo bài ở Kiến GS</button>' + (dt ? '<button type="button" class="btn xs ghost" id="krUndo">Bỏ thay đổi</button>' : '') + '</div>' +
         '<ol class="kr-ls">' + T.map(row).join('') + '</ol>' +
-        (lb.length || l.hold ? '<div class="kr-add"><select class="sel" id="krSel"><option value="">Thêm topic từ kho của khoá…</option>' + (l.hold ? '<option value="' + esc(l.hold) + '">— Buổi trống (topic giữ chỗ) —</option>' : '') + lb.filter(t => t.id !== l.hold).map(t => '<option value="' + esc(t.id) + '">' + esc(t.name) + (t.lib ? '' : ' (chưa có ở Thư viện)') + '</option>').join('') + '</select><button type="button" class="btn xs" data-add="top">Thêm lên đầu</button><button type="button" class="btn xs" data-add="end">Thêm xuống cuối</button></div>' : '') +
+        (lb.length || l.hold ? '<div class="kr-add"><select class="sel" id="krSel"><option value="">Thêm topic từ kho của khoá…</option>' + (l.hold ? '<option value="' + esc(l.hold) + '">— Buổi trống (topic giữ chỗ) —</option>' : '') + (() => { const op = t => '<option value="' + esc(t.id) + '">' + esc(t.name) + (t.lib ? '' : ' (chưa có ở Thư viện)') + '</option>', L0 = lb.filter(t => t.id !== l.hold), g0 = R.grade || 0;      // (1.97.32) khoá KGS gồm nhiều khối → topic đúng khối của bé trước, khối khác gom nhóm riêng
+          const me = g0 ? L0.filter(t => !t.g || t.g === g0) : L0, ot = g0 ? L0.filter(t => t.g && t.g !== g0) : [];
+          return (ot.length ? '<optgroup label="Khối ' + g0 + '">' + me.map(op).join('') + '</optgroup><optgroup label="Khối khác">' + ot.map(op).join('') + '</optgroup>' : me.map(op).join('')); })() + '</select><button type="button" class="btn xs" data-add="top">Thêm lên đầu</button><button type="button" class="btn xs" data-add="end">Thêm xuống cuối</button></div>' : '') +
         '<div class="small muted kr-note">Lưu = như bấm Lưu ở trang lộ trình KGS: lộ trình của bé tách khỏi mẫu, topic đã học giữ nguyên, KGS gắn lại topic cho các buổi chưa học. Buổi nháp ở đây đang theo topic KGS sẽ đổi theo; bài chọn tay / đã duyệt giữ nguyên.</div></section></div>';
   };
   const edit = fn => { const l = lane(); E[l.spId] = fn(E[l.spId].slice()); dirty[l.spId] = 1; paint(); };
@@ -17197,7 +17204,7 @@ async function clKgsRoad(c) {
         toast(!o || o.ok ? 'KGS đã ghép đủ các bài cho buổi này' : st && st.err ? 'KGS chưa ghép: ' + st.err : 'Đã gửi — KGS chưa hiện đủ các bài, xem lại sau', !o || o.ok ? 'ok' : 'warn', 8000); });
       return;
     }
-    if (t.id === 'krUndo') { const l = lane(); E[l.spId] = l.pend ? fromPend(l) : l.topics.map(x => Object.assign({ key: x.id }, x)); delete dirty[l.spId]; delete FROM[l.spId]; return paint(); }
+    if (t.id === 'krUndo') { const l = lane(); E[l.spId] = base(l); delete dirty[l.spId]; delete FROM[l.spId]; return paint(); }
     if (t.id === 'krSend') {      // (1.62.2) máy chủ gửi nền — đóng tab vẫn gửi; hộp tự cập nhật khi xong
       t.disabled = true; t.innerHTML = '<i class="bi bi-arrow-repeat spin-i"></i>Đang gửi…';
       // (1.63.4) máy chủ gửi + đọc lại ngay cho riêng lớp này (vài giây); đóng tab giữa chừng thì máy chủ vẫn làm xong
