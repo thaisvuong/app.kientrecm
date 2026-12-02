@@ -12,7 +12,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Kiến Trẻ">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <script>window.KT_EXEC = "https://script.google.com/macros/s/AKfycbxKXWv9Jg4KnV2ydW9tXWEsZsJIy1Ai07aHrY-cqF1i0t-RYl7xEcjsv2HuNtLC_7c/exec"; window.KT_BUILD = "2026-12-02T12:23:27.110Z";</script>
+  <script>window.KT_EXEC = "https://script.google.com/macros/s/AKfycbxKXWv9Jg4KnV2ydW9tXWEsZsJIy1Ai07aHrY-cqF1i0t-RYl7xEcjsv2HuNtLC_7c/exec"; window.KT_BUILD = "2026-12-02T12:37:05.804Z";</script>
   <script>
 /* Kiến Trẻ — APP CHẠY THẲNG TRÊN TÊN MIỀN (kientre-internal.click)
    Trang này là chính giao diện app (dựng từ src/ bằng tools/build-static.js), nằm trên GitHub Pages — không còn khung Apps Script:
@@ -33063,6 +33063,7 @@ async function viewKt(arg, v) {
     a = String(a || '').split('/')[0]; if (!KT_TABS.some(t => t[0] === a)) a = '';
     // (1.84.4) chưa nối tài khoản giáo viên → VẪN mở tab Nhận xét (thẻ hướng dẫn nối) — trước tự nhảy sang Hỏi dữ liệu nên không vào được Nhận xét
     const T = KT_TABS.find(t => t[0] === a); setTitle(T[2], T[1], [{ t: 'Kiến Chuyên môn', r: 'kt' }], v);      // tên ngắn — không bị cắt “…” trên điện thoại
+    const w0 = $('.kt-tw', v); if (w0) KT.tws = [w0.scrollLeft, w0.scrollTop]; ktCalClose();      // (1.97.37) nhớ chỗ đang cuộn của Bảng
     const B = document.createElement('div'); B.className = 'kt'; $('#ktBody', v).replaceChildren(B);      // (1.84.7) khung mới mỗi lần chuyển tab — view cũ tải xong muộn ghi vào khung đã bỏ, không đè tab mới
     if (!KT.b) { B.innerHTML = '<div class="kt-card kt-pad">' + (typeof loadFx === 'function' ? loadFx('Đang mở ' + T[2] + '…', { c: 'cmt' }) : '<span class="kt-wait"><i class="bi bi-arrow-repeat"></i> Đang mở ' + esc(T[2]) + '…</span>') + '</div>';
       try { await bootP; } catch (e) { if (B.isConnected) B.innerHTML = ktErrCard(e); return; }
@@ -33087,12 +33088,24 @@ function ktDayView(B) {
     '<button class="kt-lnk" data-kd="0">Hôm nay</button><button class="kt-lnk" id="ktTodoBtn" aria-pressed="false" title="Các lớp chưa nhận xét tính tới ngày đang chọn — AI viết và đẩy đồng loạt"><i class="bi bi-list-check"></i> Chưa nhận xét</button><span class="kt-vsw" role="group" aria-label="Cách xem"><button type="button" data-kvw="card" aria-pressed="' + (KT.view !== 'tbl') + '" title="Mỗi lớp một thẻ, mở từng bé để nhận xét"><i class="bi bi-view-stacked"></i>Thẻ</button><button type="button" data-kvw="tbl" aria-pressed="' + (KT.view === 'tbl') + '" title="Bảng: mỗi hàng một bé, nhiều lớp — chọn nhiều bé để đặt nhanh, AI viết, Đẩy hàng loạt"><i class="bi bi-table"></i>Bảng</button></span><span id="ktTeaBox"></span><span class="sp"></span><span class="kt-stat" id="ktStat"></span><button class="kt-ico" id="ktReload" aria-label="Tải lại"><i class="bi bi-arrow-clockwise"></i></button></div><div id="ktDay" class="kt"></div>';
   const D = $('#ktDay', B), lab = () => { const td = KT.mode === 'todo'; $('#ktTodoBtn', B).setAttribute('aria-pressed', td);      // (1.95.1) giữ nguyên ô ngày: ngày đang chọn = ngày cuối của khoảng
     $('#ktDl', B).innerHTML = ktThu(KT.day) + ', ' + ktDm(KT.day) + ' <small>' + (KT.day === ktToday() ? 'Hôm nay' : KT.day.slice(0, 4)) + '</small>'; $('[data-kd="0"]', B).hidden = KT.day === ktToday(); };
-  const load = async () => { lab(); const td = KT.mode === 'todo';
+  /* (1.97.37) CHUYỂN TAB / ĐỔI NGÀY KHÔNG TẢI LẠI: dữ liệu từng ngày (và từng khoảng Chưa nhận xét) giữ trong phiên → mở lại hiện ngay;
+     cũ hơn KT_STALE thì đọc mới NGẦM, chỉ thay khi bạn không đang gõ và không còn việc đang đẩy / AI đang viết. Bấm ⟳ = đọc mới ngay. */
+  const keyOf = () => (S.as || '') + '|' + (KT.teacher || '') + '|' + (KT.mode === 'todo' ? 'todo|' + KT.todoN + '|' : 'day|') + KT.day;
+  const ask1 = k => { if (KT.dp[k]) return KT.dp[k];
+    const q = KT.mode === 'todo' ? rpc('ktTodo', { n: KT.todoN, to: KT.day, teacher: KT.teacher }, { quiet: true }) : rpc('ktDay', { day: KT.day, teacher: KT.teacher }, { quiet: true });
+    KT.dp[k] = q.then(d => { if (!KT.dc[k] || ktIdle(D)) KT.dc[k] = { d: d, at: Date.now() }; return d; });      // đang đẩy / gõ dở → giữ bản đang dùng, lần sau đọc lại
+ const end = () => { KT.dp[k] = null; }; KT.dp[k].then(end, end); return KT.dp[k]; };
+  const show = d => { KT.d = d; ktTeaPick(B, load); ktPaintDay(D);
+    if (KT.tws) { const w = $('.kt-tw', D); if (w) { w.scrollLeft = KT.tws[0]; w.scrollTop = KT.tws[1]; } KT.tws = null; }
+    if (d.via === 'office' && !KT._viaT) { KT._viaT = 1; toast('kientre.click chặn tài khoản giáo viên đọc lịch — app đọc bằng phiên giáo vụ (đúng các lớp của bạn)', 'info', 6000); } };
+  const load = async force => { lab(); const k = keyOf(), c = force === true ? null : KT.dc[k], here = () => D.isConnected && keyOf() === k;
+    if (c) { show(c.d); if (Date.now() - c.at < KT_STALE) return;
+      try { const d = await ask1(k); if (here() && ktIdle(D)) { const w = $('.kt-tw', D); KT.tws = w ? [w.scrollLeft, w.scrollTop] : null; show(d); } } catch (e) {}
+      return; }
+    const td = KT.mode === 'todo'; KT.tws = null; KT.dc[k] = null;
     D.innerHTML = '<div class="kt-card kt-pad">' + (typeof loadFx === 'function' ? loadFx(td ? 'Đang tìm các lớp chưa nhận xét ' + ktTodoLab(KT.todoN) + '…' : 'Đang đọc buổi học từ kientre.click…', { c: 'cmt' }) : '<span class="kt-wait"><i class="bi bi-arrow-repeat"></i> Đang đọc buổi học…</span>') + '</div>';
-    try { KT.d = td ? await rpc('ktTodo', { n: KT.todoN, to: KT.day, teacher: KT.teacher }, { quiet: true }) : await rpc('ktDay', { day: KT.day, teacher: KT.teacher }, { quiet: true }); }
-    catch (e) { D.innerHTML = ktErrCard(e, 1); const r = $('[data-kre]', D); if (r) r.onclick = load; return; }
-    ktTeaPick(B, load); ktPaintDay(D);
-    if (KT.d.via === 'office' && !KT._viaT) { KT._viaT = 1; toast('kientre.click chặn tài khoản giáo viên đọc lịch — app đọc bằng phiên giáo vụ (đúng các lớp của bạn)', 'info', 6000); }
+    try { const d = await ask1(k); if (here()) show(d); }
+    catch (e) { if (!here()) return; D.innerHTML = ktErrCard(e, 1); const r = $('[data-kre]', D); if (r) r.onclick = () => load(true); }
   };
   $$('[data-kd]', B).forEach(b => { b.onclick = () => { const k = Number(b.dataset.kd); KT.day = k ? ktAdd(KT.day, k) : ktToday(); ktCalClose(); load(); }; });
   $('#ktTodoBtn', B).onclick = () => { KT.mode = KT.mode === 'todo' ? '' : 'todo'; lsSet('ktMode', KT.mode === 'todo' ? 'todo' : 'day'); load(); };      // (1.97.24) nhớ chế độ cho lần mở sau
@@ -33100,12 +33113,20 @@ function ktDayView(B) {
     $$('[data-kvw]', B).forEach(x => x.setAttribute('aria-pressed', x.dataset.kvw === KT.view)); if (KT.d) ktPaintDay(D); }; });      // (1.95) bật / tắt chế độ Chưa nhận xét
   KT.reload = load;      // (1.95.1) ô khoảng ngày nằm trong thanh Chưa nhận xét
   $('#ktDbtn', B).onclick = () => document.getElementById('ktCal') ? ktCalClose() : ktCalOpen($('.kt-day', B), d => { KT.day = d; KT.mode = ''; load(); });      // (1.97.36) chọn một ngày → xem đúng ngày đó
-  $('#ktReload', B).onclick = load;
+  $('#ktReload', B).onclick = () => load(true);
   load();
 }
 /* ══════ (1.97.36) LỊCH CHỌN NGÀY: mỗi ngày ghi luôn lớp CHƯA NHẬN XÉT XONG (số bé còn lại) · ngày xong có dấu ✓ · ngày sắp tới ghi lớp sẽ dạy.
    Nhớ từng tháng đã đọc → mở lại hiện ngay, đọc mới ngầm. ══════ */
-KT.cal = {};
+KT.cal = {}; KT.dc = {}; KT.dp = {};
+const KT_STALE = 180000;      // (1.97.37) dữ liệu cũ hơn 3 phút → đọc mới ngầm
+/** đang rảnh: không gõ trong màn nhận xét, không có lượt đẩy / điểm danh / lưu nháp chờ gửi, AI không đang viết */
+function ktIdle(D) {
+  const a = document.activeElement;
+  if (a && D.contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return false;
+  if (Object.keys(KT.push).some(k => KT.push[k] === 'run') || Object.keys(KT.ai).some(k => KT.ai[k] && KT.ai[k].busy)) return false;
+  return !(typeof OB === 'object' && OB.q.some(x => /^kt/.test(x.fn)));
+}
 function ktCalClose() { const c = document.getElementById('ktCal'); if (!c) return; c.remove(); removeEventListener('pointerdown', ktCalOut, true); removeEventListener('keydown', ktCalEsc, true); const b = document.getElementById('ktDbtn'); if (b) b.setAttribute('aria-expanded', 'false'); }
 function ktCalOut(e) { const c = document.getElementById('ktCal'); if (c && !c.contains(e.target) && !(e.target.closest && e.target.closest('#ktDbtn'))) ktCalClose(); }
 function ktCalEsc(e) { if (e.key === 'Escape') { ktCalClose(); const b = document.getElementById('ktDbtn'); if (b) b.focus(); } }
@@ -33505,7 +33526,7 @@ async function ktAiRun(s, L, o) {
   catch (e) { KT.ai[slot].busy = 0; ktRepaintSess(s); fail(e); }
 }
 /** đẩy nhận xét của các bé L sang kientre.click — lưu ngầm, không bắt chờ */
-function ktPushRun(s, L, o) { o = o || {};
+function ktPushRun(s, L, o) { o = o || {}; KT.sty = null;
   L = L.filter(st => !ktNa(st) && (ktHasCmt(ktEd(s, st).f) || ktEd(s, st).f.lam != null));
   if (!L.length) return toast('Chưa có nhận xét để đẩy — bấm “AI viết” hoặc gõ nhận xét trước', 'warn');
   const lc = ktLcVal(s);
@@ -34316,11 +34337,15 @@ function ktLearnedView(B) {
   B.innerHTML = '<div class="kt-top"><span class="kt-seg">' + Object.keys(SJ).map(k => '<button type="button" data-ksj="' + k + '" aria-pressed="' + (KT.sj === k) + '">' + esc(SJ[k]) + '</button>').join('') + '</span>' +
     ktSpanHtml('ln', SL0) +
     '<input class="kt-sel" id="ktQf" placeholder="Tìm lớp, giáo viên…" style="min-width:150px;flex:1"><button class="kt-ico" id="ktLnRe" aria-label="Tải lại"><i class="bi bi-arrow-clockwise"></i></button></div><div id="ktLn" class="kt"></div>';
-  const L = $('#ktLn', B), load = async fresh => {
+  const L = $('#ktLn', B), lk = () => (S.as || '') + '|' + KT.sj + '|' + KT.lnFr + '|' + KT.lnTo, load = async fresh => {
+    const k = lk();
+    if (!fresh && KT.ln && KT.lnK === k) { paint();      // (1.97.37) quay lại tab: hiện ngay, cũ quá 10 phút mới đọc ngầm
+      if (Date.now() - KT.lnAt > 600000) try { const r = await rpc('ktLearned', { sj: KT.sj, fr: KT.lnFr, to: KT.lnTo }, { quiet: true }); KT.lnAt = Date.now(); if (lk() === k && L.isConnected) { KT.ln = r; paint(); } } catch (e) {}
+      return; }
     L.innerHTML = '<div class="kt-card kt-pad">' + (typeof loadFx === 'function' ? loadFx('Đang đọc lịch các lớp từ kientre.click…', { c: 'doc' }) : 'Đang tải…') + '</div>';
-    try { KT.ln = await rpc('ktLearned', { sj: KT.sj, fr: KT.lnFr, to: KT.lnTo, fresh: fresh ? 1 : 0 }, { quiet: true }); KT.sel = {}; }
-    catch (e) { L.innerHTML = ktErrCard(e); return; }
-    paint();
+    try { const r = await rpc('ktLearned', { sj: KT.sj, fr: KT.lnFr, to: KT.lnTo, fresh: fresh ? 1 : 0 }, { quiet: true }); if (lk() !== k) return; KT.ln = r; KT.lnK = k; KT.lnAt = Date.now(); KT.sel = {}; }
+    catch (e) { if (L.isConnected) L.innerHTML = ktErrCard(e); return; }
+    if (L.isConnected) paint();
   };
   const paint = () => {
     const q = ($('#ktQf', B).value || '').trim().toLowerCase(), R = KT.ln, list = R.list.filter(c => !q || c.cls.toLowerCase().indexOf(q) >= 0 || (c.tea || []).join(' ').toLowerCase().indexOf(q) >= 0), nSel = Object.keys(KT.sel).filter(k => KT.sel[k]).length;
@@ -35024,7 +35049,8 @@ function ktSpanBind(root, k, def, cb) {
 /* ── VĂN PHONG ── */
 async function ktStyleView(B) {
   B.innerHTML = '<div class="kt-card kt-pad">' + (typeof loadFx === 'function' ? loadFx('Đang mở văn phong…', { c: 'cmt' }) : '') + '</div>';
-  let S; try { S = await rpc('ktStyle', {}, { quiet: true }); } catch (e) { B.innerHTML = ktErrCard(e); return; }
+  let S = KT.sty;      // (1.97.37) quay lại tab không tải lại (đẩy nhận xét / đổi tài khoản thì bỏ bản nhớ)
+  if (!S) try { S = KT.sty = await rpc('ktStyle', {}, { quiet: true }); } catch (e) { B.innerHTML = ktErrCard(e); return; }
   const exH = (L, del) => L.length ? L.map((x, i) => '<div class="kt-ex"><div>' + (x.lc ? '<small>' + esc(x.lc) + '</small>' : '') + [x.td, x.bt, x.yeu && 'Yếu: ' + x.yeu, x.nx].filter(Boolean).map(esc).join('<br>') + '</div>' + (del ? '<button class="kt-ico" style="width:30px;height:30px" data-kdx="' + i + '" aria-label="Bỏ mẫu này"><i class="bi bi-x-lg"></i></button>' : '') + '</div>').join('') : '<div class="kt-sub">Chưa có.</div>';
   const paint = () => {
     B.innerHTML = '<div class="kt-card kt-pad"><div class="kt-t"><b><i class="bi bi-feather"></i> Ghi nhớ văn phong của tôi</b><span class="kt-sub">AI luôn làm theo phần này trước tiên — xưng hô, cách gọi bé, độ dài, câu kết quen dùng, điều không bao giờ viết.</span></div>' +
@@ -35119,7 +35145,7 @@ function ktConnView(B) {
   if (b.canOffice) ktGrantView($('#ktGrant', B));
   $$('[data-kslot]', B).forEach(el => { const slot = el.dataset.kslot;
     $('[data-ksave]', el).onclick = async () => { const v = $('[data-kck]', el).value.trim(); if (!v) return toast('Dán dòng cookie trước', 'warn');
-      try { const r = await rpc('ktConnect', { slot: slot, cookie: v }); KT.b[slot === 'office' ? 'office' : 'me'] = r.conn; toast('Đã nối kientre.click: ' + (r.conn.name || r.conn.email), 'ok'); ktConnView(B); } catch (e) { fail(e); } };
+      try { const r = await rpc('ktConnect', { slot: slot, cookie: v }); KT.b[slot === 'office' ? 'office' : 'me'] = r.conn; KT.dc = {}; KT.cal = {}; KT.ln = null; KT.sty = null; toast('Đã nối kientre.click: ' + (r.conn.name || r.conn.email), 'ok'); ktConnView(B); } catch (e) { fail(e); } };
     const xk = $('[data-kxk]', el); if (xk) xk.onclick = async () => {      // 0 = hiện mã đang có (tạo nếu chưa có) · 1 = mã mới (mã cũ hết hiệu lực)
       const fresh = xk.dataset.kxk === '1';
       if (fresh && !await ask('Lấy mã mới? Mã đang dán trong tiện ích (kể cả phần Đồng bộ KGS nếu dùng chung) sẽ hết hiệu lực — phải dán mã mới vào tiện ích.')) return;
@@ -35127,7 +35153,7 @@ function ktConnView(B) {
     $$('[data-kxk="1"]', el).forEach(b => { if (b !== xk) b.onclick = async () => { if (!await ask('Lấy mã mới? Mã đang dán trong tiện ích (kể cả phần Đồng bộ KGS nếu dùng chung) sẽ hết hiệu lực — phải dán mã mới vào tiện ích.')) return;
       try { const r = await rpc('ktExtKey', { slot: slot, fresh: 1 }); KT.code[slot] = r.code; KT.codeKgs[slot] = r.kgs; X[slot] = r.last || { on: 1 }; ktConnView(B); toast('Đã tạo mã mới — chép rồi dán vào tiện ích', 'ok'); } catch (e) { fail(e); } }; });
     const cc = $('[data-kcc]', el); if (cc) cc.onclick = () => navigator.clipboard.writeText($('[data-kcode]', el).value).then(() => toast('Đã chép mã kết nối', 'ok'));
-    const off = $('[data-koff]', el); if (off) off.onclick = async () => { if (!await ask('Ngắt phiên kientre.click này? Mã tiện ích của phiên này cũng hết hiệu lực.')) return; await rpc('ktConnect', { slot: slot, off: 1 }); KT.b[slot === 'office' ? 'office' : 'me'] = null; X[slot] = null; if (KT.code) delete KT.code[slot]; ktConnView(B); }; });
+    const off = $('[data-koff]', el); if (off) off.onclick = async () => { if (!await ask('Ngắt phiên kientre.click này? Mã tiện ích của phiên này cũng hết hiệu lực.')) return; await rpc('ktConnect', { slot: slot, off: 1 }); KT.dc = {}; KT.cal = {}; KT.ln = null; KT.sty = null;KT.b[slot === 'office' ? 'office' : 'me'] = null; X[slot] = null; if (KT.code) delete KT.code[slot]; ktConnView(B); }; });
 }
 </script>
 
