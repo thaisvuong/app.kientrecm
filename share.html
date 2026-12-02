@@ -6479,7 +6479,7 @@ const KPS = (() => {
     async tidy() { try { const all = []; await tx('readonly', s => { const c = s.openCursor(); c.onsuccess = () => { const k = c.result; if (k) { all.push([k.key, k.value.at, k.value.n || 0]); k.continue(); } }; return c; });
       const old = Date.now() - 4 * 86400000; let tot = all.reduce((a, x) => a + x[2], 0); const drop = [];
       all.sort((a, b) => a[1] - b[1]).forEach(x => { if (x[1] < old || tot > 400e6) { drop.push(x[0]); tot -= x[2]; } });
-      if (drop.length) await tx('readwrite', s => { drop.forEach(k => s.delete(k)); }); } catch (e) {} }
+      if (drop.length) await tx('readwrite', s => { drop.forEach(k => s.delete(k)); }); return tot; } catch (e) { return 0; } }
   };
 })();
 /** (1.80.55) LINK VỪA TẠO TRÊN MÁY: ghi sẵn thông tin link (đánh dấu pend) vào kho — trang link mở trên máy này vẽ ngay danh sách tài liệu,
@@ -6498,14 +6498,21 @@ function kpsPendLink(token, o) {
 async function kpsPrefetch() {
   if (kpsPrefetch.run || typeof rpc !== 'function' || typeof partsGet !== 'function' || typeof S === 'undefined' || !S.me || S.me.preview || S.me.guest) return;
   if (navigator.connection && navigator.connection.saveData) return;
+  /* (1.98.2) TIẾT KIỆM HẠN MỨC DRIVE: nhiều tab cùng máy chỉ một tab tải sẵn · một tệp dùng cho nhiều bé chỉ tải một lần · kho gần đầy thì thôi (trước: đầy → xoá bớt → 20 phút sau tải lại, lặp mãi)
+     · tệp hỏng 2 lần thì 12 giờ sau mới thử lại */
+  const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) {} return null; };
+  if (Date.now() - (Number(ls('kpsRun')) || 0) < 15 * 60000) return; ls('kpsRun', String(Date.now()));
+  let FL = {}; try { FL = JSON.parse(ls('kpsFail') || '{}') || {}; } catch (e) {}
+  const bad = f => { const x = FL[KPS.key(f.id, f.m)]; return !!x && x.n >= 2 && Date.now() - x.at < 12 * 3600000; };
+  const fail1 = f => { const k = KPS.key(f.id, f.m); FL[k] = { n: ((FL[k] || {}).n || 0) + 1, at: Date.now() }; const K = Object.keys(FL); if (K.length > 80) delete FL[K[0]]; ls('kpsFail', JSON.stringify(FL)); };
   kpsPrefetch.run = true;
   try {
-    await KPS.tidy();
-    const r = await rpc('myLinkFiles', {}, { quiet: true }), Q = [];
-    for (const L of r.links || []) { if (L.open) KPS.metaPut(L.token, L.open); for (const f of L.files) if (!await KPS.has(f.id, f.m)) Q.push({ t: L.token, f: f }); }
+    if (await KPS.tidy() > 340e6) return;
+    const r = await rpc('myLinkFiles', {}, { quiet: true }), Q = [], seen = {};
+    for (const L of r.links || []) { if (L.open) KPS.metaPut(L.token, L.open); for (const f of L.files) { const k = KPS.key(f.id, f.m); if (seen[k] || bad(f)) continue; seen[k] = 1; if (!await KPS.has(f.id, f.m)) Q.push({ t: L.token, f: f }); } }
     const one = async () => { while (Q.length) { const o = Q.shift();
       try { const x = await partsGet((fn, pl) => rpc(fn, pl, { quiet: true }), 'shareFile', { t: o.t, id: o.f.id }, o.f.t === 'pdf' && o.f.s ? Math.ceil(o.f.s / 3) * 4 : 0);
-        if (x && x.type === 'pdf' && x.b64) await KPS.put(o.f.id, o.f.m, b64bytes(x.b64)); } catch (e) { console.warn('tải sẵn', o.f.id, e && e.message); } } };
+        if (x && x.type === 'pdf' && x.b64) await KPS.put(o.f.id, o.f.m, b64bytes(x.b64)); if (!await KPS.has(o.f.id, o.f.m)) fail1(o.f); } catch (e) { fail1(o.f); console.warn('tải sẵn', o.f.id, e && e.message); } } };
     await Promise.all([one(), one()]);
     kpsPrefetch.at = Date.now();
   } catch (e) { console.warn('tải sẵn tài liệu', e && e.message); }
@@ -6547,6 +6554,8 @@ function drvAuSt() { const au = drvAu(); if (!au) return null; try { const o = J
 function drvAuSet(ok) { const au = drvAu(); if (!au) return; try { localStorage.setItem('drvAu', JSON.stringify({ e: au, ok: ok ? 1 : 0, at: Date.now() })); } catch (e) {} }
 /** gắn authuser vào link Google Drive / Docs (chỉ khi biết chắc trình duyệt có tài khoản đó) */
 function drvAuQ(url) { const au = drvAu(); if (!au || drvAuSt() !== 1 || !/^https:\/\/(drive|docs)\.google\.com\//.test(String(url)) || /[?&]authuser=/.test(url)) return url; return url + (url.indexOf('?') < 0 ? '?' : '&') + 'authuser=' + encodeURIComponent(au); }
+/** (1.98.2) địa chỉ ảnh thu nhỏ của Drive (đúng tài khoản xem file khi đã biết trình duyệt có tài khoản đó) */
+function drvThumbUrl(id) { const au = drvAu(); return 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(id) + '&sz=w360' + (au && drvAuSt() === 1 ? '&authuser=' + encodeURIComponent(au) : ''); }
 function drvThumb(id, au) { return new Promise(res => {
   const im = new Image(), t = setTimeout(() => res(true), 6000), end = v => { clearTimeout(t); res(v); };
   im.onload = () => end(im.naturalWidth > 1); im.onerror = () => end(false); im.referrerPolicy = 'no-referrer';
@@ -6774,6 +6783,15 @@ async function start(tries) {
   if (FV.can) { fvInit(L); if (fvAble(L.files[0])) fvOn(0); else $('#fvT').hidden = false; }
   // (1.80) LINK GỘP (≥ 2 tệp, được in): mở là hiện ngay bảng chọn tệp in — không phải chờ xem; các tệp tải ngầm, chọn xong bấm In là in khi tải xong
   if (L.print && L.files.length >= 2 && !SEL && (L.pickOnly || matchMedia('(max-width:820px)').matches)) setTimeout(printPick, 0);
+  /* (1.98.2) ĐANG XEM NHANH bằng khung Drive → KHÔNG tải ngầm cả bộ qua máy chủ (mỗi tệp 3–8 lượt gọi Drive, đa số chỉ mở xem). Bản có sẵn trên máy / tải thẳng từ Drive thì vẫn nạp;
+     chạm / rê tới In, Tải, Chọn tệp in, Xem liền mạch → tải ngay lúc đó. */
+  if (FV.on) {
+    const lazy = []; await Promise.all(V.docs.map(async d => { if (V.L.dk || (d.f.m && await KPS.has(d.f.id, d.f.m))) return load(d); if (!d.p) { lazy.push(d); const st = $('#st' + d.i); if (st) st.innerHTML = ''; } }));
+    if (!lazy.length) return;
+    if (!FV.on) return lazy.forEach(load);      // vừa chuyển sang xem liền mạch trong lúc dò
+    V.lazy = 1; fvTick(); ['#pr', '#dl', '#prSel'].forEach(q => { const b = $(q); if (b) ['pointerenter', 'touchstart', 'focus'].forEach(t => b.addEventListener(t, loadAll, { once: true, passive: true })); });
+    return;
+  }
   await Promise.all(V.docs.map(load));      // (1.77.21) mọi tài liệu cùng lúc — số lệnh gửi máy chủ do slot() giới hạn ≤ 24 (theo thứ tự) · trước: 2 → 4 tài liệu      // (1.77.20) 4 tài liệu cùng lúc (máy chủ đọc theo đoạn byte, không đọc trùng) · trước: 2, theo thứ tự (1.37.3) — tài liệu đầu vẫn hiện trước
 }
 /** TẢI NỘI DUNG THEO PHẦN (1.37.2 · 1.37.3 — máy chủ: contentPart_): mỗi phần ~0,9 MB nên Google nén kịp, hết cảnh “mất kết nối” với PDF lớn.
@@ -6835,7 +6853,7 @@ function fvInit(L) {
 }
 function fvOn(i) { FV.on = true; $('#sh').classList.add('fv'); const t = $('#fvT'); t.hidden = false; t.classList.add('on'); t.title = 'Đang xem nhanh — bấm để xem liền mạch bằng trình xem đầy đủ'; fvShow(i || 0); }
 function fvOff(i, why) {
-  FV.on = false; $('#sh').classList.remove('fv'); const t = $('#fvT'); t.hidden = !FV.can; t.classList.remove('on'); t.title = 'Xem nhanh bằng trình xem Google Drive';
+  FV.on = false; loadAll(); $('#sh').classList.remove('fv'); const t = $('#fvT'); t.hidden = !FV.can; t.classList.remove('on'); t.title = 'Xem nhanh bằng trình xem Google Drive';
   const w = $('#fvW'); if (w) w.innerHTML = '';      // dừng khung Drive
   V.docs.forEach(d => d.pages.forEach(size));      // trang tạo lúc khung liền mạch đang ẩn → tính lại khổ
   if (why) toast(why, 'info', 4500);
@@ -6857,8 +6875,10 @@ function fvTick() {
   const s = $('#fvS'); if (!s) return;
   const N = V.docs.length, ok = V.docs.filter(d => d.state === 'ok').length, bad = V.docs.filter(d => d.state === 'err').length;
   s.innerHTML = '<i class="bi bi-lightning-charge-fill"></i> Xem nhanh' + (N > 1 ? ' · ' + (FV.i + 1) + '/' + N : '') + ' · ' +
-    (ok + bad < N ? 'đang tải bản đầy đủ' + (N > 1 ? ' ' + ok + '/' + N : '') : bad ? 'bản đầy đủ ' + ok + '/' + N + ' tệp' : 'bản đầy đủ đã sẵn' + (V.L.print || V.L.download ? '<span class="fx"> — In, Tải dùng được</span>' : ''));
+    (V.lazy ? (V.L.print || V.L.download ? '<span class="fx">bấm In, Tải là có bản đầy đủ</span>' : 'xem bằng Google Drive') : ok + bad < N ? 'đang tải bản đầy đủ' + (N > 1 ? ' ' + ok + '/' + N : '') : bad ? 'bản đầy đủ ' + ok + '/' + N + ' tệp' : 'bản đầy đủ đã sẵn' + (V.L.print || V.L.download ? '<span class="fx"> — In, Tải dùng được</span>' : ''));
 }
+/** (1.98.2) tải mọi tài liệu còn lại (khi người xem thật sự cần bản đầy đủ) */
+function loadAll() { if (!V.lazy) return; V.lazy = 0; V.docs.forEach(d => { if (d.p) return; const st = $('#st' + d.i); if (st) st.innerHTML = '<span class="spin"></span>'; load(d); }); fvTick(); }
 function load(d) {
   if (d.p) return d.p;
   return (d.p = (async () => {
@@ -7099,6 +7119,7 @@ function printPick() {
   const save = () => { try { localStorage.setItem(key, JSON.stringify({ o: order.map(o => [o.d.f.id + '#' + o.d.i, o.on ? 1 : 0]) })); } catch (e) {} };
   const close = () => { bg.remove(); if (V.onDoc === paint) V.onDoc = null; };
   V.onDoc = paint;      // (1.80) tệp tải xong ngầm → cập nhật số trang / trạng thái ngay trong bảng
+  bg.addEventListener('pointerdown', e => { if (!e.target.closest('[data-x]') && e.target !== bg) loadAll(); });      // (1.98.2) bắt đầu chọn tệp in → tải
   bg.addEventListener('click', e => {
     if (e.target.closest('[data-x]') || e.target === bg) return close();
     const m = e.target.closest('[data-m]'); if (m) { const i = Number(m.dataset.m), j = i + Number(m.dataset.d); const t = order[i]; order[i] = order[j]; order[j] = t; save(); return paint(); }

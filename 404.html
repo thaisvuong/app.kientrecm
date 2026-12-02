@@ -12,7 +12,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Kiến Trẻ">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <script>window.KT_EXEC = "https://script.google.com/macros/s/AKfycbxKXWv9Jg4KnV2ydW9tXWEsZsJIy1Ai07aHrY-cqF1i0t-RYl7xEcjsv2HuNtLC_7c/exec"; window.KT_BUILD = "2026-12-02T16:13:53.596Z";</script>
+  <script>window.KT_EXEC = "https://script.google.com/macros/s/AKfycbxKXWv9Jg4KnV2ydW9tXWEsZsJIy1Ai07aHrY-cqF1i0t-RYl7xEcjsv2HuNtLC_7c/exec"; window.KT_BUILD = "2026-12-02T23:10:02.709Z";</script>
   <script>
 /* Kiến Trẻ — APP CHẠY THẲNG TRÊN TÊN MIỀN (kientre-internal.click)
    Trang này là chính giao diện app (dựng từ src/ bằng tools/build-static.js), nằm trên GitHub Pages — không còn khung Apps Script:
@@ -9800,7 +9800,7 @@ async function refreshView(btn) {
 }
 
 /* ══════════ ẢNH THU NHỎ — tải dần khi thẻ hiện trên màn hình ══════════ */
-const TH = { got: {}, q: [], busy: false, obs: null };
+const TH = { got: {}, q: [], busy: false, obs: null, miss: 0 };
 function thumbObserve(root) {
   if (!TH.obs) TH.obs = new IntersectionObserver(es => {
     es.forEach(en => {
@@ -9817,13 +9817,19 @@ function thumbObserve(root) {
 }
 function thumbPut(el, url) {
   if (!url || el.querySelector('img')) return;
-  const im = new Image(); im.alt = ''; im.onload = () => im.classList.add('in'); im.src = url;
+  const im = new Image(); im.alt = ''; im.referrerPolicy = 'no-referrer'; im.onload = () => im.classList.add('in'); im.src = url;
   el.appendChild(im);
 }
+/** (1.98.2) ảnh thu nhỏ lấy THẲNG từ Drive bằng phiên Google của trình duyệt (không tốn hạn mức máy chủ) → true nếu về được */
+function thumbDirect(id) { return new Promise(res => { const im = new Image(), u = drvThumbUrl(id), end = ok => { clearTimeout(t); im.onload = im.onerror = null; if (ok) { TH.got[id] = u; $$('[data-th="' + id + '"]').forEach(el => thumbPut(el, u)); } res(ok); }, t = setTimeout(() => end(false), 4000);
+  im.referrerPolicy = 'no-referrer'; im.onload = () => end(im.naturalWidth > 1); im.onerror = () => end(false); im.src = u; }); }
 async function thumbPump() {
   if (TH.busy || !TH.q.length) return;
   TH.busy = true;
-  const ids = TH.q.splice(0, 12);
+  let ids = TH.q.splice(0, 12);
+  if (TH.miss < 2 && typeof drvThumbUrl === 'function') {      // hai lượt liền không ảnh nào về (trình duyệt không đăng nhập Drive) → phiên này khỏi thử nữa
+    const ok = await Promise.all(ids.map(thumbDirect)); TH.miss = ok.some(Boolean) ? 0 : TH.miss + 1; ids = ids.filter((x, i) => !ok[i]);
+    if (!ids.length) { TH.busy = false; if (TH.q.length) thumbPump(); return; } }
   try {
     const r = await rpc('thumbs', { ids: ids }, { quiet: true });
     Object.keys(r).forEach(id => { TH.got[id] = r[id]; $$('[data-th="' + id + '"]').forEach(el => thumbPut(el, r[id])); });
@@ -10962,7 +10968,7 @@ const KPS = (() => {
     async tidy() { try { const all = []; await tx('readonly', s => { const c = s.openCursor(); c.onsuccess = () => { const k = c.result; if (k) { all.push([k.key, k.value.at, k.value.n || 0]); k.continue(); } }; return c; });
       const old = Date.now() - 4 * 86400000; let tot = all.reduce((a, x) => a + x[2], 0); const drop = [];
       all.sort((a, b) => a[1] - b[1]).forEach(x => { if (x[1] < old || tot > 400e6) { drop.push(x[0]); tot -= x[2]; } });
-      if (drop.length) await tx('readwrite', s => { drop.forEach(k => s.delete(k)); }); } catch (e) {} }
+      if (drop.length) await tx('readwrite', s => { drop.forEach(k => s.delete(k)); }); return tot; } catch (e) { return 0; } }
   };
 })();
 /** (1.80.55) LINK VỪA TẠO TRÊN MÁY: ghi sẵn thông tin link (đánh dấu pend) vào kho — trang link mở trên máy này vẽ ngay danh sách tài liệu,
@@ -10981,14 +10987,21 @@ function kpsPendLink(token, o) {
 async function kpsPrefetch() {
   if (kpsPrefetch.run || typeof rpc !== 'function' || typeof partsGet !== 'function' || typeof S === 'undefined' || !S.me || S.me.preview || S.me.guest) return;
   if (navigator.connection && navigator.connection.saveData) return;
+  /* (1.98.2) TIẾT KIỆM HẠN MỨC DRIVE: nhiều tab cùng máy chỉ một tab tải sẵn · một tệp dùng cho nhiều bé chỉ tải một lần · kho gần đầy thì thôi (trước: đầy → xoá bớt → 20 phút sau tải lại, lặp mãi)
+     · tệp hỏng 2 lần thì 12 giờ sau mới thử lại */
+  const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) {} return null; };
+  if (Date.now() - (Number(ls('kpsRun')) || 0) < 15 * 60000) return; ls('kpsRun', String(Date.now()));
+  let FL = {}; try { FL = JSON.parse(ls('kpsFail') || '{}') || {}; } catch (e) {}
+  const bad = f => { const x = FL[KPS.key(f.id, f.m)]; return !!x && x.n >= 2 && Date.now() - x.at < 12 * 3600000; };
+  const fail1 = f => { const k = KPS.key(f.id, f.m); FL[k] = { n: ((FL[k] || {}).n || 0) + 1, at: Date.now() }; const K = Object.keys(FL); if (K.length > 80) delete FL[K[0]]; ls('kpsFail', JSON.stringify(FL)); };
   kpsPrefetch.run = true;
   try {
-    await KPS.tidy();
-    const r = await rpc('myLinkFiles', {}, { quiet: true }), Q = [];
-    for (const L of r.links || []) { if (L.open) KPS.metaPut(L.token, L.open); for (const f of L.files) if (!await KPS.has(f.id, f.m)) Q.push({ t: L.token, f: f }); }
+    if (await KPS.tidy() > 340e6) return;
+    const r = await rpc('myLinkFiles', {}, { quiet: true }), Q = [], seen = {};
+    for (const L of r.links || []) { if (L.open) KPS.metaPut(L.token, L.open); for (const f of L.files) { const k = KPS.key(f.id, f.m); if (seen[k] || bad(f)) continue; seen[k] = 1; if (!await KPS.has(f.id, f.m)) Q.push({ t: L.token, f: f }); } }
     const one = async () => { while (Q.length) { const o = Q.shift();
       try { const x = await partsGet((fn, pl) => rpc(fn, pl, { quiet: true }), 'shareFile', { t: o.t, id: o.f.id }, o.f.t === 'pdf' && o.f.s ? Math.ceil(o.f.s / 3) * 4 : 0);
-        if (x && x.type === 'pdf' && x.b64) await KPS.put(o.f.id, o.f.m, b64bytes(x.b64)); } catch (e) { console.warn('tải sẵn', o.f.id, e && e.message); } } };
+        if (x && x.type === 'pdf' && x.b64) await KPS.put(o.f.id, o.f.m, b64bytes(x.b64)); if (!await KPS.has(o.f.id, o.f.m)) fail1(o.f); } catch (e) { fail1(o.f); console.warn('tải sẵn', o.f.id, e && e.message); } } };
     await Promise.all([one(), one()]);
     kpsPrefetch.at = Date.now();
   } catch (e) { console.warn('tải sẵn tài liệu', e && e.message); }
@@ -11030,6 +11043,8 @@ function drvAuSt() { const au = drvAu(); if (!au) return null; try { const o = J
 function drvAuSet(ok) { const au = drvAu(); if (!au) return; try { localStorage.setItem('drvAu', JSON.stringify({ e: au, ok: ok ? 1 : 0, at: Date.now() })); } catch (e) {} }
 /** gắn authuser vào link Google Drive / Docs (chỉ khi biết chắc trình duyệt có tài khoản đó) */
 function drvAuQ(url) { const au = drvAu(); if (!au || drvAuSt() !== 1 || !/^https:\/\/(drive|docs)\.google\.com\//.test(String(url)) || /[?&]authuser=/.test(url)) return url; return url + (url.indexOf('?') < 0 ? '?' : '&') + 'authuser=' + encodeURIComponent(au); }
+/** (1.98.2) địa chỉ ảnh thu nhỏ của Drive (đúng tài khoản xem file khi đã biết trình duyệt có tài khoản đó) */
+function drvThumbUrl(id) { const au = drvAu(); return 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(id) + '&sz=w360' + (au && drvAuSt() === 1 ? '&authuser=' + encodeURIComponent(au) : ''); }
 function drvThumb(id, au) { return new Promise(res => {
   const im = new Image(), t = setTimeout(() => res(true), 6000), end = v => { clearTimeout(t); res(v); };
   im.onload = () => end(im.naturalWidth > 1); im.onerror = () => end(false); im.referrerPolicy = 'no-referrer';
@@ -22663,7 +22678,13 @@ async function apPreview(x) {
 .ax-note{ font-size:12.5px; color:var(--muted); line-height:1.55 } .ax-note b{ color:var(--ink-2) }
 /* — đang suy nghĩ (như Claude / Gemini) — (1.80.34) ngôi sao chuyển màu + quầng sáng thở, bước đang làm lấp lánh, các bước đã xong hiện dần có dấu ✓ — */
 .ax-think{ display:inline-flex; flex-direction:column; gap:6px; font-size:14px; min-height:24px; max-width:100% }
-.ax-th1{ display:inline-flex; align-items:center; gap:10px }
+.ax-th1{ display:inline-flex; align-items:center; gap:10px; flex-wrap:wrap }
+/* (1.98.2) đang tra nguồn nào: viền sáng chạy quanh + chồng biểu tượng nguồn */
+.ax-think.g .ax-th1{ align-self:flex-start; padding:9px 16px 9px 10px; border:2px solid transparent; border-radius:6px 20px 20px 20px; background:linear-gradient(var(--surface), var(--surface)) padding-box, conic-gradient(from var(--axa, 0deg), #4F8CFF, #8B5CF6, #EC6AA8, color-mix(in oklab, var(--border) 60%, transparent) 55%, color-mix(in oklab, var(--border) 60%, transparent) 85%, #4F8CFF) border-box; animation:axEdge 3s linear infinite }
+@property --axa{ syntax:'<angle>'; inherits:false; initial-value:0deg } @keyframes axEdge{ to{ --axa:360deg } }
+.ax-srcs{ display:inline-flex; align-items:center; padding-left:7px } .ax-sc{ width:26px; height:26px; margin-left:-7px; border-radius:50%; display:grid; place-items:center; background:var(--sc); color:#fff; font-size:12.5px; box-shadow:0 0 0 2px var(--surface); opacity:.4; transition:transform .25s, opacity .25s } .ax-sc::before{ line-height:1 }
+.ax-sc.dn{ opacity:1 } .ax-sc.on{ opacity:1; transform:translateY(-3px) scale(1.16); z-index:1 }
+.ax-dn{ display:flex; flex-wrap:wrap; gap:4px 12px; padding-left:4px; font-size:12.5px; color:var(--muted) } .ax-dn:empty{ display:none } .ax-dn span{ display:inline-flex; align-items:center; gap:5px; animation:axStep .35s ease-out both } .ax-dn i{ color:var(--ok) }
 .ax-orb{ position:relative; width:22px; height:22px; flex:none; animation:axSpin 3.2s cubic-bezier(.45,.05,.55,.95) infinite }
 .ax-orb::before{ content:''; position:absolute; inset:-5px; border-radius:50%; background:radial-gradient(circle, color-mix(in oklab, #7C5CFF 34%, transparent) 0%, transparent 68%); animation:axGlow 1.8s ease-in-out infinite }
 .ax-orb svg{ position:relative; width:100%; height:100%; display:block; animation:axStar 3.2s ease-in-out infinite }
@@ -22692,7 +22713,7 @@ async function apPreview(x) {
 @keyframes axStep{ from{ opacity:0; transform:translateX(-6px) } to{ opacity:1; transform:none } }
 @keyframes axBlink{ 0%,100%{ opacity:.35 } 50%{ opacity:1 } }
 .ax-tip{ font-size:11.5px; color:var(--muted); margin-left:32px }
-@media (prefers-reduced-motion: reduce){ .ax-orb, .ax-orb::before, .ax-orb svg, .ax-d, .ax-shim, .ax-st, .ax-st.now i{ animation:none } .ax-shim{ color:var(--ink-2); background:none } }
+@media (prefers-reduced-motion: reduce){ .ax-think.g .ax-th1, .ax-dn span, .ax-orb, .ax-orb::before, .ax-orb svg, .ax-d, .ax-shim, .ax-st, .ax-st.now i{ animation:none } .ax-shim{ color:var(--ink-2); background:none } }
 /* — tổng quan — */
 .ax-kpis{ display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); gap:12px }
 .ax-kpi{ padding:14px 16px; border-radius:var(--r-l); background:var(--surface); border:1px solid var(--border); display:flex; flex-direction:column; gap:4px; min-width:0 }
@@ -22878,7 +22899,7 @@ async function apPreview(x) {
 .ai-pre{ white-space:pre-wrap; font-size:13px; background:var(--surface-3); border-radius:var(--r-m); padding:10px 12px; max-height:320px; overflow:auto; margin:0 }
 .ai-kv{ display:grid; grid-template-columns:120px 1fr; gap:6px 12px; font-size:13px } .ai-kv > span:nth-child(odd){ color:var(--muted); font-weight:700 }
 /* cài đặt */
-.ai-cfg{ display:flex; flex-direction:column; gap:14px }
+.ai-cfg{ display:flex; flex-direction:column; gap:14px } .ai-cfg[data-tab="auto"] > :not([data-ctb="auto"]), .ai-cfg[data-tab="gs"] > :not([data-ctb="gs"]), .ai-cfg[data-tab="know"] > :not([data-ctb="know"]), .ai-cfg[data-tab="conn"] > :not([data-ctb="conn"]), .ai-cfg[data-tab="adv"] > :not([data-ctb="adv"]){ display:none }
 .ai-gwck{ margin-top:12px; padding:12px; border:1px dashed var(--line, var(--border)); border-radius:12px } .ai-gwck .t{ display:flex; flex-direction:column; gap:3px } .ai-gwck .t small{ line-height:1.55 }      /* (1.84.10) */
 .ai-gwt{ font-size:12.5px; line-height:1.5 } .ai-gwt:empty{ display:none } .ai-gwt .ai-ok{ color:var(--ok) } .ai-gwt .ai-bad{ color:var(--danger) }      /* (1.93.1) kết quả Gửi thử qua tiện ích */
 .ai-gwx{ display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:12px; padding:10px 12px; border:1px solid var(--border); border-radius:12px; background:var(--surface-2) } .ai-gwx .t{ flex:1 1 220px; min-width:0 } .ai-gwx .t b{ display:block; font-size:13px } .ai-gwx .t small{ display:block; font-size:12px; color:var(--muted) }
@@ -23169,18 +23190,51 @@ function aiThinkPlan(q) {
   L.push('Đang phân tích', 'Đang soạn câu trả lời', 'Đang kiểm lại');
   return L;
 }
-function aiThink(kind, t0, steps) { const L = steps && steps.length ? steps : AI_THINK[kind] || AI_THINK.chat;
-  return '<span class="ax-think" role="status" data-think="' + esc(kind || 'chat') + '" data-t0="' + esc(t0 || new Date().toISOString()) + '"' + (steps && steps.length ? ' data-steps="' + esc(JSON.stringify(steps)) + '"' : '') + '>' +
-    '<span class="ax-th1"><span class="ax-orb">' + AI_ORB + '</span><span class="ax-shim">' + esc(L[0]) + '…</span><small></small></span>' + '<span class="ax-tip"></span></span>'; }
+/* ══ (1.98.2) ĐANG TRA NGUỒN NÀO — kiểu Google: “Đang tra Lộ trình” + chồng biểu tượng các nguồn, nguồn đang tra nổi lên, nguồn đã tra thành ✓ bên dưới.
+   Nguồn lấy từ ĐÚNG phần dữ liệu máy chủ đã gom cho lượt hỏi (r.ctx → aiThinkSeen) ngay khi máy chủ nhận câu hỏi; trước đó đoán theo câu hỏi / loại việc. ══ */
+const AI_SRC = { st: ['bi-person-vcard-fill', '#2F6FDE', 'hồ sơ bé'], road: ['bi-signpost-split-fill', '#4F46E5', 'lộ trình'], ses: ['bi-calendar3', '#0E9F6E', 'buổi học'], kgs: ['bi-mortarboard-fill', '#036528', 'Kiến Gia Sư'], kt: ['bi-wind', '#E4572E', 'kientre.click'],
+  lib: ['bi-collection-fill', '#8B5CF6', 'thư viện'], req: ['bi-chat-left-text-fill', '#C2740A', 'yêu cầu gia sư'], sum: ['bi-bar-chart-fill', '#0891B2', 'số liệu các lớp'], sch: ['bi-building-fill', '#BE185D', 'tiến độ trên trường'], guide: ['bi-book-fill', '#475569', 'hướng dẫn'],
+  app: ['bi-grid-fill', '#64748B', 'chức năng app'], web: ['bi-globe2', '#1A73E8', 'web'], link: ['bi-link-45deg', '#0F766E', 'hạn mức link'], print: ['bi-printer-fill', '#475569', 'tệp in'], task: ['bi-kanban-fill', '#7C3AED', 'Kiến Task'], file: ['bi-file-earmark-text-fill', '#B91C1C', 'tệp đính kèm'], mem: ['bi-lightbulb-fill', '#B45309', 'bộ nhớ'] };
+const AI_SRC_KIND = { assign: ['st', 'road', 'ses', 'sch', 'kgs', 'req'], route: ['road', 'kgs', 'ses', 'sch'], match: ['ses', 'kgs', 'road'], pmap: ['road', 'kgs'], reqs: ['req', 'ses', 'st'], grade: ['file', 'guide'], task: ['task'], rep: ['sum', 'ses'], kt: ['kt'], brain: ['mem', 'guide'] };
+const AI_SRC_RE = [['st', /hồ sơ|tiến độ của/], ['road', /lộ trình|chương trình cũ/], ['ses', /buổi/], ['kgs', /kiến gia sư|kgs/i], ['kt', /kientre|nhận xét cũ|điểm danh/], ['lib', /thư viện|tài liệu/], ['req', /yêu cầu|trao đổi/], ['sum', /số liệu|thống kê|đếm/], ['sch', /trên lớp|trên trường/], ['web', /trên web/], ['task', /kiến task|check-in|việc quá hạn/i], ['file', /tệp/], ['mem', /ghi nhớ|bộ não/], ['link', /link/]];
+const AI_TAIL = { assign: ['Đang so với chương trình trên lớp', 'Đang chọn bài cho từng buổi', 'Đang kiểm lại mã bài'], reqs: ['Đang xếp mức gấp', 'Đang soạn câu trả lời'], grade: ['Đang đối chiếu tiêu chuẩn', 'Đang soạn nhận xét'], route: ['Đang tìm bài bé đã có kiến thức', 'Đang xếp lại các buổi tới', 'Đang kiểm lại mã bài'], match: ['Đang khớp bài', 'Đang kiểm lại'] };
+const AI_RC = {};
+/** chuỗi dữ liệu đã gom của máy chủ (ctx, cách nhau “ · ”) → nguồn thật kèm số liệu */
+function aiThinkCtx(ctx) {
+  const out = [], add = (k, t) => { if (!out.some(x => x.k === k)) out.push({ k: k, t: t || AI_SRC[k][2] }); }, cl = t => t.replace(/\s+\d+k?$/, '').trim();
+  String(ctx || '').split(/\n· Soạn thư/)[0].split(/ · |\n/).map(x => x.trim().replace(/^·\s*/, '').replace(/^Gửi kèm:\s*/, '')).forEach(p => { let m;
+    if ((m = /^hồ sơ bé (.*)$/.exec(p))) { add('st', 'hồ sơ bé ' + cl(m[1])); add('road', 'lộ trình của bé'); add('ses', 'các buổi đã học'); }
+    else if ((m = /^tổng quan (\d+) lớp/.exec(p))) add('sum', 'số liệu ' + m[1] + ' lớp'); else if (/^yêu cầu \/ ghi chú/.test(p)) add('req', 'yêu cầu, ghi chú gia sư');
+    else if ((m = /^thư viện (\d+)/.exec(p))) add('lib', 'thư viện: ' + m[1] + ' tài liệu'); else if ((m = /^ngoài lộ trình (\d+)/.exec(p))) add('lib', 'ngoài lộ trình: ' + m[1] + ' tài liệu'); else if (/^tiến độ trường/.test(p)) add('sch');
+    else if (/^xin link tạm/.test(p)) add('link', 'hạn mức xin link'); else if (/^hướng dẫn/.test(p)) add('guide', 'tài liệu hướng dẫn'); else if (/^chức năng app/.test(p)) add('app'); else if (/^tệp in/.test(p)) add('print'); else if (/^tệp: /.test(p)) add('file', 'tệp đính kèm'); else if ((m = /^Kiến Task/.exec(p))) add('task', 'Kiến Task'); else if ((m = /^(\d+) buổi có nội dung KGS/.exec(p))) add('kgs', m[1] + ' buổi ghi bên Kiến Gia Sư'); else if ((m = /^(\d+) bài chương trình cũ/.exec(p))) add('road', m[1] + ' bài chương trình cũ'); else if (/kientre/.test(p)) add('kt'); else if (/KGS|Kiến Gia Sư/.test(p)) add('kgs');
+    else if ((m = /^(.{2,60}?) \([^)]*\): \d{4}-\d{2}-\d{2}/.exec(p))) { add('st', 'hồ sơ ' + m[1]); add('road', 'lộ trình của bé'); add('ses', 'các buổi sắp tới'); add('sch'); } });
+  return out;
+}
+/** máy chủ đã nhận câu hỏi → hiện đúng nguồn nó đang dùng */
+function aiThinkSeen(t0, ctx) { const L = aiThinkCtx(ctx); if (t0 && L.length) { AI_RC[t0] = L; const K = Object.keys(AI_RC); if (K.length > 40) delete AI_RC[K[0]]; } }
+function aiThinkPlan2(kind, t0, steps) {
+  if (kind === 'open' || kind === 'ping') return { src: [], L: steps && steps.length ? steps : AI_THINK[kind] || ['Đang tải'] };
+  const real = AI_RC[t0], tail = AI_TAIL[kind] || ['Đang đối chiếu các nguồn', 'Đang soạn câu trả lời', 'Đang kiểm lại'];
+  if (real) return { src: real.map((x, i) => ({ k: x.k, t: x.t, i: i })), L: real.map(x => 'Đang tra ' + x.t).concat(tail) };
+  if (steps && steps.length) { const src = []; steps.forEach((s, i) => AI_SRC_RE.forEach(r => { if (r[1].test(s.toLowerCase()) && !src.some(x => x.k === r[0])) src.push({ k: r[0], t: AI_SRC[r[0]][2], i: i }); })); if (!src.length && AI_SRC_KIND[kind]) AI_SRC_KIND[kind].slice(0, 1).forEach(k => src.push({ k: k, t: AI_SRC[k][2], i: 0 })); return { src: src, L: steps }; }
+  const K = AI_SRC_KIND[kind]; if (K) return { src: K.map((k, i) => ({ k: k, t: AI_SRC[k][2], i: i })), L: K.map(k => 'Đang tra ' + AI_SRC[k][2]).concat(tail) };
+  const L = AI_THINK[kind] || AI_THINK.chat, src = []; L.forEach((s, i) => AI_SRC_RE.forEach(r => { if (r[1].test(s.toLowerCase()) && !src.some(x => x.k === r[0])) src.push({ k: r[0], t: AI_SRC[r[0]][2], i: i }); })); return { src: src, L: L };
+}
+function aiThinkHtml(P, i) {
+  return '<span class="ax-th1"><span class="ax-orb">' + AI_ORB + '</span><span class="ax-shim">' + esc(P.L[i]) + '…</span>' + (P.src.length ? '<span class="ax-srcs" aria-hidden="true">' + P.src.map(x => '<i class="ax-sc bi ' + AI_SRC[x.k][0] + '" style="--sc:' + AI_SRC[x.k][1] + '" title="' + esc(x.t) + '"></i>').join('') + '</span>' : '') + '</span><span class="ax-dn"></span>';
+}
+function aiThink(kind, t0, steps) { const P = aiThinkPlan2(kind || 'chat', t0, steps);
+  return '<span class="ax-think' + (P.src.length ? ' g' : '') + '" role="status" data-think="' + esc(kind || 'chat') + '" data-t0="' + esc(t0 || new Date().toISOString()) + '"' + (steps && steps.length ? ' data-steps="' + esc(JSON.stringify(steps)) + '"' : '') + '>' + aiThinkHtml(P, 0) + '</span>'; }
 /** một đồng hồ chung cho mọi khối “đang suy nghĩ” trên trang — Gemini trả lời vài giây nên bước chạy nhanh; flow qua mail 1–2 phút nên bước chạy chậm */
 setInterval(() => { document.querySelectorAll('[data-think]').forEach(el => {
-  let L = AI_THINK[el.dataset.think] || AI_THINK.chat; if (el.dataset.steps) try { L = JSON.parse(el.dataset.steps); } catch (e) {}
-  const per = AI.b && AI.b.engine === 'flow' ? 9 : AI.b && AI.b.engine === 'gweb' ? 5 : 2.8, s = Math.max(0, (Date.now() - new Date(el.dataset.t0).getTime()) / 1000), i = Math.min(L.length - 1, Math.floor(s / per));
-  const sh = el.querySelector('.ax-shim'), sm = el.querySelector('.ax-th1 small'), st = el.querySelector('.ax-steps'), tp = el.querySelector('.ax-tip'); const t = L[i] + '…';
+  let st = null; if (el.dataset.steps) try { st = JSON.parse(el.dataset.steps); } catch (e) {}
+  const P = aiThinkPlan2(el.dataset.think, el.dataset.t0, st), L = P.L; if (!L.length) return;
+  const per = AI.b && AI.b.engine === 'flow' ? 9 : AI.b && AI.b.engine === 'gweb' ? 5 : 2.8, s = Math.max(0, (Date.now() - new Date(el.dataset.t0).getTime()) / 1000), i = Math.min(L.length - 1, Math.floor(s / per)), sig = P.src.map(x => x.k + x.t).join('|');
+  if (el.dataset.sig !== undefined && el.dataset.sig !== sig) { el.classList.toggle('g', !!P.src.length); el.innerHTML = aiThinkHtml(P, i); } el.dataset.sig = sig;      // máy chủ vừa báo nguồn thật → vẽ lại
+  const sh = el.querySelector('.ax-shim'), t = L[i] + '…';
   if (sh && sh.textContent !== t) { sh.textContent = t; sh.style.animation = 'none'; void sh.offsetWidth; sh.style.animation = ''; }
-  if (sm) sm.textContent = '';      // (1.80.35) không hiện thời gian chờ
-  if (st && st.dataset.i !== String(i)) { st.dataset.i = i; st.innerHTML = L.slice(Math.max(0, i - 3), i).map(x => '<span class="ax-st"><i class="bi bi-check2-circle"></i>' + esc(x.replace(/^Đang /, 'Đã ').replace(/^Sắp xong$/, 'Gần xong')) + '</span>').join(''); }
-  if (tp && tp.textContent) tp.textContent = '';
+  el.querySelectorAll('.ax-sc').forEach((c, k) => { const x = P.src[k]; if (!x) return; const last = i >= Math.max.apply(null, P.src.map(y => y.i)) + 1; c.classList.toggle('on', !last && x.i === i); c.classList.toggle('dn', last || x.i < i); });
+  const dn = el.querySelector('.ax-dn'); if (dn) { const h = P.src.filter(x => x.i < i).map(x => '<span><i class="bi bi-check2"></i>' + esc(x.t) + '</span>').join(''); if (dn._h !== h) { dn._h = h; dn.innerHTML = h; } }
 }); }, 1000);
 
 function aiSec(ms) { return ms ? Math.round(ms / 1000) + ' giây' : ''; }
@@ -24036,7 +24090,7 @@ function aiPaintMsgs(body) {
     const md = AI_CMODES.find(x => x.k === C.mode) || AI_CMODES[0], sk = C.mode === 'grade' ? [] : (AI.b.skills || []).slice(0, 6);
     h.innerHTML = '<div class="ax-hello">' + asstBot('md') + '<b>' + (C.mode === 'task' ? 'Trợ lý Kiến Task' : C.mode === 'grade' ? 'Nhận xét bài tập' : c ? (C.mode === 'chat' ? 'Tìm tài liệu cho ' : 'Hỏi về ') + esc(nm) : 'Mình có thể giúp gì?') + '</b>' +
       (C.mode === 'task' ? 'Mình đọc các bảng Kiến Task bạn được xem và check-in gần đây — hỏi ai làm tiếp, việc kẹt, nhờ soạn tin nhắc nhóm.' : C.mode === 'grade' ? 'Đính kèm tệp hoặc dán link Drive rồi bấm Gửi.' : c ? 'AI đã biết lộ trình, các buổi đã học và trao đổi gần đây của ' + esc(nm) + ' — gợi ý bài chỉ trong lộ trình của bé.' : md.d + ' · Chọn bé ở trên để hỏi riêng về một bé.') + '</div>' +
-      (tl && !tl.man ? '<div class="ax-tlq"><i class="bi bi-link-45deg"></i>Xin link tạm tuần này: còn <b>' + tl.leftReq + '/' + tl.reqMax + '</b> lượt · <b>' + tl.leftLink + '/' + tl.linkMax + '</b> link · tối đa ' + tl.topics + ' topic mỗi link · <b>' + (tl.leftTop != null ? tl.leftTop : tl.topics) + '/' + (tl.topMax || tl.topics) + '</b> topic tuần này · hạn ' + tl.days + ' ngày' + (tl.asg && tl.asg !== 'off' ? ' · topic gán vào buổi bạn chọn' : '') + '</div>' : '') +
+      (tl && !tl.man ? '<div class="ax-tlq"><i class="bi bi-link-45deg"></i>Xin link tạm tuần này: còn <b>' + tl.leftReq + '/' + tl.reqMax + '</b> lượt · <b>' + tl.leftLink + '/' + tl.linkMax + '</b> link · tối đa ' + tl.topics + ' topic mỗi link · <b>' + (tl.leftTop != null ? tl.leftTop : tl.topics) + '/' + (tl.topMax || tl.topics) + '</b> topic tuần này · hạn ' + tl.days + ' ngày' + (tl.asg && tl.asg !== 'off' ? ' · topic gán vào buổi bạn chọn' : '') + (c && tl.kidMax ? ' · ' + esc(nm) + ' còn <b>' + Math.max(0, Math.min(tl.kidMax - ((tl.kids || {})[c.id] || 0), tl.leftReq)) + '/' + tl.kidMax + '</b> lần tuần này' : tl.kidMax ? ' · mỗi bé ' + tl.kidMax + ' lần' : '') + ' · lần đã thu hồi vẫn tính</div>' : '') +
       '<div class="ax-sugs">' + sugs.map(s => '<button class="ax-sug" data-sug="' + esc(s) + '">' + esc(s) + '</button>').join('') + '</div>' +
       (sk.length ? '<div class="ax-sugs ax-sks">' + sk.map(k => '<button type="button" class="ax-chip" data-skill="' + esc(k.slug) + '" title="' + esc(k.desc || k.name) + '"><i class="bi bi-lightning-charge"></i>/' + esc(k.slug) + '</button>').join('') + '</div>' : '');
     return;
@@ -24119,7 +24173,7 @@ async function aiSend(body) {
     const r = await rpc('aiChat', { cid: C.cid, text: text, files: files, drive: drive.map(d => d.id), conv: C.conv, mode: C.mode, eng: AI.eng || '' }, { quiet: true });
     C.conv = r.conv; AI.chat.convs = null;
     try { const pn = location.pathname; if (r.conv && /ai\/chat\/?$/.test(pn)) history.replaceState(history.state, '', pn.replace(/\/?$/, '/v:' + r.conv)); } catch (e) {}      // (1.80.20) tải lại trang vẫn mở đúng cuộc hỏi này
-    const w = C.msgs[C.msgs.length - 1]; Object.assign(w, { id: r.id }); C.msgs[C.msgs.length - 2].rid = r.id;
+    const w = C.msgs[C.msgs.length - 1]; Object.assign(w, { id: r.id }); aiThinkSeen(w.t0, r.ctx); C.msgs[C.msgs.length - 2].rid = r.id;
     if (r.unread && r.unread.length) toast('Không đọc được tệp: ' + r.unread.join(', ') + ' — AI chỉ thấy tên tệp', 'warn', 7000);
     if (body.isConnected) aiConvs(body);
     aiWatch(r.id, aiChatGot);
@@ -24665,6 +24719,7 @@ function aiTlCard(c, sw, card) {
     '<div class="ai-opt"><div><b>Cho gia sư xin link tạm qua Trợ lý</b><small>Tắt: AI chỉ gợi ý tài liệu, không tạo link.</small></div>' + sw('tl', c.tl, 'Cho gia sư xin link tạm') + '</div>' +
     (c.tl ? '<div class="ai-opt"><div><b>Số lượt xin mỗi tuần</b><small>Mỗi gia sư — lượt hỏi có xác nhận tạo được ít nhất một link mới tính (đề xuất chưa xác nhận không tính).</small></div>' + sel('aiTlReq', c.tlReq, [1, 2, 3, 5, 7, 10, 20], 'lượt / tuần') + '</div>' +
       '<div class="ai-opt"><div><b>Số link tối đa mỗi tuần</b><small>Một lượt có thể xin nhiều link (VD cho hai bé).</small></div>' + sel('aiTlLinks', c.tlLinks, [1, 2, 3, 5, 7, 10, 20], 'link / tuần') + '</div>' +
+      '<div class="ai-opt"><div><b>Số lần xin cho mỗi bé mỗi tuần</b><small>Mỗi gia sư, từng bé. Gia sư tự thu hồi link thì lần đó vẫn tính (tránh xin, lấy link rồi thu hồi để xin tiếp); quản lý thu hồi thì trả lượt. Gia sư thấy số lần còn lại của từng bé trong Trợ lý.</small></div>' + sel('aiTlKid', c.tlKid || 2, [1, 2, 3, 4, 5, 7, 10], 'lần / bé') + '</div>' +      // (1.98.2)
       '<div class="ai-opt"><div><b>Số topic mỗi link</b><small>AI chọn quá số này thì chỉ lấy các topic đầu.</small></div>' + sel('aiTlTopics', c.tlTopics, [1, 2, 3, 4, 5, 8, 10], 'topic') + '</div>' +
       '<div class="ai-opt"><div><b>Số topic tối đa mỗi tuần</b><small>Mỗi gia sư — cộng mọi link xin trong tuần (lượt mới từ thứ Hai).</small></div>' + sel('aiTlWeek', c.tlWeek || 3, [1, 2, 3, 4, 5, 8, 10, 20], 'topic / tuần') + '</div>' +      // (1.97.30)
       '<div class="ai-opt"><div><b>Gán topic vào buổi gia sư chọn</b><small>Topic trong lộ trình gia sư xin được gán vào buổi gia sư chọn (hôm nay hoặc buổi sắp tới) và bỏ khỏi buổi tương lai đang xếp. Dạy xong gia sư bấm Đã dạy, chấm độ khó cho từng topic.</small></div>' +
@@ -24690,9 +24745,12 @@ function aiCfgView(body) {
   const defMiss = L => (c ? c.flowDef || [] : []).filter(d => !(L || []).some(f => f.token === d.token)); if (!c) { body.innerHTML = '<div class="ax-card"><div class="empty">Chỉ Quản trị (quyền Cài đặt chung) sửa được</div></div>'; return; }
   const sw = (k, on, lab) => '<label class="sw"><input type="checkbox" data-sw="' + k + '"' + (on ? ' checked' : '') + ' aria-label="' + esc(lab) + '"><span></span></label>';      // label: bấm vào nút gạt mới đổi ô tick ẩn
   const last = c.last, full = c.assign === 'approve' && c.reqAuto && c.reply && c.reqAssign && c.askTutor && c.run !== 'off';
-  const card = (ic, t, inner, extra) => '<div class="ax-card"><div class="ax-ch"><h3><i class="bi ' + ic + '"></i>' + t + '</h3><span class="sp"></span>' + (extra || '') + '</div><div class="ax-cb">' + inner + '</div></div>';
-  body.innerHTML = '<div class="ai-cfg">' +
-    '<div class="ax-preset"><span class="ax-logo"><i class="bi bi-robot"></i></span><div><b>' + (full ? 'Trợ lý đang tự xử lý' : 'Bật “Trợ lý tự xử lý”') + '</b><small>' + (full ? 'AI tự gán & duyệt bài, duyệt yêu cầu an toàn, trả lời gia sư, gán bài khi gia sư xin, hỏi gia sư khi bé lệch tiến độ — theo lịch ' + (c.run === 'hourly' ? 'mỗi ' + (c.every > 1 ? c.every + ' giờ' : 'giờ') : 'mỗi ngày') + '. Mọi việc ghi ở Tổng quan.'
+  /* (1.98.2) CHIA THẺ: 14 ô cài đặt gom thành 5 thẻ theo việc — mỗi lúc chỉ hiện một thẻ, nhớ thẻ mở lần trước */
+  const TABS = [['auto', 'bi-magic', 'Gán bài & tự chạy', /^(Tự chạy|Gán bài)$/], ['gs', 'bi-person-video3', 'Gia sư', /^(Gia sư|Yêu cầu của gia sư)/], ['know', 'bi-journal-bookmark', 'Kiến thức', /^(Bộ nhớ|Tài liệu hướng dẫn|Nguồn cho)/], ['conn', 'bi-plug', 'Kết nối & kênh AI', /^(Kết nối|Gemini)/], ['adv', 'bi-sliders', 'Agent & nhật ký', /./]];
+  const tabOf = t => TABS.find(x => x[3].test(t))[0]; let ctab = lsGet('aiCfgTab', 'auto'); if (!TABS.some(x => x[0] === ctab)) ctab = 'auto';
+  const card = (ic, t, inner, extra) => '<div class="ax-card" data-ctb="' + tabOf(t) + '"><div class="ax-ch"><h3><i class="bi ' + ic + '"></i>' + t + '</h3><span class="sp"></span>' + (extra || '') + '</div><div class="ax-cb">' + inner + '</div></div>';
+  body.innerHTML = '<div class="tka-tabs ai-ctabs" role="tablist" aria-label="Nhóm cài đặt">' + TABS.map(x => '<button type="button" role="tab" class="tka-tab" data-ctab="' + x[0] + '" aria-selected="' + (x[0] === ctab) + '"><i class="bi ' + x[1] + '"></i><span>' + x[2] + '</span></button>').join('') + '</div><div class="ai-cfg" data-tab="' + ctab + '">' +
+    '<div class="ax-preset" data-ctb="auto"><span class="ax-logo"><i class="bi bi-robot"></i></span><div><b>' + (full ? 'Trợ lý đang tự xử lý' : 'Bật “Trợ lý tự xử lý”') + '</b><small>' + (full ? 'AI tự gán & duyệt bài, duyệt yêu cầu an toàn, trả lời gia sư, gán bài khi gia sư xin, hỏi gia sư khi bé lệch tiến độ — theo lịch ' + (c.run === 'hourly' ? 'mỗi ' + (c.every > 1 ? c.every + ' giờ' : 'giờ') : 'mỗi ngày') + '. Mọi việc ghi ở Tổng quan.'
         : 'Một bấm: AI tự gán & duyệt bài, duyệt các yêu cầu an toàn bạn tick, trả lời gia sư, gán bài khi gia sư xin, hỏi gia sư khi bé lệch — chạy mỗi giờ trong giờ làm việc. Vẫn chỉnh từng mục bên dưới được.') + '</small></div>' +
       (full ? '<span class="ai-b o"><i class="bi bi-check2-circle"></i>Đang bật</span>' : '<button class="btn sm pri" id="aiPreset"><i class="bi bi-lightning-charge"></i>Bật</button>') + '</div>' +
     card('bi-envelope-paper', 'Kết nối', '<div class="ai-opt"><div><b>Bật Trợ lý AI</b><small>Tắt: mọi người không gọi được AI, nhật ký vẫn giữ.</small></div>' + sw('on', c.on, 'Bật Trợ lý AI') + '</div>' +
@@ -24709,7 +24767,8 @@ function aiCfgView(body) {
             '<span class="small">từ</span><select class="sel" id="aiFrom">' + Array.from({ length: 24 }, (_, h) => '<option value="' + h + '"' + (h === c.from ? ' selected' : '') + '>' + h + 'h</option>').join('') + '</select><span class="small">đến</span><select class="sel" id="aiTo">' + Array.from({ length: 24 }, (_, h) => h + 1).map(h => '<option value="' + h + '"' + (h === c.to ? ' selected' : '') + '>' + h + 'h</option>').join('') + '</select>'
           : c.run === 'daily' ? '<span class="small">lúc</span><select class="sel" id="aiHour">' + Array.from({ length: 24 }, (_, h) => '<option value="' + h + '"' + (h === c.hour ? ' selected' : '') + '>' + h + ' giờ</option>').join('') + '</select>' : '') +
           '<button class="btn sm ghost" id="aiJob"><i class="bi bi-play"></i>Chạy ngay</button></div></div></div>') +
-    card('bi-magic', 'Gán bài', '<div class="ai-opt"><div><b>Khi AI chọn bài</b><div class="ai-radio" style="margin-top:6px">' + Object.keys(AI.b.modes).map(k => '<label><input type="radio" name="aiMode" value="' + k + '"' + (c.assign === k ? ' checked' : '') + '>' + esc(AI.b.modes[k]) + '</label>').join('') + '</div><small>Áp dụng cho lượt tự chạy và mặc định khi bạn giao việc (đổi được từng lần).</small></div></div>' +
+    card('bi-magic', 'Gán bài', '<div class="ai-opt"><div><b>Tự duyệt luôn</b><small>Bật: bài AI gán được duyệt và phát cho gia sư ngay, ở MỌI nơi giao việc (Văn phòng AI, Trợ lý chung, phòng Kiểm tra, tự chạy). Máy chủ vẫn kiểm đủ trước khi ghi: đúng chương trình, không lùi bài, không gán bài trường đã qua; bài người tự gán luôn giữ nguyên. Lời giao có chữ “nháp” thì vẫn lưu nháp.</small></div>' + sw('appr', c.appr, 'Tự duyệt luôn') + '</div>' +
+      '<div class="ai-opt"><div><b>Khi AI chọn bài</b><div class="ai-radio" style="margin-top:6px">' + Object.keys(AI.b.modes).map(k => '<label><input type="radio" name="aiMode" value="' + k + '"' + (c.assign === k ? ' checked' : '') + '>' + esc(AI.b.modes[k]) + '</label>').join('') + '</div><small>Áp dụng cho lượt tự chạy và mặc định khi bạn giao việc (đổi được từng lần).</small></div></div>' +
       '<div class="ai-opt"><div><b>Xem trước bao nhiêu ngày</b></div><select class="sel" id="aiDaysC">' + aiDOpts(c.days) + '</select></div>' +
       '<div class="ai-opt"><div><b>Tự bấm “Đã dạy” thay gia sư</b><small>Khi AI kiểm nội dung gia sư ghi bên Kiến Gia Sư thấy KHỚP đúng bài đang gán (buổi đã qua, đã phát bài, gia sư chưa bấm Đã dạy) → app tự ghi Đã dạy, có dấu AI. Buổi lệch bài thì không tự làm — bạn xem ở dấu “Lệch KGS”.</small></div>' + sw('autoTaught', c.autoTaught, 'Tự bấm Đã dạy') + '</div>' +
       '<div class="ai-opt"><div><b>Hỏi gia sư khi bé lệch tiến độ</b><small>Bé lệch so với chương trình trên lớp hoặc có nhiều bài bị bỏ qua → AI nhờ gia sư xác nhận kiến thức (mail + thông báo + tin trao đổi). Gia sư xác nhận xong, AI <b>tự gán bài lại</b> trong vòng một phút.</small>' +
@@ -24793,7 +24852,7 @@ function aiCfgView(body) {
       .catch(x => { gws.checked = !on; fail(x); }).finally(() => { gws.disabled = false; }); return; }
     const s = e.target.closest('[data-sw]'); if (s) return save({ [s.dataset.sw]: s.checked ? 1 : 0 });
     if (e.target.name === 'aiMode') return save({ assign: e.target.value });
-    const num = { aiDaysC: 'days', aiHour: 'hour', aiKeep: 'keepDays', aiWait: 'wait', aiEvery: 'every', aiFrom: 'from', aiTo: 'to', aiGap: 'gap', aiTutCap: 'tutCap', aiTlReq: 'tlReq', aiTlLinks: 'tlLinks', aiTlTopics: 'tlTopics', aiTlDays: 'tlDays', aiTlWeek: 'tlWeek' }[e.target.id]; if (num) return save({ [num]: Number(e.target.value) });
+    const num = { aiDaysC: 'days', aiHour: 'hour', aiKeep: 'keepDays', aiWait: 'wait', aiEvery: 'every', aiFrom: 'from', aiTo: 'to', aiGap: 'gap', aiTutCap: 'tutCap', aiTlReq: 'tlReq', aiTlLinks: 'tlLinks', aiTlTopics: 'tlTopics', aiTlDays: 'tlDays', aiTlWeek: 'tlWeek', aiTlKid: 'tlKid' }[e.target.id]; if (num) return save({ [num]: Number(e.target.value) });
     if (e.target.id === 'aiTlAsg') return save({ tlAsg: e.target.value });      // (1.97.30)
     if (e.target.id === 'aiSach') return save({ sach: e.target.value }, 'Đã đổi bộ sách — Trợ lý dùng từ câu hỏi tiếp theo');
     if (e.target.id === 'aiRun') return save({ run: e.target.value }, e.target.value === 'off' ? 'Đã tắt tự chạy' : 'Đã đặt lịch tự chạy');
@@ -24801,8 +24860,9 @@ function aiCfgView(body) {
     if (e.target.closest('[data-fn]')) return save({ reqFns: $$('[data-fn]', body).filter(x => x.checked).map(x => x.dataset.fn) });
   };
   body.onclick = async e => {
+    const ct = e.target.closest('[data-ctab]'); if (ct) { lsSet('aiCfgTab', ct.dataset.ctab); $$('[data-ctab]', body).forEach(b => b.setAttribute('aria-selected', b === ct)); $('.ai-cfg', body).dataset.tab = ct.dataset.ctab; return; }
     const g = e.target.closest('[data-go]'); if (g) { e.preventDefault(); return go(g.dataset.go); }
-    const gs = e.target.closest('#aiGemS'); if (gs) { gs.disabled = true; rpc('aiGemSave', { keys: ($('#aiGemK') || {}).value || '', model: ($('#aiGemM') || {}).value || '' }).then(r => { AI.b.gem = Object.assign(AI.b.gem, r); toast(r.added ? 'Đã thêm ' + r.added + ' khoá' + (r.test ? ' · ' + r.test : '') : 'Đã lưu cài đặt Gemini', 'ok', 5000); aiCfgView(body); }).catch(fail).finally(() => { gs.disabled = false; }); return; }
+    const gs =e.target.closest('#aiGemS'); if (gs) { gs.disabled = true; rpc('aiGemSave', { keys: ($('#aiGemK') || {}).value || '', model: ($('#aiGemM') || {}).value || '' }).then(r => { AI.b.gem = Object.assign(AI.b.gem, r); toast(r.added ? 'Đã thêm ' + r.added + ' khoá' + (r.test ? ' · ' + r.test : '') : 'Đã lưu cài đặt Gemini', 'ok', 5000); aiCfgView(body); }).catch(fail).finally(() => { gs.disabled = false; }); return; }
     const gkP = e.target.closest('#aiGemP'); if (gkP) { gkP.disabled = true; gkP.classList.add('busy'); rpc('aiGemProbe', {}).then(r => { AI.gemProbe = r; AI.b.gem = Object.assign(AI.b.gem, { models: r.live, model: r.model }); const ok = r.keys.reduce((n, k) => n + k.tried.filter(t => t.ok).length, 0); toast(ok ? 'Dò xong — ' + r.live.filter(m => m !== 'auto').length + ' model gọi được' : 'Không model nào trả lời — xem lỗi từng khoá', ok ? 'ok' : 'warn', 6000); aiCfgView(body); }).catch(er => { gkP.disabled = false; gkP.classList.remove('busy'); fail(er); }); return; }      // (1.94.3) dò model thật
     const gkT = e.target.closest('#aiGemT'); if (gkT) { gkT.disabled = true; rpc('aiGemSave', { test: 1 }).then(r => { AI.b.gem = Object.assign(AI.b.gem, r); toast(r.test || 'Đã thử', 'ok'); aiCfgView(body); }).catch(fail).finally(() => { gkT.disabled = false; }); return; }
     const gk = e.target.closest('[data-gk]'); if (gk) { const [a, i] = gk.dataset.gk.split(':');      // (1.88) khoá: lên trước · chạy lại ngay · xoá
@@ -25000,6 +25060,8 @@ function insxSide(k) {
 .ah-seg::-webkit-scrollbar{ display:none }
 .ah-mode{ border:0; background:none; padding:6px 12px; border-radius:9px; font:600 12.5px/1.2 inherit; color:var(--muted); cursor:pointer; white-space:nowrap }
 .ah-mode.on{ background:var(--surface); color:var(--primary); box-shadow:0 1px 4px rgba(16,24,40,.14) } .ah-mode:disabled{ cursor:default; opacity:.6 }
+.ah-mode:not(.on):not(:disabled):hover{ background:color-mix(in oklab, var(--surface) 60%, transparent); color:var(--ink) } .ah-mode:focus-visible{ outline:2px solid var(--primary); outline-offset:-2px } .ah-mode.on.sv{ opacity:.65 }
+.ah-now{ display:flex; gap:8px; align-items:flex-start; padding:10px 16px; font-size:12.5px; line-height:1.5; color:var(--ink-2, inherit); background:color-mix(in oklab, var(--warn) 9%, var(--surface)) } .ah-now i{ color:var(--warn); margin-top:2px }
 .ah-opts{ display:flex; gap:16px; flex-wrap:wrap; padding:8px 16px 12px } .ah-sw{ display:flex; align-items:center; gap:7px; font-size:12.5px; cursor:pointer; color:var(--ink-2, inherit) } .ah-sw input{ accent-color:var(--primary) }
 .ah-eng{ display:grid; grid-template-columns:28px minmax(0, 1.4fr) minmax(0, 1.5fr) auto; gap:12px; align-items:center; padding:12px 16px; border-top:1px solid var(--border) }
 .ah-eng > i{ font-size:19px; color:var(--primary) } .ah-eng.off > i{ color:var(--muted) }
@@ -25058,6 +25120,8 @@ html[data-mode="dark"] .ah{ --s-api:#3987e5; --s-gweb:#199e70; --s-flow:#d95926 
 @media (max-width:640px){
   .ah-hero{ padding:14px } .ah-nums{ grid-template-columns:repeat(2, minmax(0, 1fr)) } .ah-yx, .ah-pl{ height:150px } .ah-cv{ padding:12px 10px 8px } .ah-xs span.o{ visibility:hidden } .ah-st{ width:70% }
   .ah-eng{ grid-template-columns:24px minmax(0, 1fr) auto; row-gap:8px } .ah-em{ grid-column:1 / -1 } .ah-cap{ grid-column:1 / -1; margin-top:0 }
+  .ah-ea{ grid-column:1 / -1; justify-content:stretch } .ah-ea .btn{ flex:1; justify-content:center; min-height:42px } .ah-ea .ibtn{ width:42px; height:42px }      /* (1.98.2) trước rơi vào cột 24px nên nút Thử bị cắt, bấm không trúng */
+  .ah-sh .ah-seg{ width:100%; display:grid; grid-template-columns:1fr 1fr } .ah-mode{ min-height:42px }
   .ah-sh, .ah-t, .ah-eng, .ah-pad{ padding-left:12px; padding-right:12px } .ah-tb th, .ah-tb td{ padding:7px 12px }
 }
 /* ô chọn kênh AI trong các khung chat */
@@ -25475,7 +25539,7 @@ async function asbAsk(body, text) {
     w.ctx = o.ctx || ''; w.eng = o.eng || ''; w.ms = o.ms || 0; w.at = o.at || ''; w.files = o.files || [];      // (1.85) phần dữ liệu đã gửi — xem ở panel
     if (body.isConnected) { asbThread(body); asbFlow(body, Q.msgs.some(m => m.wait)); if (k === 'gen') { asbHist(body, 1); asbLoad(body).catch(() => {}); } } setTimeout(asstPulse, 800); };
   const eg = $('#brEng', body); if (eg && typeof AI !== 'undefined') { AI.eng = eg.value; lsSet('aiEngPick', AI.eng); }      // (1.85) kênh AI người hỏi chọn
-  try { const r = await rpc('aiChat', { mode: ASB_MODE[k], text: text, conv: Q.conv, eng: (typeof AI !== 'undefined' && AI.eng) || '' }, { quiet: true }); Q.conv = r.conv || Q.conv; if (AI_WAIT.test(r.status)) aiWatch(r.id, got); else got(r); }
+  try { const r = await rpc('aiChat', { mode: ASB_MODE[k], text: text, conv: Q.conv, eng: (typeof AI !== 'undefined' && AI.eng) || '' }, { quiet: true }); Q.conv = r.conv || Q.conv; aiThinkSeen(w.t0, r.ctx); if (AI_WAIT.test(r.status)) aiWatch(r.id, got); else got(r); }
   catch (e) { delete w.wait; w.err = e.message || String(e); asbThread(body); asbFlow(body, false); }
 }
 function asbThread(body) {
@@ -25576,7 +25640,8 @@ function ahAgo(iso) { if (!iso) return 'chưa có lượt nào'; const m = Math.
 function ahState(e) { return e.down ? ['no', 'Đang tạm nghỉ'] : !e.ok ? ['off', 'Chưa sẵn sàng'] : e.cap && e.left === 0 ? ['no', 'Hết hạn mức hôm nay'] : ['ok', 'Sẵn sàng']; }
 function asstHealthPage(el) {
   el.innerHTML = '<div id="ahB" class="ah"></div>'; const body = $('#ahB', el);
-  const pull = async (quiet) => { try { const d = await rpc('aiHealth', {}, { quiet: true }); AH.d = d; AH.t = Date.now(); lsSet(ahKey(), d); if (body.isConnected) paint(); }
+  const pull = async (quiet) => { const sn = AH.sn; try { const d = await rpc('aiHealth', {}, { quiet: true }); if (AH.sn !== sn) return;      // vừa đổi cài đặt trong lúc đọc → bỏ bản đọc cũ
+      AH.d = d; AH.t = Date.now(); lsSet(ahKey(), d); if (body.isConnected) paint(); }
     catch (e) { if (!AH.d) body.innerHTML = '<div class="ax-card"><div class="empty">' + esc(e.message || e) + '</div></div>'; else if (!quiet) fail(e); } };
   const paint = () => { const D = AH.d; if (!D) { body.innerHTML = '<div class="ax-card"><div class="ax-cb" style="padding:40px">' + miniLoader('Đang đọc sức khoẻ AI…') + '</div></div>'; return; }
     body.innerHTML = ahHtml(D); ahBind(body, D, pull); };
@@ -25619,6 +25684,7 @@ function ahHtml(D) {
         (e.cap ? '<span class="ah-capbar"><i class="' + (pct >= 90 ? 'hi' : '') + '" style="width:' + pct + '%"></i></span><span>' + e.used + '/' + e.cap + ' · còn ' + e.left + '</span>' : '<span>0 = không giới hạn · đã dùng ' + e.used + '</span>') + '</div></div>'; }).join('');
   const engs = '<div class="ah-sec"><div class="ah-sh"><i class="bi bi-diagram-3"></i><b>Kênh AI</b><span class="sp"></span><div class="ah-seg" role="group" aria-label="Cách chọn kênh">' +
       modes.map(m => '<button type="button" class="ah-mode' + (cfg.mode === m[0] ? ' on' : '') + '" data-ahmode="' + m[0] + '"' + (can ? '' : ' disabled') + ' title="' + esc(m[2]) + '" aria-pressed="' + (cfg.mode === m[0]) + '">' + esc(m[1]) + '</button>').join('') + '</div></div>' +
+    (() => { const want = cfg.mode === 'auto' ? null : E(cfg.mode), run = D.seq.map(E).find(e => e.ok && !e.down && !(e.cap && e.left === 0)); return want && want.id && (!want.ok || want.down) ? '<div class="ah-now"><i class="bi bi-exclamation-triangle-fill"></i><span>Đã chọn <b>' + esc(want.t) + '</b> nhưng kênh này chưa chạy được' + (want.why ? ' (' + esc(want.why) + ')' : '') + '. ' + (run && run.id !== want.id && cfg.fb ? 'Lượt hỏi đang chạy bằng <b>' + esc(run.t) + '</b>.' : 'Lượt hỏi sẽ chờ hoặc báo lỗi, nên chọn Tự động.') + '</span></div>' : ''; })() +      // (1.98.2) chọn kênh chưa sẵn sàng → nói rõ kênh nào đang chạy thật
     '<div class="ah-opts">' + ahSw('fb', 'Tự chuyển kênh khi lỗi', cfg.fb, can) + ahSw('pick', 'Quản lý được chọn kênh trong khung chat', cfg.pick, can) + '</div>' + engH + '</div>';
   // (1.89) BIỂU ĐỒ CỘT CHỒNG theo ngày: trục số tròn, lưới nhạt, số chỉ ở ngày cao nhất + hôm nay, rê chuột / chạm xem từng kênh
   const K3 = [['api', 'Gemini API'], ['gweb', 'Gemini web'], ['flow', 'Flow qua mail']], tot = d => d.api + d.gweb + d.flow;
@@ -25664,8 +25730,11 @@ function ahSpark(v) {
 function ahSw(k, t, on, can) { return '<label class="ah-sw"><input type="checkbox" data-ahsw="' + k + '"' + (on ? ' checked' : '') + (can ? '' : ' disabled') + '><span>' + esc(t) + '</span></label>'; }
 function ktDm2(d) { d = String(d || ''); return d.slice(8, 10) + '/' + d.slice(5, 7); }
 function ahBind(body, D, pull) {
-  const save = async patch => { try { const d = await rpc('aiEngCfgSave', patch, { quiet: true }); AH.d = d; AH.t = Date.now(); lsSet(ahKey(), d); body.innerHTML = ahHtml(d); ahBind(body, d, pull); toast('Đã lưu kênh AI', 'ok'); }
-    catch (e) { fail(e); } };
+  // (1.98.2) BẤM LÀ ĐỔI NGAY, lưu ngầm (trước chờ máy chủ tính lại cả trang vài giây mới đổi, lại bị lượt đọc nền đè về bản cũ → tưởng nút không bấm được) · lỗi thì trả lại như cũ
+  const save = async patch => { const old = JSON.stringify([D.cfg, D.seq]), sn = (AH.sn = (AH.sn || 0) + 1);
+    if (patch.mode) { D.cfg.mode = patch.mode; $$('[data-ahmode]', body).forEach(b => { const on = b.dataset.ahmode === patch.mode; b.classList.toggle('on', on); b.classList.toggle('sv', on); b.setAttribute('aria-pressed', on); }); }
+    try { const d = await rpc('aiEngCfgSave', patch, { quiet: true }); if (sn !== AH.sn) return; AH.d = d; AH.t = Date.now(); lsSet(ahKey(), d); body.innerHTML = ahHtml(d); ahBind(body, d, pull); toast('Đã lưu kênh AI', 'ok'); }
+    catch (e) { if (sn === AH.sn) { const o = JSON.parse(old); D.cfg = o[0]; D.seq = o[1]; body.innerHTML = ahHtml(D); ahBind(body, D, pull); } fail(e); } };
   $$('[data-ahmode]', body).forEach(b => { b.onclick = () => save({ mode: b.dataset.ahmode }); });
   $$('[data-ahsw]', body).forEach(c => { c.onchange = () => save({ [c.dataset.ahsw]: c.checked ? 1 : 0 }); });
   $$('[data-ahcap]', body).forEach(i => { i.onchange = () => save({ cap: { [i.dataset.ahcap]: Math.max(0, Number(i.value) || 0) } }); });
@@ -27533,6 +27602,8 @@ html[data-mode="dark"] .of-agb{ box-shadow:0 24px 60px -24px rgba(0,0,0,.7), 0 0
 .of-bb .bb-j .tg{ font-style:normal; color:var(--tg); flex:none; white-space:pre } .of-bb .bb-j > span{ flex:1; min-width:0; overflow-wrap:anywhere } .of-bb .bb-j b{ color:var(--tx); font-weight:600 } .of-bb .bb-j i{ font-style:normal; color:var(--tp) }
 .of-bb .bb-j u{ text-decoration:none; color:var(--tc) } .of-bb .bb-j small{ display:block; font-size:.92em; color:var(--tm) } .of-bb .bb-j small::before{ content:"└ " } .of-bb .bb-j time{ flex:none; color:var(--tm) }
 .of-bb .bb-l{ display:flex; gap:.6em; align-items:baseline; min-width:0 } .of-bb .bb-l time{ flex:none; color:var(--tm) } .of-bb .bb-l em{ font-style:normal; flex:none; width:1em; text-align:center } .of-bb .bb-l span{ min-width:0; color:var(--tm); overflow-wrap:anywhere } .of-bb .bb-l b{ color:var(--tx); font-weight:500 }
+.of-bb .bb-j .bb-tx{ color:var(--tx) } .of-bb .bb-j .bb-tx::before{ content:"│ " } .of-bb .bb-j .bb-src{ color:var(--ty) } .of-bb .bb-j .bb-src::before{ content:"│ đọc: " } .of-bb .bb-j small em{ font-style:normal; color:var(--tg); font-variant-numeric:tabular-nums }
+.of-bb .bb-l small{ display:block; font-size:.9em; color:var(--tm) } .of-bb .bb-l i{ font-style:normal; color:var(--tp) } .of-bb .bb-l[role=button]{ cursor:pointer } .of-bb .bb-l[role=button]:hover{ background:#161B22 } .of-bb .bb-team i{ font-style:normal; opacity:.75; font-size:.9em } .of-bb .bb-team i.er{ color:var(--tr); opacity:1 }
 .of-bb .bb-l.start em{ color:var(--tg) } .of-bb .bb-l.ok em{ color:var(--tc) } .of-bb .bb-l.wait em, .of-bb .bb-l.wait span{ color:var(--ty) } .of-bb .bb-l.err em, .of-bb .bb-l.err span{ color:var(--tr) }
 .of-bb .bb-e, .of-bb .bb-more{ color:var(--tm) } .of-bb .bb-p.cur{ margin-top:.45em }
 .of-bb .bb-cur{ display:inline-block; width:.55em; height:1.1em; vertical-align:-.15em; background:var(--tg); animation:bbCur 1.1s steps(1) infinite } @keyframes bbCur{ 50%{ opacity:0 } }
@@ -28459,9 +28530,9 @@ async function ofPopShow(id, k, dataP, q, back) {
         const sk = x.st === 'skip', er = x.st === 'err', nop = isM && !dn && (x.giu || !(x.bai || []).length);      // (1.82.39) khớp bài: mục khớp / chưa rõ không cần làm gì      // (1.82.36) lỗi → ghi RÕ lý do · đã bỏ → ai bỏ · gán bài → nút Sửa bài (đổi / xoá bài của buổi như ở Kiến GS)
         return '<label class="of-hi of-ap of-it' + (sk ? ' sk' : '') + '"><input type="checkbox" data-ofpk="' + i + '"' + (dn || sk || nop ? ' disabled' : ' checked') + ' aria-label="Chọn mục ' + (i + 1) + '"><span class="s ' + (dn || (nop && x.giu) ? 'ok' : er || (isM && !nop && !dn) ? 'e' : '') + '">' + (dn ? (isM ? 'đã đổi' : 'đã làm') : er ? 'lỗi' : sk ? 'đã bỏ' : isM ? (x.giu ? 'khớp' : !(x.bai || []).length ? 'chưa rõ' : 'lệch') : 'đề xuất') + '</span><span class="t">' + ofItem(x, i) +
           (er && (x.err || x.why) ? '<small class="of-ierr"><i class="bi bi-exclamation-circle"></i> Chưa áp dụng được: ' + esc(x.err || x.why) + '</small>' : '') + (sk && (x.skip || x.why) ? '<small><i class="bi bi-slash-circle"></i> ' + esc(x.skip || x.why) + '</small>' : '') + '</span>' +
-          '<span class="of-ib">' + (canRev && x.t === 'assign' ? '<button type="button" class="of-bad" data-ofbad="' + i + '" title="Đánh dấu mục này sai — ghi vào nhận xét">Sai</button>' : '') + (canAp && x.t === 'assign' && x.sid ? '<button type="button" class="of-bad ed" data-ofed="' + esc(x.sid) + '" title="Mở hộp chọn bài của buổi này — đổi hoặc xoá bài đã gán">Sửa bài</button>' : '') + '</span></label>'; }).join('') +
+          '<span class="of-ib">' + (canRev && x.t === 'assign' ? '<button type="button" class="of-bad" data-ofbad="' + i + '" title="Đánh dấu mục này sai — ghi vào nhận xét">Sai</button>' : '') + (canAp && x.t === 'assign' && er && (x.man || /tự gán — Trợ lý AI không đổi/.test(x.err || '')) ? '<button type="button" class="of-bad ov" data-ofov="' + i + '" title="Thay bài người tự gán bằng bài AI đề xuất và duyệt luôn">Ghi đè</button>' : '') + (canAp && x.t === 'assign' && x.sid ? '<button type="button" class="of-bad ed" data-ofed="' + esc(x.sid) + '" title="Mở hộp chọn bài của buổi này — đổi hoặc xoá bài đã gán">Sửa bài</button>' : '') + '</span></label>'; }).join('') +
       (items.some(x => x.st !== 'done' && x.st !== 'skip' && !(isM && (x.giu || !(x.bai || []).length))) && canAp ? '<div class="of-act"><button type="button" class="btn sm ghost" data-ofap="skip" title="Đánh dấu các mục đã chọn là KHÔNG làm — không đổi gì trên buổi học"><i class="bi bi-slash-circle"></i>Bỏ mục đã chọn</button><span class="sp"></span>' + (o.kind === 'assign' ? '<button type="button" class="btn sm" data-ofap="draft"><i class="bi bi-check2"></i>Áp dụng (nháp)</button><button type="button" class="btn sm pri" data-ofap="approve"><i class="bi bi-check2-all"></i>Áp dụng & duyệt</button>' : isM ? '<button type="button" class="btn sm pri" data-ofap="approve"><i class="bi bi-arrow-left-right"></i>Đổi bài theo KGS (mục đã chọn)</button>' : '<button type="button" class="btn sm pri" data-ofap="draft"><i class="bi bi-check2"></i>Áp dụng mục đã chọn</button>') + '</div>' +
-        '<div class="of-ahint">' + (isM ? '<b>Đổi bài theo KGS</b>: buổi đã qua đổi sang bài gia sư thực dạy (ghi bên KGS) và duyệt luôn — giống nút <b>Đổi bài</b> ở dấu “Lệch nội dung KGS” trên trang bé › Buổi học (xác nhận từng buổi ở đó cũng được) · ' : o.kind === 'assign' ? '<b>Áp dụng (nháp)</b>: ghi bài vào buổi, buổi chờ duyệt ở Buổi học · <b>Áp dụng & duyệt</b>: ghi bài và duyệt luôn (gia sư thấy ngay) · ' : '<b>Áp dụng</b>: làm các mục đã đánh dấu · ') + '<b>Bỏ mục</b>: mục đã chọn thành “đã bỏ”, không đổi gì · bỏ dấu ✓ ở mục không muốn đụng tới. Bài đã gán muốn đổi / xoá: bấm <b>Sửa bài</b> ở mục đó.</div>' : '') + '</div>' : '') +
+        '<div class="of-ahint">' + (isM ? '<b>Đổi bài theo KGS</b>: buổi đã qua đổi sang bài gia sư thực dạy (ghi bên KGS) và duyệt luôn — giống nút <b>Đổi bài</b> ở dấu “Lệch nội dung KGS” trên trang bé › Buổi học (xác nhận từng buổi ở đó cũng được) · ' : o.kind === 'assign' ? '<b>Áp dụng (nháp)</b>: ghi bài vào buổi, buổi chờ duyệt ở Buổi học · <b>Áp dụng & duyệt</b>: ghi bài và duyệt luôn (gia sư thấy ngay) · ' : '<b>Áp dụng</b>: làm các mục đã đánh dấu · ') + '<b>Bỏ mục</b>: mục đã chọn thành “đã bỏ”, không đổi gì · bỏ dấu ✓ ở mục không muốn đụng tới. Bài đã gán muốn đổi / xoá: bấm <b>Sửa bài</b> ở mục đó.</div>' : '') + (o.kind === 'assign' && typeof can === 'function' && can('settings.manage') ? '<label class="of-rvl of-appr"><input type="checkbox" data-ofappr' + (OF.d && OF.d.appr ? ' checked' : '') + '> <b>Tự duyệt luôn</b> — từ giờ AI gán bài xong là duyệt, không chờ bấm (bài bạn tự gán vẫn giữ nguyên)</label>' : '') + '</div>' : '') +
     (warn.length ? '<div class="of-dr-s"><h4>Lưu ý từ máy chủ kiểm<span class="sp"></span>' + warn.length + '</h4><ul class="of-warn">' + warn.slice(0, 30).map(w => '<li>' + esc(w) + '</li>').join('') + '</ul></div>' : '') +
     (o.conv ? '<div class="of-dr-s of-give"><h4>Hỏi tiếp / giao thêm</h4><textarea class="ta" id="ofFu" placeholder="VD “làm tiếp cho các bé còn lại”, “giải thích vì sao chọn bài này”"></textarea><div class="r"><small>Tiếp tục đúng cuộc này — trả lời hiện ngay bên dưới.</small><button type="button" class="btn sm pri" data-offu><i class="bi bi-send"></i>Gửi</button></div><div id="ofFuA"></div></div>' : '') +
     '<div class="of-dr-s small muted">Lịch sử việc AI ' + esc(ofKeepT(OF.d && OF.d.keep)) + '.' + (go2 && typeof routeUrl === 'function' ? ' · <a class="tka-lk" href="' + esc(routeUrl(go2)) + '" target="_blank" rel="noopener">mở trang bé ở tab mới <i class="bi bi-box-arrow-up-right"></i></a>' : '') + '</div></div>' +
@@ -28491,6 +28562,9 @@ async function ofPopShow(id, k, dataP, q, back) {
         if (sv.dataset.ofrvs === 'next' && q) { const nid = q[qi + 1]; return ofPopShow(nid, (OF.rc[nid] && OF.rc[nid].ag) || k, OF.rc[nid] ? Promise.resolve(OF.rc[nid]) : ofRepFetch([nid]).then(() => OF.rc[nid]), q); }
         ofPopShow(id, k, Promise.resolve(o), q); clearTimeout(OF.t); OF.t = setTimeout(ofLoad, 800); } catch (er) { fail(er); sv.disabled = false; } return; }
     const ed = ev.target.closest('[data-ofed]'); if (ed) { ev.preventDefault(); if (typeof aiTdEdit === 'function') aiTdEdit(ed.dataset.ofed); return; }      // (1.82.36) Sửa bài — đổi / xoá bài của buổi
+    const ov = ev.target.closest('[data-ofov]'); if (ov) { ev.preventDefault(); const j = Number(ov.dataset.ofov), x = items[j]; if (!x || !(await ask('Ghi đè bài đang có ở buổi ' + aiDm(x.d) + ' của ' + x.be + '? Bài “' + (x.cur || []).map(c => c.n).join(', ') + '” do người tự gán sẽ bị thay bằng “' + (x.les || []).map(c => c.n).join(', ') + '” và duyệt luôn.', { ok: 'Ghi đè', danger: 1 }))) return;
+      ov.disabled = true; try { const r = await rpc('aiApply', { id: id, pick: [j], mode: 'approve', force: 1 }); toast(r.failed ? 'Chưa ghi đè được — xem lý do ở mục đó' : 'Đã ghi đè và duyệt', r.failed ? 'warn' : 'ok'); delete OF.rc[id]; await ofRepFetch([id]); ofPopShow(id, k, Promise.resolve(OF.rc[id]), q); } catch (er) { fail(er); ov.disabled = false; } return; }      // (1.98.2)
+    const au = ev.target.closest('[data-ofappr]'); if (au) { const on = au.checked; if (OF.d) OF.d.appr = on ? 1 : 0; rpc('aiCfgSave', { appr: on ? 1 : 0 }, { quiet: true }).then(b => { if (typeof AI !== 'undefined') AI.b = b; toast(on ? 'Đã bật Tự duyệt — tắt ở đây hoặc Cài đặt AI › Gán bài' : 'Đã tắt Tự duyệt — bài AI gán lưu nháp', 'ok', 5000); }).catch(er => { au.checked = !on; if (OF.d) OF.d.appr = on ? 0 : 1; fail(er); }); return; }
     const ap = ev.target.closest('[data-ofap]'); if (ap) { const pk = $$('[data-ofpk]', el).filter(c => c.checked && !c.disabled).map(c => Number(c.dataset.ofpk)); if (!pk.length) return toast('Chọn ít nhất một mục', 'warn');
       ap.disabled = true; try { const r = await rpc('aiApply', { id: id, pick: pk, mode: ap.dataset.ofap }); const nE = r.failed || 0; toast(ap.dataset.ofap === 'skip' ? 'Đã bỏ ' + (r.skipped || pk.length) + ' mục — không đổi gì trên buổi học' : 'Đã áp dụng ' + ((r.done != null ? r.done : pk.length)) + ' mục' + (ap.dataset.ofap === 'approve' ? ' và duyệt' : ' (nháp)') + (nE ? ' · ' + nE + ' mục lỗi — xem lý do ở từng mục' : ''), nE ? 'warn' : 'ok', nE ? 6000 : 3500); delete OF.rc[id]; await ofRepFetch([id]); ofPopShow(id, k, Promise.resolve(OF.rc[id]), q); OF.sig = ''; ofLoad(); } catch (er) { fail(er); ap.disabled = false; } return; }
     if (ev.target.closest('[data-offu]')) { const ta = $('#ofFu', el), text = ta.value.trim(), out = $('#ofFuA', el); if (text.length < 2) return ta.focus();
@@ -29446,10 +29520,11 @@ function ofAgbModel(D, rooms, RV, day) {
     const st = R.length ? 'run' : last && pend(last) ? 'wait' : td && last.st === 'err' ? 'err' : td ? 'ok' : 'idle';
     return { key: a.key, name: a.nick || a.t, av: a.av, st: st, n: R.length, job: R[0] ? R[0].t || R[0].kt || '' : st === 'wait' || st === 'err' || st === 'ok' ? last.t || last.kt || '' : '', id: R[0] ? '' : st === 'wait' || st === 'ok' || st === 'err' ? last.id : '' }; });
   const rk = { run: 0, wait: 1, err: 2, ok: 3, idle: 4 }; team.sort((a, b) => rk[a.st] - rk[b.st]);
-  const jobs = run.map(r => ({ id: r.id, ag: r.ag || 'chat', name: nm(r.ag || 'chat'), av: av(r.ag || 'chat'), t: r.t || r.kt || '', kt: r.kt || '', sp: r.sp || '', at: r.at, w: where(r) }));
+  const jobs = run.map(r => ({ id: r.id, ag: r.ag || 'chat', name: nm(r.ag || 'chat'), av: av(r.ag || 'chat'), t: r.t || r.kt || '', kt: r.kt || '', sp: r.sp || '', at: r.at, w: where(r), ctx: r.ctx || '', who: r.who || '', eng: r.eng || '' }));
   const log = run.map(r => ({ at: r.at, ag: r.ag || 'chat', name: nm(r.ag || 'chat'), k: 'start', t: r.t || r.kt || '', id: '' }))
-    .concat(done.map(r => ({ at: new Date(new Date(r.at).getTime() + (Number(r.ms) || 0)).toISOString(), ag: r.ag || 'chat', name: nm(r.ag || 'chat'), k: r.st === 'err' ? 'err' : pend(r) ? 'wait' : 'ok', t: r.t || r.kt || '', id: r.id })))
+    .concat(done.map(r => ({ at: new Date(new Date(r.at).getTime() + (Number(r.ms) || 0)).toISOString(), ag: r.ag || 'chat', name: nm(r.ag || 'chat'), k: r.st === 'err' ? 'err' : pend(r) ? 'wait' : 'ok', t: r.t || r.kt || '', id: r.id, ms: Number(r.ms) || 0, sum: r.sum || '', who: r.who || '', w: where(r) })))
     .sort((a, b) => new Date(b.at) - new Date(a.at)).slice(0, 14);
+  team.forEach(t => { const o = (D.agents || []).find(x => x.key === t.key), n = (o && o.today) || {}; t.td = Number(n.n) || 0; t.er = Number(n.err) || 0; });      // (1.98.2) lượt hôm nay của từng agent
   const cnt = { run: run.length, wait: done.filter(pend).length, ok: (D.today || {}).ok || 0, err: (D.today || {}).err || 0 };
   return { cnt: cnt, team: team, jobs: jobs, log: log };
 }
@@ -29555,6 +29630,9 @@ function ofBbPlace(O, W, H, w, h) {
   return best || { x: m, y: m, s: 0, room: 0, c: 0 };
 }
 function ofBbClamp(x, y, w, h) { return [Math.max(0, Math.min((OF.W || w) - w, x)), Math.max(0, Math.min((OF.H || h) - h, y))]; }
+/** (1.98.2) đã chạy bao lâu (đếm trực tiếp mỗi giây, không vẽ lại cả biển) */
+function ofBbDur(at) { const s = Math.max(0, Math.round((Date.now() - new Date(at).getTime()) / 1000)); return isNaN(s) ? '' : s < 60 ? s + 's' : s < 3600 ? Math.floor(s / 60) + 'p' + pad(s % 60) : Math.floor(s / 3600) + 'g' + pad(Math.floor(s % 3600 / 60)); }
+setInterval(() => { if (!document.hidden) document.querySelectorAll('[data-bbt]').forEach(e => { e.textContent = ofBbDur(e.dataset.bbt); }); }, 1000);
 /** (1.97.6) nội dung biển giám sát (dùng chung: biển trong sơ đồ Văn phòng · biển trong Tòa nhà) — M = ofAgbModel · dock = dải hẹp · tw = biển Tòa nhà */
 function ofBbHtml(M, cf, dock, tw) {
   const hm = d => { const x = new Date(d); return pad(x.getHours()) + ':' + pad(x.getMinutes()); }, av = (a, b) => typeof asstAva === 'function' ? ofAv(a, 'xs', b) : '';
@@ -29568,11 +29646,11 @@ function ofBbHtml(M, cf, dock, tw) {
   const h = '<div class="bb-fl"><div class="bb-fr"><div class="bb-h" data-ofbbdrag title="' + (dock ? '' : 'Kéo để dời biển') + '">' + lights + '<span class="bb-tt">agent-hq — giám sát trực tiếp · ' + hm(new Date()) + '</span><span class="bb-ctl">' + ctl + '</span></div>' +
     '<div class="bb-tm"><div class="bb-c1"><div class="bb-p"><span class="ps">kiến@văn-phòng</span>:<span class="pd">~</span>$ agent status</div>' +
     '<div class="bb-k">' + [['run', 'đang làm', M.cnt.run], ['wait', 'chờ duyệt', M.cnt.wait], ['ok', 'xong', M.cnt.ok], ['err', 'lỗi', M.cnt.err]].map(k => '<span class="' + k[0] + '"><b>' + k[2] + '</b> ' + k[1] + '</span>').join('') + '</div>' +
-    (dock ? '' : '<div class="bb-sh"># đội agent (' + M.team.length + ')</div><div class="bb-team">' + M.team.filter(a => a.st !== 'idle').slice(0, 8).map(a => '<span class="' + a.st + '" title="' + esc(a.name + ' · ' + OF_AGS[a.st][0]) + '">● ' + esc(a.name) + '</span>').join('') + '<span class="idle">○ ' + M.team.filter(a => a.st === 'idle').length + ' rảnh</span>' + '</div>') +
+    (dock ? '' : '<div class="bb-sh"># đội agent (' + M.team.length + ')</div><div class="bb-team">' + M.team.filter(a => a.st !== 'idle').slice(0, 8).map(a => '<span class="' + a.st + '" title="' + esc(a.name + ' · ' + OF_AGS[a.st][0] + (a.job ? ' · ' + a.job : '')) + '">● ' + esc(a.name) + (a.td ? ' <i>' + a.td + '</i>' : '') + (a.er ? ' <i class="er">✖' + a.er + '</i>' : '') + '</span>').join('') + '<span class="idle">○ ' + M.team.filter(a => a.st === 'idle').length + ' rảnh</span>' + '</div>') +
     '<div class="bb-p cur"><span class="ps">kiến@văn-phòng</span>:<span class="pd">~</span>$ <i class="bb-cur"></i></div></div>' +
     '<div class="bb-c2"><div class="bb-sh"># nhiệm vụ đang giao (' + M.jobs.length + ')</div>' +
-    (M.jobs.length ? M.jobs.slice(0, NJ).map(j => '<div class="bb-j"' + (j.w && (j.w.ctr || j.w.tem) ? ' data-ofagbgo="' + esc(j.w.tem + '|' + j.w.ctr + '|' + j.w.cid) + '" role="button" tabindex="0" title="Mở phòng học — ' + esc(j.w.lab) + '"' : '') + '><em class="tg run">[' + TAG.run + ']</em><span title="' + esc(j.t) + '"><b>' + esc(j.name) + '</b>' + (j.sp ? ' <i>b' + esc(j.sp) + '</i>' : '') + '<small><u>→ ' + esc(j.w ? j.w.lab : 'văn phòng') + '</u></small>' + '</span><time>' + hm(j.at) + '</time></div>').join('') + (M.jobs.length > NJ ? '<div class="bb-more">+' + (M.jobs.length - NJ) + ' việc nữa</div>' : '') : '<div class="bb-e">(không có việc nào đang chạy)</div>') +
-    (NL ? '</div><div class="bb-c3"><div class="bb-sh"># nhật ký trực tiếp</div>' + (M.log.length ? M.log.slice(0, NL).map(e => '<div class="bb-l ' + e.k + '" title="' + esc(e.name + ' ' + LK[e.k][1] + (e.t ? ' · ' + e.t : '')) + '"><time>' + hm(e.at) + '</time><em>' + LK[e.k][0] + '</em><span><b>' + esc(e.name) + '</b>' + (e.k === 'start' ? '' : ' ' + LK[e.k][1]) + '</span></div>').join('') : '<div class="bb-e">(chưa có hoạt động)</div>') : '') +
+    (M.jobs.length ? M.jobs.slice(0, NJ).map(j => '<div class="bb-j"' + (j.w && (j.w.ctr || j.w.tem) ? ' data-ofagbgo="' + esc(j.w.tem + '|' + j.w.ctr + '|' + j.w.cid) + '" role="button" tabindex="0" title="Mở phòng học — ' + esc(j.w.lab) + '"' : '') + '><em class="tg run">[' + TAG.run + ']</em><span title="' + esc(j.t) + '"><b>' + esc(j.name) + '</b>' + (j.sp ? ' <i>b' + esc(j.sp) + '</i>' : '') + (j.t ? '<small class="bb-tx">' + esc(aiCut(j.t, 90)) + '</small>' : '') + (j.ctx ? '<small class="bb-src">' + esc(j.ctx) + '</small>' : '') + '<small><u>→ ' + esc(j.w ? j.w.lab : 'văn phòng') + '</u>' + (j.who ? ' · ' + esc(j.who) + ' giao' : '') + (j.eng ? ' · ' + (j.eng === 'mail' ? 'flow qua mail' : 'Gemini') : '') + ' · <em data-bbt="' + esc(j.at) + '">' + ofBbDur(j.at) + '</em></small>' + '</span><time>' + hm(j.at) + '</time></div>').join('') + (M.jobs.length > NJ ? '<div class="bb-more">+' + (M.jobs.length - NJ) + ' việc nữa</div>' : '') : '<div class="bb-e">(không có việc nào đang chạy)</div>') +
+    (NL ? '</div><div class="bb-c3"><div class="bb-sh"># nhật ký trực tiếp</div>' + (M.log.length ? M.log.slice(0, NL).map(e => '<div class="bb-l ' + e.k + '"' + (e.id ? ' data-ofres="' + esc(e.id) + '" data-ofag="' + esc(e.ag) + '" role="button" tabindex="0"' : '') + ' title="' + esc(e.name + ' ' + LK[e.k][1] + (e.t ? ' · ' + e.t : '') + (e.id ? ' — bấm xem kết quả' : '')) + '"><time>' + hm(e.at) + '</time><em>' + LK[e.k][0] + '</em><span><b>' + esc(e.name) + '</b>' + (e.k === 'start' ? ' bắt đầu' : ' ' + LK[e.k][1]) + (e.ms > 999 ? ' <i>' + (e.ms < 9e4 ? Math.round(e.ms / 1000) + 's' : Math.round(e.ms / 6e4) + 'p') + '</i>' : '') + (e.sum || e.t || e.w ? '<small>' + esc([e.w ? e.w.lab.replace(/^Phòng /, '') : '', e.sum || aiCut(e.t, 70)].filter(Boolean).join(' · ')) + '</small>' : '') + '</span></div>').join('') : '<div class="bb-e">(chưa có hoạt động)</div>') : '') +
     '</div></div></div></div>' +
     (dock || tw ? '' : '<span class="bb-warn"><i class="bi bi-exclamation-triangle-fill"></i>Đang che phòng — kéo ra chỗ trống</span>');
   return h;
@@ -29611,6 +29689,7 @@ function ofBbBind(el) {
   ['click', 'pointerdown', 'dblclick'].forEach(t => el.addEventListener(t, e => { e.stopPropagation(); }));      // không kéo / phóng sơ đồ, không gọi agent đi tới khi bấm biển
   el.addEventListener('click', e => {
     const g = e.target.closest('[data-ofagbgo]'); if (g) return ofAgbGo(g.dataset.ofagbgo);
+    const rs = e.target.closest('[data-ofres]'); if (rs) return ofResult(rs.dataset.ofres, rs.dataset.ofag, {});      // (1.98.2) bấm dòng nhật ký → xem kết quả
     const b = e.target.closest('[data-ofbb]'); if (!b) return; const k = b.dataset.ofbb, cf = ofBbCfg();
     if (k === 'hide') { ofBbSet({ on: 0 }); ofFit(1); toast('Đã ẩn biển giám sát — bấm “Hiện biển giám sát” ở góc sơ đồ để bật lại', 'ok'); return ofBbPaint(); }
     if (k === 'more') return ofAgbToggle(true);
@@ -29619,7 +29698,7 @@ function ofBbBind(el) {
     if (k === 'sz') { const s = (cf.sz + 1) % 4; ofBbSet({ sz: s }); ofFit(1); toast('Cỡ biển: ' + OF_BBN[s], 'ok', 1500); return ofBbPaint(OF.bbM); }
     if (k === 'auto') { ofBbSet({ x: null, y: null }); OF.bbAuto = null; ofBbPaint(OF.bbM); const r = OF.bbAuto && OF.bbAuto.room; return toast(r > .06 ? 'Sơ đồ chật — đã đặt ở chỗ che ít phòng nhất, có thể thu cỡ Nhỏ' : 'Đã đặt biển vào chỗ trống', r > .06 ? 'warn' : 'ok', 2200); }
   });
-  el.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset.ofagbgo) { e.preventDefault(); ofAgbGo(e.target.dataset.ofagbgo); } });
+  el.addEventListener('keydown', e => { if (e.key !== 'Enter' && e.key !== ' ') return; const d = e.target.dataset; if (d.ofagbgo) { e.preventDefault(); ofAgbGo(d.ofagbgo); } else if (d.ofres) { e.preventDefault(); ofResult(d.ofres, d.ofag, {}); } });
   el.addEventListener('pointerdown', e => {
     if (el.classList.contains('dock') || e.button || !e.target.closest('[data-ofbbdrag]') || e.target.closest('button')) return; e.preventDefault();
     const sc = OF.sc || 1, x0 = parseFloat(el.style.left) / sc, y0 = parseFloat(el.style.top) / sc, B = ofBbBox(el, ofBbCfg().o), w = B.w / sc, h = B.h / sc, O = ofBbObs(OF.geo), cx = e.clientX, cy = e.clientY;
@@ -31292,6 +31371,8 @@ function rm3Click(host, ev) {
 <style>
 /* ═════ (1.98) TRỢ LÝ 3D Ở MỌI GIAO DIỆN — robot nổi + bảng trợ lý (điện thoại: tấm trượt từ đáy) ═════ */
 .bot-fab{ position:fixed; z-index:158; right:14px; bottom:18px; width:76px; height:76px; padding:0; border:0; background:none; cursor:grab; touch-action:none; -webkit-user-select:none; user-select:none; -webkit-tap-highlight-color:transparent; transition:bottom .28s cubic-bezier(.2,.9,.3,1), translate .28s cubic-bezier(.2,.9,.3,1), opacity .2s, scale .2s }
+.rq-lq{ display:flex; align-items:center; gap:10px; width:100%; min-height:44px; padding:8px 12px; border:0; border-top:1px solid var(--border); background:none; color:var(--ink); font:inherit; font-size:14px; text-align:left; cursor:pointer } .rq-lq span{ flex:1; min-width:0 } .rq-lq b{ font-size:13px; color:var(--ok); white-space:nowrap } .rq-lq b.z{ color:var(--danger) } .rq-lq:hover{ background:var(--surface-2) } .rq-lqn{ padding:9px 12px; border-top:1px solid var(--border); font-size:12.5px; line-height:1.45; color:var(--muted) }
+.rq-lf{ color:var(--ok); font-weight:700 } .rq-lf.z{ color:var(--danger) }
 .bot-fab.l{ right:auto; left:14px } .bot-fab.drag{ cursor:grabbing; transition:none; scale:1.06 } .bot-fab[hidden]{ display:none }
 .bot-fab > .as-av.o3{ width:100%; height:100%; --avs:76px; pointer-events:none } .bot-fab:hover > .as-av.o3{ filter:drop-shadow(0 8px 14px color-mix(in oklab, var(--primary) 34%, transparent)) }
 .bot-fab:focus-visible{ outline:2px solid var(--primary); outline-offset:2px; border-radius:24px }
@@ -31477,7 +31558,7 @@ function botPaint() {
 }
 /** màn đầu: việc hay dùng theo vai trò + trang đang xem */
 function botHome() {
-  const c = botKid(botCid()), rq = botRq(), a = botAwayNow(), m = botMode(), r = S.route || '', Q = [], add = (i, t, d, act, cls, n) => Q.push('<button type="button" class="bot-qi' + (cls ? ' ' + cls : '') + '" ' + act + '><i class="bi ' + i + '"></i><span>' + esc(t) + (d ? '<small>' + esc(d) + '</small>' : '') + '</span>' + (n ? '<em>' + n + '</em>' : '') + '</button>'), say = (i, t, q, d) => add(i, t, d || '', 'data-botq="' + esc(q || t) + '"');
+  let ex = ''; const c = botKid(botCid()), rq = botRq(), a = botAwayNow(), m = botMode(), r = S.route || '', Q = [], add = (i, t, d, act, cls, n) => Q.push('<button type="button" class="bot-qi' + (cls ? ' ' + cls : '') + '" ' + act + '><i class="bi ' + i + '"></i><span>' + esc(t) + (d ? '<small>' + esc(d) + '</small>' : '') + '</span>' + (n ? '<em>' + n + '</em>' : '') + '</button>'), say = (i, t, q, d) => add(i, t, d || '', 'data-botq="' + esc(q || t) + '"');
   const nm = c ? (/^bé\s/i.test(clName(c)) ? clName(c) : 'bé ' + clName(c)) : '';
   if (rq.man) {
     const n = (rq.at || []).filter(x => x > lsGet('botSeen', '')).length;
@@ -31494,8 +31575,13 @@ function botHome() {
   else if (m === 'gen') { say('bi-calendar-week', 'Tuần này mình có buổi nào?', 'Tuần này mình có những buổi nào?'); say('bi-search', 'Tìm tài liệu theo chủ đề', 'Tài liệu nào luyện phân số lớp 4?'); say('bi-question-circle', 'Cách dùng app', 'Hướng dẫn mình cách dùng app khi đi dạy: nhận bài, in, bấm Đã dạy, chấm độ khó'); }
   if (innerWidth <= 820 && rq.man && m === 'hub') { add('bi-building', 'Văn phòng AI', 'Các phòng trợ lý đang làm gì', 'data-botgo="asst/office"'); if (typeof ofAgbToggle === 'function' && $('#tbAgb') && !$('#tbAgb').hidden) add('bi-broadcast', 'Bảng việc agent', '', 'data-bot="agb"'); }      // điện thoại: các nút này rời thanh trên cho tên trang đủ chỗ
   const hi = a && !rq.man ? 'Quản lý bận tới ' + botDT(a.until) + '.' + (a.note ? ' Lời nhắn: ' + a.note.replace(/[.\s]+$/, '') + '.' : '') + ' Cần bài cứ nhờ mình.' : c ? 'Mình đang xem ' + nm + ' cùng bạn.' : 'Bấm một việc bên dưới hoặc nhắn cho mình.';
-  return '<div class="bot-hi">' + botAvatar('md') + '<div><b>Chào ' + esc(botNm()) + '</b><span>' + esc(hi) + '</span></div></div><div class="bot-q">' + Q.join('') + '</div>';
+  if (rq.on && !rq.man && rq.auto) { const d = BOT.rq.d || lsGet(botRqKey(), null); botQuotaLoad();      // (1.98.2) lượt xin còn lại trong tuần của TỪNG BÉ, thấy ngay ở màn đầu Trợ lý
+    if (d && d.info && !d.info.man && (d.kids || []).some(k => k.left != null && k.left < 90)) ex = '<div class="rq-g"><h4>Lượt xin bài còn lại tuần này</h4>' + d.kids.filter(k => !c || k.cid === c.id || d.kids.length <= 12).map(k => '<button type="button" class="rq-lq" data-rqk0="' + esc(k.cid) + '"><span>' + esc(k.be) + '</span><b class="' + (k.left ? '' : 'z') + '">' + (k.left ? 'còn ' + k.left + '/' + d.info.kidMax + ' lần' : 'hết lượt') + '</b></button>').join('') + '<div class="rq-lqn">Chung cả tuần: còn ' + d.info.leftReq + '/' + d.info.reqMax + ' lần, ' + d.info.leftTop + '/' + d.info.topMax + ' bài. Lần đã thu hồi vẫn tính.</div></div>'; }
+  return '<div class="bot-hi">' + botAvatar('md') + '<div><b>Chào ' + esc(botNm()) + '</b><span>' + esc(hi) + '</span></div></div><div class="bot-q">' + Q.join('') + '</div>' + ex;
 }
+/** (1.98.2) đọc ngầm hạn mức (mỗi 2 phút) — có số mới thì vẽ lại màn đầu */
+async function botQuotaLoad() { const R = BOT.rq; if (R.qAt && Date.now() - R.qAt < 120000) return; R.qAt = Date.now();
+  try { const d = await rpc('aiRqBoot', {}, { quiet: true }); R.d = d; R.at = Date.now(); lsSet(botRqKey(), Object.assign({}, d, { mine: [] })); if (BOT.p && BOT.view === 'home' && !BOT.msgs.length) botPaint(); } catch (e) {} }
 function botNm() { const n = String(S.me.name || '').trim(); return n && n.indexOf('@') < 0 ? n.split(/\s+/).slice(-1)[0] : 'bạn'; }
 function botInput(e) {
   if (e.target.id === 'botIn') { e.target.style.height = 'auto'; e.target.style.height = Math.min(120, e.target.scrollHeight) + 'px'; BOT.draft = e.target.value; }
@@ -31514,6 +31600,7 @@ async function botClick(e) {
     if (k === 'awon') return botAwSave(1); if (k === 'awoff') return botAwSave(0); }
   const q = e.target.closest('[data-botq]'); if (q) return botSend(q.dataset.botq);
   const g = e.target.closest('[data-botgo]'); if (g) { botClose(); return go(g.dataset.botgo); }
+  const k0 = e.target.closest('[data-rqk0]'); if (k0) return botRqOpen({ cid: k0.dataset.rqk0 });      // (1.98.2) màn đầu › lượt xin của từng bé
   const kd = e.target.closest('[data-rqk]'); if (kd) { botRqKid(kd.dataset.rqk); return; }
   const sd = e.target.closest('[data-rqs]'); if (sd) { BOT.rq.sid = sd.dataset.rqs; $$('[data-rqs]', BOT.p).forEach(z => z.setAttribute('aria-pressed', z === sd)); botRqList(); return botRqFoot(); }
   const ap = e.target.closest('[data-awp]'); if (ap) { BOT.aw.p = ap.dataset.awp; $$('[data-awp]', BOT.p).forEach(x => x.setAttribute('aria-pressed', x === ap)); const w = $('#awU', BOT.p); if (w) w.hidden = BOT.aw.p !== 'x'; return; }
@@ -31535,7 +31622,7 @@ async function botSend(text) {
   const p = { text: mode === 'hub' && c && /\b(bé|bạn|lớp|em) (này|đó)\b/i.test(text) ? text + ' (đang xem ' + clName(c) + ', mã lớp ' + c.code + ')' : text }; if (BOT.conv && BOT.cmode === mode) p.conv = BOT.conv; if (mode === 'gen' && c) p.cid = c.id; BOT.cmode = mode; if (mode !== 'gen') p.mode = mode;
   if (BOT.ask) { p.mode = 'chat'; p.cid = BOT.ask; delete p.conv; BOT.ask = ''; }
   const done = r => { m.wait = 0; if (r.status === 'ok') { m.text = r.text; m.refs = r.refs; m.rid = r.id; } else m.err = r.err || 'Chưa trả lời được, thử lại sau ít phút'; botSaveMsgs(); if (BOT.p && BOT.view === 'home') botPaint(); else { botHead(); toast('Trợ lý đã trả lời', 'ok', 3500); } };
-  try { const r = await rpc('aiChat', p, { quiet: true }); BOT.conv = r.conv || BOT.conv; if (AI_WAIT.test(r.status)) aiWatch(r.id, done); else done(r); }
+  try { const r = await rpc('aiChat', p, { quiet: true }); BOT.conv = r.conv || BOT.conv; aiThinkSeen(m.t0, r.ctx); if (AI_WAIT.test(r.status)) aiWatch(r.id, done); else done(r); }
   catch (e) { done({ status: 'err', err: aiErr(e) }); }
 }
 
@@ -31560,8 +31647,9 @@ function botRqKid(cid) { const R = BOT.rq, q = R.q; botRqReset(); R.q = q; R.cid
 /** nhiều hơn 20 bé: lộ trình của từng bé tải khi chọn */
 async function botRqLoad() { const R = BOT.rq, cid = R.cid; R.load = 1; botRqList(); try { const r = await rpc('aiRqFind', { cid: cid, q: '' }, { quiet: true }), K = R.d.kids.find(k => k.cid === cid); if (K) { K.sug = r.sug; K.lo = r.lo; R.d.nm = Object.assign(R.d.nm || {}, r.nm); } } catch (e) { toast(e.message, 'err'); } R.load = 0; botRqList(); }
 /** tối đa bao nhiêu bài một lần */
+function botRqLeft(K) { const d = BOT.rq.d || {}; return !d.auto || (d.info || {}).man || !K || K.left == null ? null : K.left; }      // (1.98.2) lượt còn lại trong tuần của bé (null = không giới hạn / không áp dụng)
 function botRqMax() { const d = BOT.rq.d || {}, I = d.info || {}; if (!d.auto) return 5; if (I.man) return 10; return Math.max(1, d.away && d.away.free ? I.topics || 2 : Math.min(I.topics || 2, I.leftTop || I.topics || 2)); }
-function botRqOut() { const d = BOT.rq.d || {}, I = d.info || {}; return !!d.auto && !I.man && !(d.away && d.away.free) && (!I.leftReq || !I.leftLink || !I.leftTop); }
+function botRqOut() { const d = BOT.rq.d || {}, I = d.info || {}; return !!d.auto && !I.man && !(d.away && d.away.free) && (!I.leftReq || !I.leftLink || !I.leftTop || botRqLeft(botRqK()) === 0); }
 /** TÌM TRONG LỘ TRÌNH ngay trên máy: mọi chữ phải có; số khớp đúng số (“28” ra Topic 28NT, không ra 128; “8” ra Buổi 08) */
 function botRqHit(q) { const W = fold(q).split(/[^a-z0-9]+/).filter(Boolean); if (!W.length) return () => true;
   const T = W.map(w => { const m = /^0*(\d+)([a-z]*)$/.exec(w); return m ? new RegExp('(^|[^0-9])0*' + m[1] + (m[2] ? m[2] : '(?![0-9])')) : new RegExp(w); }); return n => { const f = fold(n); return T.every(r => r.test(f)); }; }
@@ -31572,7 +31660,7 @@ function botRqPaint(b, x) {
   const K = botRqK();
   if (!K) {      // bước 1: danh sách bé, từ trên xuống
     if (!d.kids.length || (botMan() && !R.cid)) { b.innerHTML = '<div class="rq-top"><i class="bi bi-info-circle"></i><span>' + (botMan() ? 'Mở trang một bé rồi bấm robot để gán bài nhanh cho bé đó.' : 'Bạn chưa phụ trách lớp nào.') + '</span></div>'; return; }
-    b.innerHTML = (d.kids.length > 8 ? '<div class="rq-find"><i class="bi bi-search"></i><input id="rqKq" placeholder="Tìm tên bé" aria-label="Tìm tên bé"></div>' : '') + '<div class="rq-kids">' + d.kids.map(k => { const s = k.ses[0], ok = s && s.st === 'approved' && s.n; return '<button type="button" class="rq-k" data-rqk="' + esc(k.cid) + '" data-n="' + esc(k.be + ' ' + k.code) + '"><span><b>' + esc(k.be) + '</b><small>' + esc(s ? botDay(s.d, s.tm) : 'Chưa có buổi sắp tới') + '</small></span>' + (s ? '<em class="' + (ok ? '' : 'no') + '">' + (ok ? 'Có bài' : 'Chưa có bài') + '</em>' : '') + '<i class="bi bi-chevron-right"></i></button>'; }).join('') + '</div>'; return; }
+    b.innerHTML = botRqQuota(d) + (d.kids.length > 8 ? '<div class="rq-find"><i class="bi bi-search"></i><input id="rqKq" placeholder="Tìm tên bé" aria-label="Tìm tên bé"></div>' : '') + '<div class="rq-kids">' + d.kids.map(k => { const s = k.ses[0], ok = s && s.st === 'approved' && s.n; return '<button type="button" class="rq-k" data-rqk="' + esc(k.cid) + '" data-n="' + esc(k.be + ' ' + k.code) + '"><span><b>' + esc(k.be) + '</b><small>' + esc(s ? botDay(s.d, s.tm) : 'Chưa có buổi sắp tới') + (botRqLeft(k) == null || k.left > 90 ? '' : ' · <span class="rq-lf' + (k.left ? '' : ' z') + '">' + (k.left ? 'còn ' + k.left + ' lần xin' : 'hết lượt tuần này') + '</span>') + '</small></span>' + (s ? '<em class="' + (ok ? '' : 'no') + '">' + (ok ? 'Có bài' : 'Chưa có bài') + '</em>' : '') + '<i class="bi bi-chevron-right"></i></button>'; }).join('') + '</div>'; return; }
   if (!K.ses.some(s => s.id === R.sid)) R.sid = K.ses[0] ? K.ses[0].id : '';
   b.innerHTML = (K.ses.length ? '<div class="rq-l">Buổi</div><div class="rq-ses">' + K.ses.map(s => '<button type="button" class="rq-ss" data-rqs="' + esc(s.id) + '" aria-pressed="' + (s.id === R.sid) + '">' + esc(botDay(s.d, s.tm)) + '</button>').join('') + '</div>' : '<div class="rq-top"><i class="bi bi-calendar-x"></i><span>Bé chưa có buổi trong 3 tuần tới. Bạn vẫn lấy được link tài liệu.</span></div>') +
     '<div class="rq-stk"><div class="rq-find"><i class="bi bi-search"></i><input id="rqQ" value="' + esc(R.q || '') + '" placeholder="Tìm bài trong lộ trình" aria-label="Tìm bài trong lộ trình" autocomplete="off" enterkeyhint="search"><button type="button" data-bot="rqx" id="rqX" aria-label="Xoá chữ tìm"><i class="bi bi-x-lg"></i></button></div></div><div id="rqL"></div>' +
@@ -31600,7 +31688,7 @@ function botRqList() {
 async function botRqLib() { const R = BOT.rq, q = String(R.q || '').trim(), cid = R.cid; if (!q || R.libLoad) return; R.libLoad = 1; botRqList(); let L = []; try { L = (await rpc('aiRqFind', { cid: cid, q: q, lib: 1 }, { quiet: true })).list; } catch (e) { toast(e.message, 'err'); } R.libLoad = 0; if (R.cid === cid && String(R.q || '').trim() === q) R.lib = L; botRqList(); botRqFoot(); }
 function botRqFoot() {
   const f = BOT.p && $('.rq-ft', BOT.p), R = BOT.rq, d = R.d, K = botRqK(); if (!f || !K) return; const n = R.sel.size, s = K.ses.find(z => z.id === R.sid), out = botRqOut(), auto = d.auto && !out, I = d.info || {}, a = d.away && new Date(d.away.until).getTime() > Date.now() ? d.away : null;
-  const nt = !d.auto ? 'Gửi quản lý duyệt' : out ? 'Hết lượt tuần này, yêu cầu gửi quản lý duyệt' : (a ? 'Quản lý bận tới ' + botDT(a.until) + ' · ' : '') + (d.asg === 'approve' ? 'gán ngay' : d.asg === 'draft' ? 'gán nháp, có link ngay' : 'có link ngay') + (I.man || (a && a.free) ? '' : ' · tuần này còn ' + Math.min(I.leftTop, 99) + ' bài');
+  const nt = !d.auto ? 'Gửi quản lý duyệt' : out ? 'Hết lượt tuần này, yêu cầu gửi quản lý duyệt' : (a ? 'Quản lý bận tới ' + botDT(a.until) + ' · ' : '') + (d.asg === 'approve' ? 'gán ngay' : d.asg === 'draft' ? 'gán nháp, có link ngay' : 'có link ngay') + (I.man || (a && a.free) ? '' : ' · tuần này bé còn ' + (K.left == null ? I.leftReq : K.left) + '/' + I.kidMax + ' lần, bạn còn ' + Math.min(I.leftTop, 99) + ' bài');
   f.innerHTML = '<div class="rq-nt' + (a && auto ? ' bsy' : '') + '">' + esc(nt.charAt(0).toUpperCase() + nt.slice(1)) + '</div><button type="button" class="btn pri" data-bot="' + (auto ? 'rqsend' : 'rqman') + '"' + (n ? '' : ' disabled') + '>' + (!n ? 'Chọn bài' : (auto ? (botMan() ? 'Gán ' : 'Xin ') + n + ' bài' : 'Gửi quản lý ' + n + ' bài') + (s ? ' · ' + esc(botDay(s.d, s.tm)) : '')) + '</button>' +
     (botAi() && !n && R.q && R.lib && !R.lib.length ? '<button type="button" class="btn ghost" data-bot="rqai"><i class="bi bi-stars"></i>Nhờ Trợ lý chọn giúp</button>' : '');
 }
@@ -31611,7 +31699,7 @@ async function botRqSend(man) {
   if (S.me.preview) return toast('Đang xem thử, không gửi', 'warn');
   R.res = { wait: 1, be: K.be, nm: nm, man: man }; botPaint();
   try { const r = await rpc('aiRqSend', { cid: K.cid, sid: R.sid || '', ids: ids, why: R.why, man: man ? 1 : 0 }, { quiet: true });
-    R.res = Object.assign({ be: K.be, nm: nm, ids: ids, s: s }, r); if (r.ok || r.sent) { if (r.tl && R.d) R.d.info = r.tl; R.sel = new Set(); BOT.log = null; if (r.ok && typeof clReload === 'function' && typeof CL !== 'undefined' && CL.d) clReload(Date.now()).then(() => { try { if (S.route === 'today' && typeof go === 'function') go('today', { soft: 1 }); } catch (e) {} }).catch(() => {}); } }
+    R.res = Object.assign({ be: K.be, nm: nm, ids: ids, s: s }, r); if (r.ok || r.sent) { if (r.tl && R.d) { R.d.info = r.tl; if (!r.tl.man) R.d.kids.forEach(k => { if (k.left != null && k.left < 90) k.left = Math.max(0, Math.min(r.tl.kidMax - ((r.tl.kids || {})[k.cid] || 0), r.tl.leftReq, r.tl.leftLink, r.tl.leftTop)); }); } R.sel = new Set(); BOT.log = null; if (r.ok && typeof clReload === 'function' && typeof CL !== 'undefined' && CL.d) clReload(Date.now()).then(() => { try { if (S.route === 'today' && typeof go === 'function') go('today', { soft: 1 }); } catch (e) {} }).catch(() => {}); } }
   catch (e) { R.res = { be: K.be, nm: nm, ids: ids, no: 1, err: e.message || String(e) }; }
   if (BOT.p && BOT.view === 'rq') botPaint(); else toast(R.res.ok ? 'Đã có bài cho ' + K.be + ' · mở Trợ lý để lấy link' : R.res.sent ? 'Đã gửi quản lý' : R.res.err, R.res.ok || R.res.sent ? 'ok' : 'err', 6000);
 }
@@ -31619,7 +31707,7 @@ function botRqRes(b, x) {
   const r = BOT.rq.res, o = r.o || {}, a = o.asg || {}; x.innerHTML = '';
   if (r.wait) { b.innerHTML = '<div class="rq-res">' + botAvatar('lg', 1) + '<b>' + (r.man ? 'Đang gửi quản lý…' : 'Đang lấy bài cho ' + esc(r.be) + '…') + '</b><p>Bạn đóng bảng này được, xong sẽ báo.</p></div>'; return; }
   if (r.ok) { const t = a.err ? a.err : a.same ? 'Bài đã có sẵn ở buổi ' + botDay(a.d).toLowerCase() + '.' : a.rel ? 'Đã phát bài cho buổi ' + botDay(a.d).toLowerCase() + '.' : a.n ? 'Đã gán vào buổi ' + botDay(a.d).toLowerCase() + (a.st === 'draft' ? ', chờ quản lý duyệt.' : '.') : 'Đã tạo link tài liệu.';
-    b.innerHTML = '<div class="rq-res">' + botAvatar('lg') + '<b>Đã có bài cho ' + esc(r.be) + '</b><p>' + esc(o.t || r.nm.join(', ')) + '</p><p>' + esc(t) + (a.st === 'approve' && !a.err ? ' Dạy xong bạn bấm Đã dạy và chấm độ khó.' : '') + '</p><div class="btns"><a class="btn pri" href="' + esc(o.url) + '" target="_blank" rel="noopener"><i class="bi bi-box-arrow-up-right"></i>Mở tài liệu</a><button type="button" class="btn" data-rqcp="' + esc(o.url) + '"><i class="bi bi-copy"></i>Sao chép link</button><button type="button" class="btn ghost" data-bot="rqnew">Xin bài khác</button></div><p>Link hết hạn ' + esc(botDT(o.exp)) + ', đã gửi kèm qua mail.</p></div>'; return; }
+    b.innerHTML = '<div class="rq-res">' + botAvatar('lg') + '<b>Đã có bài cho ' + esc(r.be) + '</b><p>' + esc(o.t || r.nm.join(', ')) + '</p><p>' + esc(t) + (a.st === 'approve' && !a.err ? ' Dạy xong bạn bấm Đã dạy và chấm độ khó.' : '') + '</p><div class="btns"><a class="btn pri" href="' + esc(o.url) + '" target="_blank" rel="noopener"><i class="bi bi-box-arrow-up-right"></i>Mở tài liệu</a><button type="button" class="btn" data-rqcp="' + esc(o.url) + '"><i class="bi bi-copy"></i>Sao chép link</button><button type="button" class="btn ghost" data-bot="rqnew">Xin bài khác</button></div><p>Link hết hạn ' + esc(botDT(o.exp)) + ', đã gửi kèm qua mail.' + (r.left != null && r.left < 90 ? ' Tuần này bé còn ' + r.left + ' lần xin.' : '') + '</p></div>'; return; }
   if (r.sent) { b.innerHTML = '<div class="rq-res">' + botAvatar('lg') + '<b>Đã gửi quản lý</b><p>' + esc(r.nm.join(', ')) + ' cho ' + esc(r.be) + (r.key ? ' · ' + esc(r.key) : '') + '</p><p>Có bài là bạn nhận thông báo trong app.</p><div class="btns"><button type="button" class="btn" data-bot="rqnew">Xin bài khác</button></div></div>'; return; }
   b.innerHTML = '<div class="rq-res">' + botAvatar('lg') + '<b>Chưa lấy được bài</b><p>' + esc(r.err || '') + '</p><div class="btns">' + (botMan() ? '' : '<button type="button" class="btn pri" data-bot="rqman"><i class="bi bi-send"></i>Gửi quản lý</button>') + '<button type="button" class="btn ghost" data-bot="rqnew">Chọn lại</button></div></div>';
 }
@@ -31646,12 +31734,14 @@ function botLogPaint(b, x) {
 /** đang bận: nút Lưu chỉ hiện khi mở phần đổi cài đặt */
 function botAwFoot() { const s = BOT.p && $('[data-bot=awon]', BOT.p); if (s) s.hidden = !!botAwayNow() && !BOT.awOpen; }
 function botLogIt(r, man) {
-  const st = r.undo ? ['w', 'Đã thu hồi' + (r.uby ? ' · ' + r.uby : '')] : !r.ok ? ['e', r.err] : r.ast === 'err' ? ['w', 'Có link · ' + r.aerr] : r.d ? [r.ast === 'draft' ? 'w' : 'ok', (r.ast === 'draft' ? 'Gán nháp buổi ' : r.ast === 'same' ? 'Có sẵn ở buổi ' : 'Gán buổi ') + botDay(r.d).toLowerCase() + (r.taught ? ' · đã dạy' : '') + (r.mv ? ' · bỏ khỏi ' + r.mv + ' buổi sau' : '')] : ['ok', 'Đã gửi link'];
+  const st = r.undo ? ['w', 'Đã thu hồi' + (r.uby ? ' · ' + r.uby : '') + (r.keep ? ' · vẫn tính 1 lượt' + (man ? ', link đã mở ' + r.uv + ' lần' : '') : '')] : !r.ok ? ['e', r.err] : r.ast === 'err' ? ['w', 'Có link · ' + r.aerr] : r.d ? [r.ast === 'draft' ? 'w' : 'ok', (r.ast === 'draft' ? 'Gán nháp buổi ' : r.ast === 'same' ? 'Có sẵn ở buổi ' : 'Gán buổi ') + botDay(r.d).toLowerCase() + (r.taught ? ' · đã dạy' : '') + (r.mv ? ' · bỏ khỏi ' + r.mv + ' buổi sau' : '')] : ['ok', 'Đã gửi link'];
   return '<div class="rq-it' + (r.undo ? ' un' : '') + '"><div class="b"><b>' + esc(r.be) + '</b> · ' + esc(r.t) + '<small>' + (man ? esc(r.by) + ' · ' : '') + esc(ago(r.at)) + (r.why ? ' · ' + esc(r.why) : '') + '</small><span class="st ' + st[0] + '">' + esc(st[1]) + '</span>' + (r.url && !man ? ' · <a href="' + esc(r.url) + '" target="_blank" rel="noopener">Mở link</a>' : man ? ' · <a href="#" data-go="classes/c/' + esc(r.cid) + '">Mở lớp</a>' : '') + '</div>' +
     (r.ok && !r.undo && !r.taught ? '<button type="button" class="btn sm ghost" data-rqun="' + esc(r.id) + '|' + r.i + '">Thu hồi</button>' : '') + '</div>';
 }
+/** (1.98.2) hạn mức tuần của gia sư, một dòng ở đầu danh sách bé */
+function botRqQuota(d) { const I = d.info || {}; if (!d.auto || I.man || (d.away && d.away.free)) return ''; return '<div class="rq-top"><i class="bi bi-ticket-perforated"></i><span>Tuần này bạn còn <b>' + I.leftReq + '/' + I.reqMax + '</b> lần xin, mỗi bé tối đa <b>' + I.kidMax + '</b> lần. Lần đã thu hồi vẫn tính, lượt mới từ thứ Hai.</span></div>'; }
 async function botUndo(btn) {
-  const a = btn.dataset.rqun.split('|'); if (!(await ask('Thu hồi bài này? Bài bỏ khỏi buổi học, link tạm đóng lại, bài trả về buổi cũ.', { ok: 'Thu hồi', danger: 1 }))) return;
+  const a = btn.dataset.rqun.split('|'); if (!(await ask('Thu hồi bài này? Bài bỏ khỏi buổi học, link tạm đóng lại, bài trả về buổi cũ.' + (botMan() ? '' : ' Lượt xin của tuần này vẫn tính, vì link đã được cấp.'), { ok: 'Thu hồi', danger: 1 }))) return;
   btn.disabled = true; btn.textContent = 'Đang thu hồi…';
   try { const r = await rpc('aiRqUndo', { id: a[0], i: Number(a[1]) }, { quiet: true }); if (BOT.log) { BOT.log.list = r.list; botPaint(); } toast('Đã thu hồi' + (r.note ? ' · ' + r.note : ''), 'ok', 4000); if (typeof clReload === 'function' && typeof CL !== 'undefined' && CL.d) clReload(Date.now()).catch(() => {}); }
   catch (e) { btn.disabled = false; btn.textContent = 'Thu hồi'; toast(e.message, 'err', 6000); }
@@ -33388,6 +33478,12 @@ function svMemoV(b) {
 .kt-skin{ height:28px; flex:1 1 150px; min-width:130px; max-width:280px; border:1px dashed var(--border); border-radius:999px; background:transparent; color:var(--ink); font-size:12px; padding:0 12px }
 .kt-skin::placeholder{ color:var(--muted) }
 /* (1.97.5) chuyển Thẻ / Bảng — hai nút cố định kích thước, bấm không xô thanh trên */
+/* (1.98.2) chọn KIỂU XEM — đứng đầu, luôn thấy đang ở kiểu nào */
+.kt-msw{ display:inline-flex; padding:3px; gap:2px; border-radius:999px; background:var(--surface); border:1px solid var(--border); box-shadow:var(--sh-1); flex:none }
+.kt-msw button{ height:34px; padding:0 16px; border:0; border-radius:999px; background:none; font-size:13.5px; font-weight:700; color:var(--muted); cursor:pointer; white-space:nowrap }
+.kt-msw button[aria-pressed="true"]{ background:var(--primary); color:var(--on-primary, #fff) } .kt-msw button:focus-visible{ outline:2px solid var(--primary); outline-offset:2px }
+.kt-slot{ display:inline-flex; gap:8px; align-items:center } .kt-slot[hidden]{ display:none } .kt-slot .kt-sel{ height:40px; font-size:13.5px }
+.kt-terr.w, .kt-err.w{ color:var(--warn) }
 .kt-vsw{ display:inline-flex; background:var(--surface-3); border-radius:999px; padding:2px; flex:none }
 .kt-vsw button{ height:30px; width:74px; border:0; border-radius:999px; background:none; font-size:12.5px; font-weight:700; color:var(--muted); cursor:pointer; display:inline-flex; gap:5px; align-items:center; justify-content:center; white-space:nowrap }
 .kt-vsw button[aria-pressed="true"]{ background:var(--surface); color:var(--brand-700); box-shadow:0 1px 4px rgba(16,24,40,.14) }
@@ -33486,7 +33582,7 @@ function svMemoV(b) {
   .kt-lcs{ grid-template-columns:minmax(0, 1fr); gap:4px } .kt-lcs > label:not(:first-child){ margin-top:6px }
   .kt-eg{ gap:6px 10px }
   .kt-tw{ max-height:none } .kt-tbl td.c-name, .kt-tbl th.c-name{ width:150px } .kt-tgh{ left:12px; max-width:calc(100vw - 60px) } .kt-tgh .kt-tlc input{ width:200px }
-  .kt-vsw button{ width:62px }
+  .kt-vsw button{ width:62px } .kt-msw{ width:100% } .kt-msw button{ flex:1; padding:0 8px } .kt-slot{ width:100% } .kt-slot .kt-sel{ flex:1; min-width:0 } .kt-slot .kt-day{ flex:1; justify-content:space-between }
   .kt-pad{ padding:14px } .kt-rh{ padding:10px 14px } .kt-ed{ padding:4px 14px 14px } .kt-fs{ grid-template-columns:minmax(0, 1fr) }
   .kt-sugs{ grid-template-columns:minmax(0, 1fr) } .kt-hello h2{ font-size:22px } .kt-mu{ max-width:92% }
   .kt-comp{ bottom:calc(84px + var(--sab, 0px)) } .kt-chat{ min-height:calc(100dvh - 210px) } .kt-cmp{ bottom:calc(84px + var(--sab, 0px)) }
@@ -33545,15 +33641,19 @@ function ktDayView(B) {
     return;
   }
   KT.day = KT.day || ktToday();
-  B.innerHTML = '<div class="kt-top"><div class="kt-day"><button data-kd="-1" aria-label="Ngày trước"><i class="bi bi-chevron-left"></i></button><button type="button" class="kt-dbtn" id="ktDbtn" aria-haspopup="dialog" aria-expanded="false" title="Mở lịch chọn ngày"><span id="ktDl"></span><i class="bi bi-chevron-down"></i></button><button data-kd="1" aria-label="Ngày sau"><i class="bi bi-chevron-right"></i></button></div>' +
-    '<button class="kt-lnk" data-kd="0">Hôm nay</button><button class="kt-lnk" id="ktTodoBtn" aria-pressed="false" title="Các lớp chưa nhận xét tính tới ngày đang chọn — AI viết và đẩy đồng loạt"><i class="bi bi-list-check"></i> Chưa nhận xét</button><span class="kt-vsw" role="group" aria-label="Cách xem"><button type="button" data-kvw="card" aria-pressed="' + (KT.view !== 'tbl') + '" title="Mỗi lớp một thẻ, mở từng bé để nhận xét"><i class="bi bi-view-stacked"></i>Thẻ</button><button type="button" data-kvw="tbl" aria-pressed="' + (KT.view === 'tbl') + '" title="Bảng: mỗi hàng một bé, nhiều lớp — chọn nhiều bé để đặt nhanh, AI viết, Đẩy hàng loạt"><i class="bi bi-table"></i>Bảng</button></span><span id="ktTeaBox"></span><span class="sp"></span><span class="kt-stat" id="ktStat"></span><button class="kt-ico" id="ktReload" aria-label="Tải lại"><i class="bi bi-arrow-clockwise"></i></button></div><div id="ktDay" class="kt"></div>';
-  const D = $('#ktDay', B), lab = () => { const td = KT.mode === 'todo'; $('#ktTodoBtn', B).setAttribute('aria-pressed', td);      // (1.95.1) giữ nguyên ô ngày: ngày đang chọn = ngày cuối của khoảng
+  // (1.98.2) HAI KIỂU XEM TÁCH HẲN: “Chưa nhận xét” (khoảng ngày tới hôm nay + lọc lớp) · “Theo ngày” (một ngày). Mỗi kiểu chỉ hiện đúng bộ lọc của nó,
+  // app không bao giờ tự đổi kiểu xem. Trước: ô ngày, “Hôm nay”, khoảng ngày, lọc lớp hiện lẫn nhau → không biết đang xem gì
+  B.innerHTML = '<div class="kt-top"><div class="kt-msw" role="group" aria-label="Kiểu xem"><button type="button" data-kmd="todo">Chưa nhận xét</button><button type="button" data-kmd="day">Theo ngày</button></div>' +
+    '<div class="kt-slot" data-kslot="todo"><select class="kt-sel" id="ktN" aria-label="Khoảng ngày">' + KT_TODO_N.map(n => '<option value="' + n + '"' + (n === KT.todoN ? ' selected' : '') + '>' + ktTodoLab(n) + '</option>').join('') + '</select><select class="kt-sel" id="ktCls" aria-label="Lọc lớp" title="Chỉ hiện một lớp — AI viết / Đẩy hàng loạt cũng chỉ tính lớp đang hiện"><option value="">Tất cả lớp</option></select></div>' +
+    '<div class="kt-slot" data-kslot="day"><div class="kt-day"><button data-kd="-1" aria-label="Ngày trước"><i class="bi bi-chevron-left"></i></button><button type="button" class="kt-dbtn" id="ktDbtn" aria-haspopup="dialog" aria-expanded="false" title="Mở lịch chọn ngày"><span id="ktDl"></span><i class="bi bi-chevron-down"></i></button><button data-kd="1" aria-label="Ngày sau"><i class="bi bi-chevron-right"></i></button></div><button class="kt-lnk" data-kd="0">Về hôm nay</button></div>' +
+    '<span class="kt-vsw" role="group" aria-label="Cách xem"><button type="button" data-kvw="card" aria-pressed="' + (KT.view !== 'tbl') + '" title="Mỗi lớp một thẻ, mở từng bé để nhận xét"><i class="bi bi-view-stacked"></i>Thẻ</button><button type="button" data-kvw="tbl" aria-pressed="' + (KT.view === 'tbl') + '" title="Bảng: mỗi hàng một bé, nhiều lớp — chọn nhiều bé để đặt nhanh, AI viết, Đẩy hàng loạt"><i class="bi bi-table"></i>Bảng</button></span><span id="ktTeaBox"></span><span class="sp"></span><span class="kt-stat" id="ktStat"></span><button class="kt-ico" id="ktReload" aria-label="Tải lại"><i class="bi bi-arrow-clockwise"></i></button></div><div id="ktDay" class="kt"></div>';
+  const D = $('#ktDay', B), lab = () => { const td = KT.mode === 'todo'; $$('[data-kmd]', B).forEach(x => x.setAttribute('aria-pressed', (x.dataset.kmd === 'todo') === td)); $$('[data-kslot]', B).forEach(x => { x.hidden = (x.dataset.kslot === 'todo') !== td; });
     $('#ktDl', B).innerHTML = ktThu(KT.day) + ', ' + ktDm(KT.day) + ' <small>' + (KT.day === ktToday() ? 'Hôm nay' : KT.day.slice(0, 4)) + '</small>'; $('[data-kd="0"]', B).hidden = KT.day === ktToday(); };
   /* (1.97.37) CHUYỂN TAB / ĐỔI NGÀY KHÔNG TẢI LẠI: dữ liệu từng ngày (và từng khoảng Chưa nhận xét) giữ trong phiên → mở lại hiện ngay;
      cũ hơn KT_STALE thì đọc mới NGẦM, chỉ thay khi bạn không đang gõ và không còn việc đang đẩy / AI đang viết. Bấm ⟳ = đọc mới ngay. */
-  const keyOf = () => (S.as || '') + '|' + (KT.teacher || '') + '|' + (KT.mode === 'todo' ? 'todo|' + KT.todoN + '|' : 'day|') + KT.day;
+  const keyOf = () => (S.as || '') + '|' + (KT.teacher || '') + '|' + (KT.mode === 'todo' ? 'todo|' + KT.todoN + '|' + ktToday() : 'day|' + KT.day);      // (1.98.2) “Chưa nhận xét” luôn tính tới hôm nay, không dính ô ngày của kiểu kia
   const ask1 = k => { if (KT.dp[k]) return KT.dp[k];
-    const q = KT.mode === 'todo' ? rpc('ktTodo', { n: KT.todoN, to: KT.day, teacher: KT.teacher }, { quiet: true }) : rpc('ktDay', { day: KT.day, teacher: KT.teacher }, { quiet: true });
+    const q = KT.mode === 'todo' ? rpc('ktTodo', { n: KT.todoN, to: ktToday(), teacher: KT.teacher }, { quiet: true }) : rpc('ktDay', { day: KT.day, teacher: KT.teacher }, { quiet: true });
     KT.dp[k] = q.then(d => { if (!KT.dc[k] || ktIdle(D)) KT.dc[k] = { d: d, at: Date.now() }; return d; });      // đang đẩy / gõ dở → giữ bản đang dùng, lần sau đọc lại
  const end = () => { KT.dp[k] = null; }; KT.dp[k].then(end, end); return KT.dp[k]; };
   const show = d => { KT.d = d; ktTeaPick(B, load); ktPaintDay(D);
@@ -33569,11 +33669,14 @@ function ktDayView(B) {
     catch (e) { if (!here()) return; D.innerHTML = ktErrCard(e, 1); const r = $('[data-kre]', D); if (r) r.onclick = () => load(true); }
   };
   $$('[data-kd]', B).forEach(b => { b.onclick = () => { const k = Number(b.dataset.kd); KT.day = k ? ktAdd(KT.day, k) : ktToday(); ktCalClose(); load(); }; });
-  $('#ktTodoBtn', B).onclick = () => { KT.mode = KT.mode === 'todo' ? '' : 'todo'; lsSet('ktMode', KT.mode === 'todo' ? 'todo' : 'day'); load(); };      // (1.97.24) nhớ chế độ cho lần mở sau
+  const setMode = m => { const was = KT.mode; KT.mode = m; lsSet('ktMode', m === 'todo' ? 'todo' : 'day'); ktCalClose(); if (was !== m) load(); };      // (1.97.24) nhớ kiểu xem cho lần mở sau
+  $$('[data-kmd]', B).forEach(b => { b.onclick = () => setMode(b.dataset.kmd === 'todo' ? 'todo' : ''); });
+  $('#ktN', B).onchange = e => { KT.todoN = Number(e.target.value) || 7; lsSet('ktTodoN', KT.todoN); e.target.blur(); load(); };
+  $('#ktCls', B).onchange = e => { KT.todoCls = e.target.value || ''; e.target.blur(); ktPaintDay(D); };      // (1.97.12) lọc lớp — vẽ lại ngay, không gọi máy chủ
   $$('[data-kvw]', B).forEach(b => { b.onclick = () => { if (KT.view === b.dataset.kvw) return; KT.view = b.dataset.kvw; lsSet('ktView', KT.view);      // (1.97.5) Thẻ ↔ Bảng — giữ nguyên dữ liệu đang sửa
     $$('[data-kvw]', B).forEach(x => x.setAttribute('aria-pressed', x.dataset.kvw === KT.view)); if (KT.d) ktPaintDay(D); }; });      // (1.95) bật / tắt chế độ Chưa nhận xét
   KT.reload = load;      // (1.95.1) ô khoảng ngày nằm trong thanh Chưa nhận xét
-  $('#ktDbtn', B).onclick = () => document.getElementById('ktCal') ? ktCalClose() : ktCalOpen($('.kt-day', B), d => { KT.day = d; KT.mode = ''; load(); });      // (1.97.36) chọn một ngày → xem đúng ngày đó
+  $('#ktDbtn', B).onclick = () => document.getElementById('ktCal') ? ktCalClose() : ktCalOpen($('.kt-day', B), d => { KT.day = d; load(); });
   $('#ktReload', B).onclick = () => load(true);
   load();
 }
@@ -33677,8 +33780,8 @@ function ktPaintDay(D) {
   if (d.pick) { if (stat) stat.innerHTML = ''; D.innerHTML = '<div class="kt-card kt-empty"><i class="bi bi-person-badge"></i><div>Tài khoản <b>' + esc(d.conn.name || d.conn.email) + '</b> là tài khoản văn phòng — chọn giáo viên ở ô bên trên để xem buổi học của giáo viên đó.</div></div>'; return; }
   const nAll = d.sess.reduce((a, s) => a + s.st.filter(st => !ktOut(st)).length, 0), nDone = d.sess.reduce((a, s) => a + s.st.filter(st => !ktOut(st) && ktDone(s, st)).length, 0);
   if (stat) stat.innerHTML = d.sess.length ? '<span><b>' + d.sess.length + '</b>buổi</span><span><b>' + nDone + '/' + nAll + '</b>đã nhận xét</span>' : '';
-  if (d.todo && !d.sess.length) { D.innerHTML = '<div class="kt-card kt-empty"><i class="bi bi-check2-circle"></i><div>Không còn lớp nào chưa nhận xét trong <b>' + ktTodoLab(d.n) + '</b> (' + ktDm(d.fr) + ' – ' + ktDm(d.to) + ').</div><select class="kt-sel" data-ktn aria-label="Khoảng ngày">' + KT_TODO_N.map(n => '<option value="' + n + '"' + (n === KT.todoN ? ' selected' : '') + '>' + ktTodoLab(n) + '</option>').join('') + '</select></div>';
-    const sn = $('[data-ktn]', D); sn.onchange = () => { KT.todoN = Number(sn.value) || 7; lsSet('ktTodoN', KT.todoN); if (KT.reload) KT.reload(); }; return; }
+  if (d.todo && !d.sess.length) { D.innerHTML = '<div class="kt-card kt-empty"><i class="bi bi-check2-circle"></i><div>Không còn lớp nào chưa nhận xét trong <b>' + ktTodoLab(d.n) + '</b> (' + ktDm(d.fr) + ' – ' + ktDm(d.to) + ').</div><div class="kt-sub">Muốn xem lại buổi đã xong, bấm “Theo ngày”.</div></div>';
+    const cs = $('#ktCls'); if (cs) { cs._h = ''; cs.innerHTML = '<option value="">Tất cả lớp</option>'; } return; }
   if (!d.sess.length) { D.innerHTML = '<div class="kt-card kt-empty"><i class="bi bi-calendar2-x"></i><div>Không có buổi học nào ' + ktThu(d.day) + ' ' + ktDm(d.day) + ' của <b>' + esc(d.teacher) + '</b> trên kientre.click.' + (d.teaOk === 0 ? '<br><small class="kt-sub">Chưa tìm thấy tên “' + esc(d.teacher) + '” trong danh sách giáo viên của kientre.click — app đã đọc cả ngày và lọc theo họ tên (không theo thứ tự chữ). Nếu bên đó ghi tên khác, sửa tên tài khoản Google hoặc báo giáo vụ.</small>' : '') + '</div></div>'; return; }
   const tbl = KT.view === 'tbl';      // (1.97.5) giao diện Bảng
   D.innerHTML = (KT.b && !KT.b.ai ? '<div class="kt-sub"><i class="bi bi-info-circle"></i> Trợ lý AI chưa bật — vẫn nhận xét tay và đẩy được.</div>' : '') + (d.todo ? '<div class="kt-todo-bar" id="ktTodoBar"></div>' : '') + (tbl ? ktTblHtml(d) : d.sess.map((s, i) => ktClsOn(s) ? ktSessHtml(s, i) : '').join(''));
@@ -33742,7 +33845,7 @@ function ktStuHtml(s, st, j) {
         '<div class="kt-sks" data-ksks>' + ktSkRowsHtml(s, e) + '</div>' +      // (1.97.5) kỹ năng đạt · chưa đạt · ô nhập thêm
         '<label>Ghi chú</label><div><input class="kt-note" data-knote value="' + esc(e.inp.note || '') + '" placeholder="Ghi chú nhanh cho AI" title="VD: hay sai dấu phẩy, làm nhanh bài nâng cao"></div></div>') +
       '<div class="kt-fs">' + KT_FL.map(F => '<div class="kt-f' + (e.ai && e.ai[F[0]] && e.ai[F[0]] === e.f[F[0]] ? ' ai' : '') + '"><span>' + F[1] + (e.alt && e.alt[F[0]] ? '<button type="button" data-kalt="' + F[0] + '">Phương án khác</button>' : '') + '</span><textarea data-kf="' + F[0] + '" rows="3" placeholder="' + (F[0] === 'nx' ? 'Không bắt buộc' : '') + '">' + esc(e.f[F[0]] || '') + '</textarea>' + (F[0] === 'bt' ? '<div class="kt-skw" data-kskw' + (ktSkWarn(e) ? '' : ' hidden') + '>' + ktSkWarn(e) + '</div>' : '') + '</div>').join('') + '</div>' +
-      (e.err && e.st === 'err' ? '<div class="kt-err"><i class="bi bi-exclamation-triangle"></i><span>' + esc(e.err) + '</span></div>' : '') + (ab ? '' : ktDupHtml(e)) +
+      (e.warn && e.st !== 'err' ? '<div class="kt-err w"><i class="bi bi-info-circle"></i><span>' + esc(e.warn) + '</span></div>' : '') + (e.err && e.st === 'err' ? '<div class="kt-err"><i class="bi bi-exclamation-triangle"></i><span>' + esc(e.err) + '</span></div>' : '') + (ab ? '' : ktDupHtml(e)) +
       '<div class="kt-acts">' + (st.h && st.h.length ? '<details class="kt-his"><summary><i class="bi bi-clock-history"></i> ' + st.h.length + ' buổi trước</summary>' + st.h.map(h => '<div><small>' + ktDm(h.d) + (h.att ? ' · <b>' + esc(h.att) + '</b>' : '') + (h.lc ? ' · ' + esc(h.lc) : '') + '</small>' + [h.td, h.bt, h.yeu && 'Yếu: ' + h.yeu, h.nx].filter(Boolean).map(esc).join('<br>') + '</div>').join('') + '</details>' : '') + '<span class="sp"></span>' +
         (ab ? '' : '<button class="btn sm ghost" data-kai="one"><i class="bi bi-stars"></i> ' + ktAiLab(e) + '</button>') + '<button class="btn sm" data-kpu="one"><i class="bi bi-send"></i> Đẩy</button></div></div>';
   }
@@ -33937,19 +34040,16 @@ function ktPushable(s) { return s.st.filter(st => { const e = ktEd(s, st); retur
 function ktTodoPaint() {
   const bar = $('#ktTodoBar'), d = KT.d; if (!bar || !d || !d.todo) return;
   const CL = ktClsList(d); if (KT.todoCls && !CL.some(c => c[0] === KT.todoCls)) KT.todoCls = '';      // (1.97.12) lớp đã lọc không còn trong khoảng ngày mới → bỏ lọc
-  const vis = d.sess.filter(ktClsOn);
+  const vis = d.sess.filter(ktClsOn), cs = $('#ktCls');
+  if (cs) { const h = '<option value="">Tất cả lớp (' + CL.length + ')</option>' + CL.map(c => '<option value="' + esc(c[0]) + '">' + esc(c[0]) + ' · ' + c[1] + ' buổi</option>').join(''); if (cs._h !== h) { cs._h = h; cs.innerHTML = h; } cs.value = KT.todoCls; }      // (1.98.2) ô lọc lớp nằm ở thanh trên
   const sel = d.sess.filter(ktTSel), nAi = sel.reduce((a, s) => a + ktTodoAi(s).filter(st => !ktHasCmt(ktEd(s, st).f)).length, 0), nPu = sel.reduce((a, s) => a + ktPushable(s).length, 0);
   const busy = sel.some(s => KT.ai[ktSKey(s)] && KT.ai[ktSKey(s)].busy), nLeft = vis.reduce((a, s) => a + s.st.filter(st => !ktOut(st) && !ktDone(s, st)).length, 0);
   const nOpen = vis.filter(s => s.st.some(st => !ktOut(st) && !ktDone(s, st))).length;
   const nNa = vis.reduce((a, s) => a + ktNaN(s).length, 0);
   bar.innerHTML = '<div><b>' + (nOpen ? nOpen + ' lớp chưa nhận xét xong' : nNa ? 'Các bé có mặt đã nhận xét xong' : 'Đã xong cả ' + vis.length + ' lớp') + '</b><div class="kt-sub">' + ktDm(d.fr) + ' – ' + ktDm(d.to) + ' · còn ' + nLeft + ' bé' + (nNa ? ' · ' + nNa + ' bé chưa điểm danh' : '') + ' · đang chọn ' + sel.length + ' lớp' + (KT.todoCls ? ' · đang lọc lớp ' + esc(KT.todoCls) : '') + '</div></div><span class="sp"></span>' +
-    '<select class="kt-sel" data-ktn aria-label="Khoảng ngày">' + KT_TODO_N.map(n => '<option value="' + n + '"' + (n === KT.todoN ? ' selected' : '') + '>' + ktTodoLab(n) + '</option>').join('') + '</select>' +
-    '<select class="kt-sel" data-ktcls aria-label="Lọc lớp" title="Chỉ hiện một lớp — AI viết / Đẩy hàng loạt cũng chỉ tính lớp đang hiện"><option value="">Tất cả lớp (' + CL.length + ')</option>' + CL.map(c => '<option value="' + esc(c[0]) + '"' + (c[0] === KT.todoCls ? ' selected' : '') + '>' + esc(c[0]) + ' · ' + c[1] + ' buổi</option>').join('') + '</select>' +
     '<button class="btn sm ghost" data-ktall>' + (sel.length === vis.length ? 'Bỏ chọn hết' : 'Chọn hết') + '</button>' +
     '<button class="btn sm" data-ktai' + (sel.length && !busy ? '' : ' disabled') + ' title="AI viết cho các bé chưa có nhận xét ở mọi lớp đã chọn (theo kỹ năng đã chọn của lớp / bé nếu có)"><i class="bi bi-stars"></i> AI viết ' + sel.length + ' lớp' + (nAi ? ' · ' + nAi + ' bé' : '') + '</button>' +
     '<button class="btn sm pri" data-ktpu' + (nPu ? '' : ' disabled') + '><i class="bi bi-send"></i> Đẩy ' + nPu + ' nhận xét</button>';
-  $('[data-ktn]', bar).onchange = e => { KT.todoN = Number(e.target.value) || 7; lsSet('ktTodoN', KT.todoN); if (KT.reload) KT.reload(); };
-  $('[data-ktcls]', bar).onchange = e => { KT.todoCls = e.target.value || ''; ktPaintDay($('#ktDay')); };      // (1.97.12) lọc lớp — vẽ lại ngay, không gọi máy chủ
   $('[data-ktall]', bar).onclick = () => { const on = sel.length !== vis.length; vis.forEach(s => { KT.tsel[ktSKey(s)] = on; }); ktPaintDay($('#ktDay')); };
   $('[data-ktai]', bar).onclick = async () => { const L = sel.filter(s => !(KT.ai[ktSKey(s)] && KT.ai[ktSKey(s)].busy));
     for (const s of L) { const st = ktTodoAi(s).filter(x => !ktHasCmt(ktEd(s, x).f)); if (st.length) await ktAiRun(s, st, { quiet: 1 }); }      // gửi lần lượt từng lớp — AI trả về lớp nào thì hiện lớp đó
@@ -34016,7 +34116,7 @@ function ktPushRun(s, L, o) { o = o || {}; KT.sty = null;
   const cs = s.core && (set || lc) ? { core: s.core, lc: lc, nohw: ktCNh(s) ? 1 : 0, set: set ? 1 : 0 } : null;
   queueRpc('ktPush', Object.assign({ day: ktSDay(s), teacher: KT.teacher, items: items }, cs ? { cs: cs } : {}), { label: 'Đẩy ' + items.length + ' nhận xét sang kientre.click' }).then(r => {
     let ok = 0; (r.res || []).forEach(x => { const st = s.st.find(y => y.code === x.code); if (!st) return; const e = ktEd(s, st);
-      if (x.ok) { ok++; e.st = 'pushed'; e.dirty = false; e.err = ''; st.rid = x.rid; st.st = 'marked'; st.f = Object.assign({}, e.f); KT.op[ktKey(s, st)] = false; } else { e.st = 'err'; e.err = x.err; KT.op[ktKey(s, st)] = true; } });
+      if (x.ok) { ok++; e.st = 'pushed'; e.dirty = false; e.err = ''; e.warn = x.warn || ''; st.rid = x.rid; st.st = 'marked'; st.f = Object.assign({}, e.f); KT.op[ktKey(s, st)] = false; } else { e.st = 'err'; e.err = x.err; e.warn = ''; KT.op[ktKey(s, st)] = true; } });
     items.forEach(it => { delete KT.push[ktSDay(s) + '|' + s.cls + '|' + it.code]; });
     ktRepaintSess(s); toast((KT.d && KT.d.todo ? s.cls + ' ' + ktDm(ktSDay(s)) + ': ' : '') + (ok === items.length ? 'Đã đẩy ' + ok + ' nhận xét sang kientre.click' + ((r.res || []).some(x => x.warn) ? ' · ' + (r.res || []).find(x => x.warn).warn : '') : 'Đẩy được ' + ok + '/' + items.length + ' — xem lỗi dưới từng bé') + (r.as && !r.asMe ? ' · ghi bằng tài khoản ' + r.as : '') + (r.cw ? ' · ' + r.cw : ''), ok === items.length && !r.cw ? 'ok' : 'warn');      // (1.97.12) nhận xét ghi bằng tài khoản giáo viên dạy buổi
   }).catch(e => { items.forEach(it => { delete KT.push[ktSDay(s) + '|' + s.cls + '|' + it.code]; }); ktRepaintSess(s); if (e.code === 'KTAUTH') toast(e.message, 'err', 0, 'kt/conn'); else fail(e); });
@@ -34091,7 +34191,7 @@ function ktTblRowHtml0(s, st, j) {
     '<td><div class="kt-cell kt-tdw">' + ktTdChips(e, (KT.b && KT.b.td) || {}) + '</div></td>' +      // (1.97.20) chia hai bên: khen · cần nhắc
     '<td><div class="kt-cell" data-tsk="sk">' + ktSkChips(s, e, 'sk') + '</div></td><td><div class="kt-cell" data-tsk="skx">' + ktSkChips(s, e, 'skx') + '</div></td>' +
     KT_FL.map(tx).join('') +
-    '<td class="c-st">' + ktStatus(s, st) + (e.st === 'err' && e.err ? '<div class="kt-terr"><i class="bi bi-exclamation-triangle"></i> ' + esc(e.err) + '</div>' : '') + '<div class="kt-acts kt-ra"><button class="btn sm" data-kai="one" title="AI viết riêng bé này"><i class="bi bi-stars"></i> ' + ktAiLab(e).replace('AI viết', 'AI') + '</button><button class="btn sm" data-kclr="one" title="Xoá sạch 3 ô nhận xét của bé này để viết lại" aria-label="Xoá nhận xét"><i class="bi bi-eraser"></i></button><button class="btn sm" data-kpu="one" title="Đẩy nhận xét của bé này" aria-label="Đẩy"><i class="bi bi-send"></i></button></div></td></tr>';      // (1.97.30) ba nút cùng cỡ, thẳng hàng
+    '<td class="c-st">' + ktStatus(s, st) + (e.st === 'err' && e.err ? '<div class="kt-terr"><i class="bi bi-exclamation-triangle"></i> ' + esc(e.err) + '</div>' : e.warn ? '<div class="kt-terr w"><i class="bi bi-info-circle"></i> ' + esc(e.warn) + '</div>' : '') + '<div class="kt-acts kt-ra"><button class="btn sm" data-kai="one" title="AI viết riêng bé này"><i class="bi bi-stars"></i> ' + ktAiLab(e).replace('AI viết', 'AI') + '</button><button class="btn sm" data-kclr="one" title="Xoá sạch 3 ô nhận xét của bé này để viết lại" aria-label="Xoá nhận xét"><i class="bi bi-eraser"></i></button><button class="btn sm" data-kpu="one" title="Đẩy nhận xét của bé này" aria-label="Đẩy"><i class="bi bi-send"></i></button></div></td></tr>';      // (1.97.30) ba nút cùng cỡ, thẳng hàng
 }
 function ktTblBind(D) {
   const d = KT.d; d.sess.forEach((s, i) => ktTblBindSess(D, s, i));

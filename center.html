@@ -74,7 +74,7 @@ const KPS = (() => {
     async tidy() { try { const all = []; await tx('readonly', s => { const c = s.openCursor(); c.onsuccess = () => { const k = c.result; if (k) { all.push([k.key, k.value.at, k.value.n || 0]); k.continue(); } }; return c; });
       const old = Date.now() - 4 * 86400000; let tot = all.reduce((a, x) => a + x[2], 0); const drop = [];
       all.sort((a, b) => a[1] - b[1]).forEach(x => { if (x[1] < old || tot > 400e6) { drop.push(x[0]); tot -= x[2]; } });
-      if (drop.length) await tx('readwrite', s => { drop.forEach(k => s.delete(k)); }); } catch (e) {} }
+      if (drop.length) await tx('readwrite', s => { drop.forEach(k => s.delete(k)); }); return tot; } catch (e) { return 0; } }
   };
 })();
 /** (1.80.55) LINK VỪA TẠO TRÊN MÁY: ghi sẵn thông tin link (đánh dấu pend) vào kho — trang link mở trên máy này vẽ ngay danh sách tài liệu,
@@ -93,14 +93,21 @@ function kpsPendLink(token, o) {
 async function kpsPrefetch() {
   if (kpsPrefetch.run || typeof rpc !== 'function' || typeof partsGet !== 'function' || typeof S === 'undefined' || !S.me || S.me.preview || S.me.guest) return;
   if (navigator.connection && navigator.connection.saveData) return;
+  /* (1.98.2) TIẾT KIỆM HẠN MỨC DRIVE: nhiều tab cùng máy chỉ một tab tải sẵn · một tệp dùng cho nhiều bé chỉ tải một lần · kho gần đầy thì thôi (trước: đầy → xoá bớt → 20 phút sau tải lại, lặp mãi)
+     · tệp hỏng 2 lần thì 12 giờ sau mới thử lại */
+  const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) {} return null; };
+  if (Date.now() - (Number(ls('kpsRun')) || 0) < 15 * 60000) return; ls('kpsRun', String(Date.now()));
+  let FL = {}; try { FL = JSON.parse(ls('kpsFail') || '{}') || {}; } catch (e) {}
+  const bad = f => { const x = FL[KPS.key(f.id, f.m)]; return !!x && x.n >= 2 && Date.now() - x.at < 12 * 3600000; };
+  const fail1 = f => { const k = KPS.key(f.id, f.m); FL[k] = { n: ((FL[k] || {}).n || 0) + 1, at: Date.now() }; const K = Object.keys(FL); if (K.length > 80) delete FL[K[0]]; ls('kpsFail', JSON.stringify(FL)); };
   kpsPrefetch.run = true;
   try {
-    await KPS.tidy();
-    const r = await rpc('myLinkFiles', {}, { quiet: true }), Q = [];
-    for (const L of r.links || []) { if (L.open) KPS.metaPut(L.token, L.open); for (const f of L.files) if (!await KPS.has(f.id, f.m)) Q.push({ t: L.token, f: f }); }
+    if (await KPS.tidy() > 340e6) return;
+    const r = await rpc('myLinkFiles', {}, { quiet: true }), Q = [], seen = {};
+    for (const L of r.links || []) { if (L.open) KPS.metaPut(L.token, L.open); for (const f of L.files) { const k = KPS.key(f.id, f.m); if (seen[k] || bad(f)) continue; seen[k] = 1; if (!await KPS.has(f.id, f.m)) Q.push({ t: L.token, f: f }); } }
     const one = async () => { while (Q.length) { const o = Q.shift();
       try { const x = await partsGet((fn, pl) => rpc(fn, pl, { quiet: true }), 'shareFile', { t: o.t, id: o.f.id }, o.f.t === 'pdf' && o.f.s ? Math.ceil(o.f.s / 3) * 4 : 0);
-        if (x && x.type === 'pdf' && x.b64) await KPS.put(o.f.id, o.f.m, b64bytes(x.b64)); } catch (e) { console.warn('tải sẵn', o.f.id, e && e.message); } } };
+        if (x && x.type === 'pdf' && x.b64) await KPS.put(o.f.id, o.f.m, b64bytes(x.b64)); if (!await KPS.has(o.f.id, o.f.m)) fail1(o.f); } catch (e) { fail1(o.f); console.warn('tải sẵn', o.f.id, e && e.message); } } };
     await Promise.all([one(), one()]);
     kpsPrefetch.at = Date.now();
   } catch (e) { console.warn('tải sẵn tài liệu', e && e.message); }
