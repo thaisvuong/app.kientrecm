@@ -12,7 +12,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Kiến Trẻ">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <script>window.KT_EXEC = "https://script.google.com/macros/s/AKfycbxKXWv9Jg4KnV2ydW9tXWEsZsJIy1Ai07aHrY-cqF1i0t-RYl7xEcjsv2HuNtLC_7c/exec"; window.KT_BUILD = "2026-12-02T23:10:02.709Z";</script>
+  <script>window.KT_EXEC = "https://script.google.com/macros/s/AKfycbxKXWv9Jg4KnV2ydW9tXWEsZsJIy1Ai07aHrY-cqF1i0t-RYl7xEcjsv2HuNtLC_7c/exec"; window.KT_BUILD = "2026-12-03T04:00:39.024Z";</script>
   <script>
 /* Kiến Trẻ — APP CHẠY THẲNG TRÊN TÊN MIỀN (kientre-internal.click)
    Trang này là chính giao diện app (dựng từ src/ bằng tools/build-static.js), nằm trên GitHub Pages — không còn khung Apps Script:
@@ -9159,7 +9159,7 @@ function navItems(lay) {
   const mgr = can('classes.manage');
   const tut = isTutor();
   let items = lay.items.map(x => (x.tm && mgr && x.t === x.dt ? Object.assign({}, x, { t: x.tm }) : tut && x.tt && x.t === x.dt ? Object.assign({}, x, { t: x.tt, i: x.ti }) : x))
-    .filter(x => !x.hide && (canAny(x.cap) || (x.alt && S.boot && S.boot[x.alt])) && !(x.nm && can(x.nm)) && (!x.on || (S.boot && S.boot[x.on])) && (!x.off || !(S.boot && S.boot[x.off])) && (!x.tut || tut) && !(x.nt && tut) && (!modOf(x.r) || !S.mod || modOf(x.r) === S.mod) && (!x.multi || nMods > 1 || tutApps()));
+    .filter(x => !x.hide && (canAny(x.cap) || (x.alt && S.boot && S.boot[x.alt])) && !(x.nm && can(x.nm)) && (!x.on || (S.boot && S.boot[x.on])) && (!x.off || !(S.boot && S.boot[x.off])) && (x.r !== 'ai' || aiTabOk()) && (!x.tut || tut) && !(x.nt && tut) && (!modOf(x.r) || !S.mod || modOf(x.r) === S.mod) && (!x.multi || nMods > 1 || tutApps()));
   if (!isTutor() && S.mod === 'tutor') { const at = [], sub = []; items.forEach((x, i) => { if (CM_ORDER.indexOf(x.r) >= 0) { at.push(i); sub.push(x); } }); sub.sort((a, b) => CM_ORDER.indexOf(a.r) - CM_ORDER.indexOf(b.r)); items = items.slice(); at.forEach((i, k) => { items[i] = sub[k]; });
     items = items.map(x => CM_SEC[x.r] ? Object.assign({}, x, { sec: CM_SEC[x.r] }) : x); }
   if (isTutor()) items = items.slice().sort((a, b) => { const ia = TUT_ORDER.indexOf(a.r), ib = TUT_ORDER.indexOf(b.r); return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib); });
@@ -9668,6 +9668,7 @@ async function go(route, opt) {
   bnShow();
   route = String(route || 'home').replace(/^\/+|\/+$/g, '') || 'home';
   route = routeAlias(route);      // (1.43.2) cài đặt của Quản trị đã ra thanh bên — đường dẫn / thông báo cũ
+  if (/^ai(\/|$)/.test(route) && S.me && !S.me.guest && S.boot && S.boot.ai && !aiTabOk()) { const a0 = route.slice(3); setTimeout(() => botFromAi(a0), opt.replace ? 1200 : 0); if (S.route && !/^ai(\/|$)/.test(S.route)) return; route = 'today'; }      // (1.98.3) gia sư không có trang Trợ lý: link cũ (chuông, mail, dấu trang) → mở robot đúng cuộc hỏi
   let key = route.split('/')[0];
   if (!ROUTES[key]) { key = 'home'; route = 'home'; }
   if (!canAny(ROUTES[key].cap)) { if (key !== 'home') toast('Bạn không có quyền vào trang này', 'warn'); route = homeRoute(); key = route; }
@@ -10088,7 +10089,7 @@ function viewTutorHome(v) {
     '<section class="card tn-an" id="tnAn"></section>' +
     '<div id="hTodo"></div>' +
     // (1.77.23) bỏ thẻ “Mới dùng app? Xem hướng dẫn” → có Trợ lý AI thì mời hỏi AI (AI đọc tài liệu hướng dẫn nội bộ), không có thì ẩn
-    (S.boot && S.boot.ai && canAny(['ai.tutor', 'ai.admin', 'ai.log', 'settings.manage']) ? '<button type="button" class="tn-gd" data-go="ai"><i class="bi bi-robot"></i><span><b>Cần giúp?</b><small>Hỏi Trợ lý AI — cách dùng app, tài liệu cho bé, in tài liệu…</small></span><i class="bi bi-chevron-right"></i></button>' : '') + '</div>';
+    (S.boot && S.boot.ai && canAny(['ai.tutor', 'ai.admin', 'ai.log', 'settings.manage']) ? '<button type="button" class="tn-gd" ' + (aiTabOk() ? 'data-go="ai"' : 'onclick="event.stopPropagation();botOpen()"') + '><i class="bi bi-robot"></i><span><b>Cần giúp?</b><small>Hỏi Trợ lý AI — cách dùng app, tài liệu cho bé, in tài liệu…</small></span><i class="bi bi-chevron-right"></i></button>' : '') + '</div>';
   v.onclick = e => {
     const hp = e.target.closest('[data-hmpr]'); if (hp && CL.d) { clPbOpen(CL.d.sessions, hp); return; }
     const ht = e.target.closest('[data-hmt]'); if (ht && CL.d) { const x = CL.d.sessions.find(z => z.id === ht.dataset.hmt); if (x) clAct(ht, 'taught', x, paint); }
@@ -22680,11 +22681,19 @@ async function apPreview(x) {
 .ax-think{ display:inline-flex; flex-direction:column; gap:6px; font-size:14px; min-height:24px; max-width:100% }
 .ax-th1{ display:inline-flex; align-items:center; gap:10px; flex-wrap:wrap }
 /* (1.98.2) đang tra nguồn nào: viền sáng chạy quanh + chồng biểu tượng nguồn */
-.ax-think.g .ax-th1{ align-self:flex-start; padding:9px 16px 9px 10px; border:2px solid transparent; border-radius:6px 20px 20px 20px; background:linear-gradient(var(--surface), var(--surface)) padding-box, conic-gradient(from var(--axa, 0deg), #4F8CFF, #8B5CF6, #EC6AA8, color-mix(in oklab, var(--border) 60%, transparent) 55%, color-mix(in oklab, var(--border) 60%, transparent) 85%, #4F8CFF) border-box; animation:axEdge 3s linear infinite }
 @property --axa{ syntax:'<angle>'; inherits:false; initial-value:0deg } @keyframes axEdge{ to{ --axa:360deg } }
-.ax-srcs{ display:inline-flex; align-items:center; padding-left:7px } .ax-sc{ width:26px; height:26px; margin-left:-7px; border-radius:50%; display:grid; place-items:center; background:var(--sc); color:#fff; font-size:12.5px; box-shadow:0 0 0 2px var(--surface); opacity:.4; transition:transform .25s, opacity .25s } .ax-sc::before{ line-height:1 }
-.ax-sc.dn{ opacity:1 } .ax-sc.on{ opacity:1; transform:translateY(-3px) scale(1.16); z-index:1 }
-.ax-dn{ display:flex; flex-wrap:wrap; gap:4px 12px; padding-left:4px; font-size:12.5px; color:var(--muted) } .ax-dn:empty{ display:none } .ax-dn span{ display:inline-flex; align-items:center; gap:5px; animation:axStep .35s ease-out both } .ax-dn i{ color:var(--ok) }
+/* (1.98.3) ĐANG TRA kiểu Google: viên trắng, viền sáng chạy quanh + quầng mờ, chữ + tối đa 3 biểu tượng nhỏ chồng nhau chạy qua (biểu tượng cũ trôi ra trái, mới vào từ phải) */
+.ax-think.g .ax-th1{ position:relative; display:inline-flex; flex-wrap:nowrap; align-items:center; gap:11px; max-width:100%; padding:13px 20px 13px 18px; border-radius:7px 26px 26px 26px; background:var(--surface); isolation:isolate }
+.ax-think.g .ax-th1::before, .ax-think.g .ax-th1::after{ content:''; position:absolute; inset:-2px; z-index:-1; border-radius:9px 28px 28px 28px; background:conic-gradient(from var(--axa, 0deg), transparent 0 8%, #4F8CFF 20%, #7C6BFF 32%, #B08CFF 40%, transparent 56% 100%); animation:axEdge 2.6s linear infinite }
+.ax-think.g .ax-th1::before{ inset:-1px; z-index:-2; background:color-mix(in oklab, var(--border) 60%, transparent); animation:none } .ax-think.g .ax-th1::after{ z-index:-2 }
+.ax-think.g .ax-gl{ position:absolute; inset:-5px; z-index:-3; border-radius:12px 30px 30px 30px; background:conic-gradient(from var(--axa, 0deg), transparent 0 6%, #4F8CFF 20%, #8B7BFF 36%, transparent 58% 100%); filter:blur(8px); opacity:.6; animation:axEdge 2.6s linear infinite; pointer-events:none }
+.ax-think.g .ax-bk{ position:absolute; inset:0; z-index:-1; border-radius:inherit; background:var(--surface) }
+.ax-think.g .ax-shim{ font-size:15px; line-height:1.35; font-weight:500; min-width:0 }
+.axr-w{ --p:25px; --c:25px; position:relative; flex:none; width:calc(var(--p) * var(--v)); height:var(--c); overflow:hidden; border-radius:99px; transition:width .3s }
+.axr-rl{ position:absolute; top:0; left:0; display:flex; width:max-content; margin-left:calc(var(--p) * -1 * var(--n)); animation:calc(var(--t) * var(--n)) linear var(--d, 0s) infinite both }
+.axr-ic{ flex:none; width:var(--c); height:var(--c); margin-right:calc(var(--p) - var(--c)); border-radius:50%; display:grid; place-items:center; background:linear-gradient(150deg, color-mix(in oklab, var(--sc) 68%, #fff), var(--sc) 70%); box-shadow:inset 0 0 0 1px rgba(255,255,255,.28); scale:.96 } .axr-ic svg{ width:15px; height:15px; display:block; overflow:visible }
+.axr-w.one .axr-rl{ animation:none; margin-left:0 } .axr-w.one .axr-ic{ animation:axOne 1.5s cubic-bezier(.5,0,.3,1.4) infinite } @keyframes axOne{ 0%, 55%, 100%{ scale:1; rotate:0deg } 25%{ scale:.82; rotate:-14deg } 40%{ scale:1.06; rotate:8deg } }
+.br-ri .ax-think.g .ax-th1, .fbt-aih .ax-think.g .ax-th1{ padding:8px 14px } .br-ri .ax-think.g .ax-shim{ font-size:13px }
 .ax-orb{ position:relative; width:22px; height:22px; flex:none; animation:axSpin 3.2s cubic-bezier(.45,.05,.55,.95) infinite }
 .ax-orb::before{ content:''; position:absolute; inset:-5px; border-radius:50%; background:radial-gradient(circle, color-mix(in oklab, #7C5CFF 34%, transparent) 0%, transparent 68%); animation:axGlow 1.8s ease-in-out infinite }
 .ax-orb svg{ position:relative; width:100%; height:100%; display:block; animation:axStar 3.2s ease-in-out infinite }
@@ -22713,7 +22722,7 @@ async function apPreview(x) {
 @keyframes axStep{ from{ opacity:0; transform:translateX(-6px) } to{ opacity:1; transform:none } }
 @keyframes axBlink{ 0%,100%{ opacity:.35 } 50%{ opacity:1 } }
 .ax-tip{ font-size:11.5px; color:var(--muted); margin-left:32px }
-@media (prefers-reduced-motion: reduce){ .ax-think.g .ax-th1, .ax-dn span, .ax-orb, .ax-orb::before, .ax-orb svg, .ax-d, .ax-shim, .ax-st, .ax-st.now i{ animation:none } .ax-shim{ color:var(--ink-2); background:none } }
+@media (prefers-reduced-motion: reduce){ .axr-rl, .axr-ic, .ax-gl, .ax-think.g .ax-th1::after, .ax-orb, .ax-orb::before, .ax-orb svg, .ax-d, .ax-shim, .ax-st, .ax-st.now i{ animation:none } .ax-shim{ color:var(--ink-2); background:none } }
 /* — tổng quan — */
 .ax-kpis{ display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); gap:12px }
 .ax-kpi{ padding:14px 16px; border-radius:var(--r-l); background:var(--surface); border:1px solid var(--border); display:flex; flex-direction:column; gap:4px; min-width:0 }
@@ -23182,7 +23191,7 @@ const AI_ORB = '<svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradien
 const AI_STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="axStarG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4F8CFF"/><stop offset=".55" stop-color="#8B5CF6"/><stop offset="1" stop-color="#EC6AA8"/></linearGradient></defs><path fill="url(#axStarG)" d="M12 1.5c.5 4.6 1.4 6.9 3 8.5 1.6 1.6 3.9 2.5 8.5 3-4.6.5-6.9 1.4-8.5 3-1.6 1.6-2.5 3.9-3 8.5-.5-4.6-1.4-6.9-3-8.5-1.6-1.6-3.9-2.5-8.5-3 4.6-.5 6.9-1.4 8.5-3 1.6-1.6 2.5-3.9 3-8.5z"/></svg>';
 function aiThinkPlan(q) {
   const f = fold(q || ''), L = ['Đang đọc câu hỏi'];
-  if (/\bbe\b|lop |gia su|tien do|cham/.test(f)) L.push('Đang xem hồ sơ, lộ trình và các buổi đã học');
+  if (/\bbe\b|lop |gia su|tien do|cham/.test(f)) L.push('Đang xem hồ sơ bé', 'Đang xem lộ trình', 'Đang xem các buổi học');
   if (/link|lien ket|xin tai lieu|tai lieu tam|xin phieu|xin bai/.test(f)) L.push('Đang chọn topic phù hợp trong lộ trình', 'Đang chuẩn bị link tạm');
   else if (/tai lieu|phieu|bai tap|de thi|topic|on tap|giao an/.test(f)) L.push('Đang tìm tài liệu trong thư viện');
   if (/so sanh|thong ke|bao nhieu|be nao|danh sach|xep hang/.test(f)) L.push('Đang đếm và so sánh số liệu');
@@ -23192,7 +23201,7 @@ function aiThinkPlan(q) {
 }
 /* ══ (1.98.2) ĐANG TRA NGUỒN NÀO — kiểu Google: “Đang tra Lộ trình” + chồng biểu tượng các nguồn, nguồn đang tra nổi lên, nguồn đã tra thành ✓ bên dưới.
    Nguồn lấy từ ĐÚNG phần dữ liệu máy chủ đã gom cho lượt hỏi (r.ctx → aiThinkSeen) ngay khi máy chủ nhận câu hỏi; trước đó đoán theo câu hỏi / loại việc. ══ */
-const AI_SRC = { st: ['bi-person-vcard-fill', '#2F6FDE', 'hồ sơ bé'], road: ['bi-signpost-split-fill', '#4F46E5', 'lộ trình'], ses: ['bi-calendar3', '#0E9F6E', 'buổi học'], kgs: ['bi-mortarboard-fill', '#036528', 'Kiến Gia Sư'], kt: ['bi-wind', '#E4572E', 'kientre.click'],
+const AI_SRC = { st: ['bi-person-vcard-fill', '#2F6FDE', 'hồ sơ bé'], road: ['bi-signpost-split-fill', '#F08C00', 'lộ trình'], ses: ['bi-calendar3', '#0E9F6E', 'buổi học'], kgs: ['bi-mortarboard-fill', '#036528', 'Kiến Gia Sư'], kt: ['bi-wind', '#E4572E', 'kientre.click'],
   lib: ['bi-collection-fill', '#8B5CF6', 'thư viện'], req: ['bi-chat-left-text-fill', '#C2740A', 'yêu cầu gia sư'], sum: ['bi-bar-chart-fill', '#0891B2', 'số liệu các lớp'], sch: ['bi-building-fill', '#BE185D', 'tiến độ trên trường'], guide: ['bi-book-fill', '#475569', 'hướng dẫn'],
   app: ['bi-grid-fill', '#64748B', 'chức năng app'], web: ['bi-globe2', '#1A73E8', 'web'], link: ['bi-link-45deg', '#0F766E', 'hạn mức link'], print: ['bi-printer-fill', '#475569', 'tệp in'], task: ['bi-kanban-fill', '#7C3AED', 'Kiến Task'], file: ['bi-file-earmark-text-fill', '#B91C1C', 'tệp đính kèm'], mem: ['bi-lightbulb-fill', '#B45309', 'bộ nhớ'] };
 const AI_SRC_KIND = { assign: ['st', 'road', 'ses', 'sch', 'kgs', 'req'], route: ['road', 'kgs', 'ses', 'sch'], match: ['ses', 'kgs', 'road'], pmap: ['road', 'kgs'], reqs: ['req', 'ses', 'st'], grade: ['file', 'guide'], task: ['task'], rep: ['sum', 'ses'], kt: ['kt'], brain: ['mem', 'guide'] };
@@ -23215,27 +23224,61 @@ function aiThinkSeen(t0, ctx) { const L = aiThinkCtx(ctx); if (t0 && L.length) {
 function aiThinkPlan2(kind, t0, steps) {
   if (kind === 'open' || kind === 'ping') return { src: [], L: steps && steps.length ? steps : AI_THINK[kind] || ['Đang tải'] };
   const real = AI_RC[t0], tail = AI_TAIL[kind] || ['Đang đối chiếu các nguồn', 'Đang soạn câu trả lời', 'Đang kiểm lại'];
-  if (real) return { src: real.map((x, i) => ({ k: x.k, t: x.t, i: i })), L: real.map(x => 'Đang tra ' + x.t).concat(tail) };
-  if (steps && steps.length) { const src = []; steps.forEach((s, i) => AI_SRC_RE.forEach(r => { if (r[1].test(s.toLowerCase()) && !src.some(x => x.k === r[0])) src.push({ k: r[0], t: AI_SRC[r[0]][2], i: i }); })); if (!src.length && AI_SRC_KIND[kind]) AI_SRC_KIND[kind].slice(0, 1).forEach(k => src.push({ k: k, t: AI_SRC[k][2], i: 0 })); return { src: src, L: steps }; }
-  const K = AI_SRC_KIND[kind]; if (K) return { src: K.map((k, i) => ({ k: k, t: AI_SRC[k][2], i: i })), L: K.map(k => 'Đang tra ' + AI_SRC[k][2]).concat(tail) };
-  const L = AI_THINK[kind] || AI_THINK.chat, src = []; L.forEach((s, i) => AI_SRC_RE.forEach(r => { if (r[1].test(s.toLowerCase()) && !src.some(x => x.k === r[0])) src.push({ k: r[0], t: AI_SRC[r[0]][2], i: i }); })); return { src: src, L: L };
+  if (real) { const R = aiSrcPick(real); return { src: R.map((x, i) => ({ k: x.k, t: x.t, i: i })), L: R.map(x => 'Đang tra ' + (x.k === 'st' && x.t.length <= 20 ? x.t : AI_SRC[x.k][2])).concat(tail) }; }
+  if (steps && steps.length) { const src = []; steps.forEach((s, i) => AI_SRC_RE.forEach(r => { if (r[1].test(s.toLowerCase()) && !src.some(x => x.k === r[0])) src.push({ k: r[0], t: AI_SRC[r[0]][2], i: i }); })); if (!src.length && AI_SRC_KIND[kind]) AI_SRC_KIND[kind].slice(0, 1).forEach(k => src.push({ k: k, t: AI_SRC[k][2], i: 0 })); return { src: aiSrcPick(src), L: steps }; }
+  const K = AI_SRC_KIND[kind] && AI_SRC_KIND[kind].slice(0, AI_SRC_MAX); if (K) return { src: K.map((k, i) => ({ k: k, t: AI_SRC[k][2], i: i })), L: K.map(k => 'Đang tra ' + AI_SRC[k][2]).concat(tail) };
+  const L = AI_THINK[kind] || AI_THINK.chat, src = []; L.forEach((s, i) => AI_SRC_RE.forEach(r => { if (r[1].test(s.toLowerCase()) && !src.some(x => x.k === r[0])) src.push({ k: r[0], t: AI_SRC[r[0]][2], i: i }); })); return { src: aiSrcPick(src), L: L };
 }
-function aiThinkHtml(P, i) {
-  return '<span class="ax-th1"><span class="ax-orb">' + AI_ORB + '</span><span class="ax-shim">' + esc(P.L[i]) + '…</span>' + (P.src.length ? '<span class="ax-srcs" aria-hidden="true">' + P.src.map(x => '<i class="ax-sc bi ' + AI_SRC[x.k][0] + '" style="--sc:' + AI_SRC[x.k][1] + '" title="' + esc(x.t) + '"></i>').join('') + '</span>' : '') + '</span><span class="ax-dn"></span>';
+/* (1.98.3) biểu tượng nguồn VẼ RIÊNG (hai lớp trắng đặc / trắng mờ trên ô bóng màu) — thay bi-* đặt trên đĩa tròn */
+const AI_GL = (() => { const w = d => '<path d="' + d + '" fill="#fff"/>', h = d => '<path d="' + d + '" fill="#fff" opacity=".55"/>', l = (d, k, o) => '<path d="' + d + '" fill="none" stroke="#fff" stroke-width="' + (k || 2) + '" stroke-linecap="round" stroke-linejoin="round"' + (o ? ' opacity="' + o + '"' : '') + '/>', c = (x, y, r, o) => '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="#fff"' + (o ? ' opacity="' + o + '"' : '') + '/>', r = (x, y, a, b, q, o) => '<rect x="' + x + '" y="' + y + '" width="' + a + '" height="' + b + '" rx="' + q + '" fill="#fff"' + (o ? ' opacity="' + o + '"' : '') + '/>';
+  return {
+    st: r(2, 4, 20, 16, 4, .4) + c(8.6, 10, 2.7) + w('M4.4 17.4c.3-2.7 2-4 4.2-4s3.9 1.3 4.2 4z') + l('M15.4 9.4h3.6M15.4 13.2h3.6', 1.9),
+    road: l('M6 19.5c8.5 0 11-2.6 11-5.6S8 10.6 8 7.6 11 4 14 4', 2.6, .55) + c(5.4, 19.4, 2.7) + w('M18 1.2a4.3 4.3 0 0 1 4.3 4.3c0 2.9-4.3 6.6-4.3 6.6s-4.3-3.7-4.3-6.6A4.3 4.3 0 0 1 18 1.2z') + '<circle cx="18" cy="5.5" r="1.6" fill="var(--sc)"/>',
+    ses: r(2.5, 4.5, 19, 17, 4, .5) + w('M6.5 4.5h11a4 4 0 0 1 4 4v1.3h-19V8.5a4 4 0 0 1 4-4z') + l('M7.5 2.4v3.6M16.5 2.4v3.6', 2.2) + l('M8 15.4l2.8 2.7 5.2-5.2', 2.4),
+    kgs: w('M12 3.4 23 8.7 12 14 1 8.7z') + h('M5.4 12.2v4.6c0 1.9 3 3.4 6.6 3.4s6.6-1.5 6.6-3.4v-4.6L12 15.6z') + l('M21.2 9.6v6.6', 1.8) + c(21.2, 17.4, 1.5),
+    kt: w('M14.6 1.8 21 9 9.6 15.2 8 6.4z') + h('M14.6 1.8 9.6 15.2 8 6.4z') + l('M9.6 15.2c-1.6 2.6-4.2 1-4.8 3.2s-2.4 2.8-3 3.2', 1.9),
+    lib: r(2.4, 4, 5.4, 16.5, 1.6) + r(9, 4, 5.4, 16.5, 1.6, .55) + '<rect x="15.2" y="4.4" width="5.2" height="16.3" rx="1.6" fill="#fff" transform="rotate(-11 17.8 12.5)"/>' + '<path d="M3.9 8h2.4M3.9 16.6h2.4" stroke="var(--sc)" stroke-width="1.4" stroke-linecap="round"/>',
+    req: w('M6 3.2h12a4 4 0 0 1 4 4v6.2a4 4 0 0 1-4 4h-6.4L6.6 21.6v-4.2H6a4 4 0 0 1-4-4V7.2a4 4 0 0 1 4-4z') + '<path d="M7 8.4h10M7 12.4h6.4" stroke="var(--sc)" stroke-width="1.9" stroke-linecap="round"/>',
+    sum: r(2.6, 12, 4.8, 9, 1.6, .55) + r(9.6, 7.4, 4.8, 13.6, 1.6) + r(16.6, 2.8, 4.8, 18.2, 1.6, .75),
+    sch: w('M12 2 22 7.4v2.2H2V7.4z') + r(3.6, 11, 4.4, 9.8, 1, .6) + r(16, 11, 4.4, 9.8, 1, .6) + r(9.2, 11, 5.6, 9.8, 1) + '<path d="M12 20.8v-4.6" stroke="var(--sc)" stroke-width="2.6" stroke-linecap="round"/>',
+    guide: w('M11.2 5.6C9 4 6 3.6 2.4 3.8v14.6c3.6-.2 6.6.2 8.8 1.8z') + h('M12.8 5.6c2.2-1.6 5.2-2 8.8-1.8v14.6c-3.6-.2-6.6.2-8.8 1.8z'),
+    app: r(2.8, 2.8, 8, 8, 2.4) + r(13.2, 2.8, 8, 8, 2.4, .55) + r(2.8, 13.2, 8, 8, 2.4, .55) + r(13.2, 13.2, 8, 8, 2.4),
+    web: c(12, 12, 9.6, .35) + l('M12 2.4c5.4 5.4 5.4 13.8 0 19.2-5.4-5.4-5.4-13.8 0-19.2zM2.8 12h18.4', 1.9) + '<circle cx="12" cy="12" r="9.4" fill="none" stroke="#fff" stroke-width="1.9"/>',
+    link: l('M10 14a4.6 4.6 0 0 0 6.6 0l3-3A4.7 4.7 0 0 0 13 4.4l-1.4 1.4', 2.6) + l('M14 10a4.6 4.6 0 0 0-6.6 0l-3 3a4.7 4.7 0 0 0 6.6 6.6l1.4-1.4', 2.6, .6),
+    print: r(6, 2.4, 12, 6, 1.4, .55) + w('M5 8h14a3 3 0 0 1 3 3v4.6a2 2 0 0 1-2 2h-2V14H6v3.6H4a2 2 0 0 1-2-2V11a3 3 0 0 1 3-3z') + r(7.4, 15.2, 9.2, 6.4, 1.2),
+    task: r(2.4, 3, 5.6, 17.6, 2) + r(9.4, 3, 5.6, 11, 2, .6) + r(16.4, 3, 5.6, 14.4, 2, .8),
+    file: w('M6 1.8h8l5.4 5.4v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V3.8a2 2 0 0 1 2-2z') + '<path d="M14 1.8v5.4h5.4z" fill="var(--sc)" opacity=".5"/><path d="M8 12h7.4M8 16h5" stroke="var(--sc)" stroke-width="1.8" stroke-linecap="round"/>',
+    mem: w('M12 1.8a7.2 7.2 0 0 0-4.2 13c.8.7 1.2 1.4 1.2 2.4h6c0-1 .4-1.7 1.2-2.4a7.2 7.2 0 0 0-4.2-13z') + l('M9.8 19.6h4.4M10.8 22h2.4', 1.9, .75) }; })();
+const AI_BEAT = 1.5, AI_SRC_MAX = 3;      // giây mỗi nguồn · chỉ hiện vài nguồn cần thiết
+(() => { let c = ''; for (let n = 1; n <= 10; n++) { c += '@keyframes axRun' + n + '{'; for (let k = 0; k < n; k++) c += (k / n * 100).toFixed(3) + '%{transform:translateX(calc(var(--p) * ' + -k + '));animation-timing-function:linear}' + ((k + .62) / n * 100).toFixed(3) + '%{transform:translateX(calc(var(--p) * ' + (-k - .06) + '));animation-timing-function:cubic-bezier(.6,-.12,.3,1.12)}'; c += '100%{transform:translateX(calc(var(--p) * ' + -n + '))}}'; }
+  const e = document.createElement('style'); e.textContent = c; document.head.appendChild(e); })();
+/** bước đang làm: các nguồn ở đầu danh sách chạy theo nhịp băng (AI_BEAT), phần còn lại theo tốc độ kênh AI */
+function aiThinkAt(P, t0) {
+  const per = AI.b && AI.b.engine === 'flow' ? 9 : AI.b && AI.b.engine === 'gweb' ? 5 : 2.8, s = Math.max(0, (Date.now() - new Date(t0).getTime()) / 1000) || 0, seq = P.src.length && P.src.every((x, i) => x.i === i) ? P.src.length : 0;
+  const i = s < seq * AI_BEAT ? Math.floor(s / AI_BEAT) : seq + Math.floor((s - seq * AI_BEAT) / per); return Math.min(P.L.length - 1, i);
 }
-function aiThink(kind, t0, steps) { const P = aiThinkPlan2(kind || 'chat', t0, steps);
-  return '<span class="ax-think' + (P.src.length ? ' g' : '') + '" role="status" data-think="' + esc(kind || 'chat') + '" data-t0="' + esc(t0 || new Date().toISOString()) + '"' + (steps && steps.length ? ' data-steps="' + esc(JSON.stringify(steps)) + '"' : '') + '>' + aiThinkHtml(P, 0) + '</span>'; }
+function aiReelHtml(P, t0) {
+  const X = P.src.slice(0, AI_SRC_MAX), n = X.length, s = Math.max(0, (Date.now() - new Date(t0).getTime()) / 1000) || 0, one = X.map(x => '<i class="axr-ic" style="--sc:' + AI_SRC[x.k][1] + '">' + (AI_GL[x.k] ? '<svg viewBox="0 0 24 24">' + AI_GL[x.k] + '</svg>' : '') + '</i>').join('');
+  return '<span class="axr-w' + (n < 2 ? ' one' : '') + '" aria-hidden="true" style="--n:' + n + ';--v:' + n + ';--t:' + AI_BEAT + 's;--d:-' + (s % (n * AI_BEAT)).toFixed(2) + 's"><span class="axr-rl" style="animation-name:axRun' + n + '">' + (n < 2 ? one : one.repeat(4)) + '</span></span>';
+}
+function aiThinkHtml(P, i, t0) {
+  const g = P.src.length, tx = '<span class="ax-shim">' + esc(P.L[i]) + (g ? '' : '…') + '</span>';
+  return g ? '<span class="ax-th1"><span class="ax-gl"></span><span class="ax-bk"></span>' + tx + aiReelHtml(P, t0) + '</span>' : '<span class="ax-th1"><span class="ax-orb">' + AI_ORB + '</span>' + tx + '</span>';
+}
+/** chỉ giữ các nguồn CẦN THIẾT (tối đa AI_SRC_MAX): nguồn riêng của câu hỏi trước, nguồn nền (hướng dẫn, chức năng app, hạn mức…) chỉ khi không có gì khác; giữ thứ tự tra */
+const AI_SRC_RANK = ['file', 'task', 'web', 'sum', 'req', 'kgs', 'kt', 'lib', 'road', 'st', 'ses', 'sch', 'print', 'link', 'mem', 'guide', 'app'];
+function aiSrcPick(L) { const R = L.slice().sort((a, b) => AI_SRC_RANK.indexOf(a.k) - AI_SRC_RANK.indexOf(b.k)).slice(0, AI_SRC_MAX), core = R.filter(x => AI_SRC_RANK.indexOf(x.k) < 12), K = core.length ? core : R; return L.filter(x => K.indexOf(x) >= 0); }
+function aiThink(kind, t0, steps) { t0 = t0 || new Date().toISOString(); const P = aiThinkPlan2(kind || 'chat', t0, steps);
+  return '<span class="ax-think' + (P.src.length ? ' g' : '') + '" role="status" data-think="' + esc(kind || 'chat') + '" data-t0="' + esc(t0) + '"' + (steps && steps.length ? ' data-steps="' + esc(JSON.stringify(steps)) + '"' : '') + '>' + aiThinkHtml(P, aiThinkAt(P, t0), t0) + '</span>'; }
 /** một đồng hồ chung cho mọi khối “đang suy nghĩ” trên trang — Gemini trả lời vài giây nên bước chạy nhanh; flow qua mail 1–2 phút nên bước chạy chậm */
 setInterval(() => { document.querySelectorAll('[data-think]').forEach(el => {
   let st = null; if (el.dataset.steps) try { st = JSON.parse(el.dataset.steps); } catch (e) {}
   const P = aiThinkPlan2(el.dataset.think, el.dataset.t0, st), L = P.L; if (!L.length) return;
-  const per = AI.b && AI.b.engine === 'flow' ? 9 : AI.b && AI.b.engine === 'gweb' ? 5 : 2.8, s = Math.max(0, (Date.now() - new Date(el.dataset.t0).getTime()) / 1000), i = Math.min(L.length - 1, Math.floor(s / per)), sig = P.src.map(x => x.k + x.t).join('|');
-  if (el.dataset.sig !== undefined && el.dataset.sig !== sig) { el.classList.toggle('g', !!P.src.length); el.innerHTML = aiThinkHtml(P, i); } el.dataset.sig = sig;      // máy chủ vừa báo nguồn thật → vẽ lại
-  const sh = el.querySelector('.ax-shim'), t = L[i] + '…';
+  const i = aiThinkAt(P, el.dataset.t0), sig = P.src.map(x => x.k + x.t).join('|');
+  if (el.dataset.sig !== undefined && el.dataset.sig !== sig) { el.classList.toggle('g', !!P.src.length); el.innerHTML = aiThinkHtml(P, i, el.dataset.t0); } el.dataset.sig = sig;      // máy chủ vừa báo nguồn thật → vẽ lại
+  const sh = el.querySelector('.ax-shim'), t = L[i] + (P.src.length ? '' : '…');
   if (sh && sh.textContent !== t) { sh.textContent = t; sh.style.animation = 'none'; void sh.offsetWidth; sh.style.animation = ''; }
-  el.querySelectorAll('.ax-sc').forEach((c, k) => { const x = P.src[k]; if (!x) return; const last = i >= Math.max.apply(null, P.src.map(y => y.i)) + 1; c.classList.toggle('on', !last && x.i === i); c.classList.toggle('dn', last || x.i < i); });
-  const dn = el.querySelector('.ax-dn'); if (dn) { const h = P.src.filter(x => x.i < i).map(x => '<span><i class="bi bi-check2"></i>' + esc(x.t) + '</span>').join(''); if (dn._h !== h) { dn._h = h; dn.innerHTML = h; } }
-}); }, 1000);
+}); }, 500);
 
 function aiSec(ms) { return ms ? Math.round(ms / 1000) + ' giây' : ''; }
 function aiErr(e) { return e && (e.code === 'AIOFF' || e.code === 'AICFG') ? e.message : (e && e.message || String(e)); }
@@ -24241,8 +24284,9 @@ function aiRefMenu(id, o) {
   const cid = AI.chat.cid, c = AI.b.classes.find(x => x.id === cid);
   modal({ title: o.n || 'Tài liệu', icon: o.f ? 'bi-file-earmark-text' : 'bi-folder2-open', size: 'mid',      // (1.80.14) điện thoại: hộp nổi giữa màn hình, không trượt từ đáy
     body: '<div class="small ax-muted">' + esc(o.f ? 'Tệp' : 'Thư mục bài') + ' · ' + esc(o.s === 'done' || o.s === 'taught' ? 'bé đã học' : o.s === 'plan' ? 'đã xếp vào một buổi sắp tới' : o.s === 'carry' ? 'gia sư báo chưa dạy' : o.in ? 'nằm trong lộ trình của bé, chưa học' : 'trong thư viện, ngoài lộ trình của bé') + '</div>' +
-      (c && !AI.b.can.admin ? '<div class="fg" style="margin-top:12px"><label class="flabel">Ghi chú gửi quản lý (khi xin bài)</label><textarea class="ta" id="aiWhy" rows="2" placeholder="VD: bé yếu phần này, xin cho buổi tới"></textarea></div>' : ''),
-    foot: [{ t: 'Đóng', cls: 'ghost' }].concat(c && !AI.b.can.admin ? [{ t: 'Xin bài này cho ' + c.name, i: 'bi-send', cls: '', fn: async m => { const r = await rpc('aiTnAsk', { cid: cid, lid: id, why: (m.$('#aiWhy') || {}).value || '' }, { quiet: true });
+      (c && !AI.b.can.admin && !(botRq().on && !botMan()) ? '<div class="fg" style="margin-top:12px"><label class="flabel">Ghi chú gửi quản lý (khi xin bài)</label><textarea class="ta" id="aiWhy" rows="2" placeholder="VD: bé yếu phần này, xin cho buổi tới"></textarea></div>' : ''),
+    foot: [{ t: 'Đóng', cls: 'ghost' }].concat(c && !AI.b.can.admin ? [{ t: 'Xin bài này cho ' + c.name, i: 'bi-send', cls: '', fn: async m => { if (botRq().on && !botMan()) { m.close && m.close(); return botRqOpen({ cid: cid, ids: [id], nm: { [id]: o.n || '' } }); }      // (1.98.3) xin thẳng qua Trợ lý (gán, có link ngay), không chuyển qua tab Yêu cầu
+        const r = await rpc('aiTnAsk', { cid: cid, lid: id, why: (m.$('#aiWhy') || {}).value || '' }, { quiet: true });
         toast(r.via === 'note' ? 'Đã gửi yêu cầu ' + r.key + ' cho quản lý (tab Yêu cầu)' : 'Đã nhắn quản lý trong Trao đổi của lớp', 'ok', 5000); } }] : [])
       .concat(c && AI.b.can.admin ? [{ t: 'Gán bài này cho buổi tới', i: 'bi-magic', cls: '', fn: async () => { await aiTaskSend([cid], 'Gán bài “' + (o.n || '') + '” (mã ' + id + ') cho buổi gần nhất còn trống / nháp của bé', AI.b.mode); } }] : [])
       .concat([{ t: 'Mở tài liệu', i: 'bi-box-arrow-up-right', cls: 'pri', fn: () => { go(o.f ? 'file/' + id : 'library/' + id); } }]) });
@@ -31370,20 +31414,26 @@ function rm3Click(host, ev) {
 
 <style>
 /* ═════ (1.98) TRỢ LÝ 3D Ở MỌI GIAO DIỆN — robot nổi + bảng trợ lý (điện thoại: tấm trượt từ đáy) ═════ */
-.bot-fab{ position:fixed; z-index:158; right:14px; bottom:18px; width:76px; height:76px; padding:0; border:0; background:none; cursor:grab; touch-action:none; -webkit-user-select:none; user-select:none; -webkit-tap-highlight-color:transparent; transition:bottom .28s cubic-bezier(.2,.9,.3,1), translate .28s cubic-bezier(.2,.9,.3,1), opacity .2s, scale .2s }
+:root{ --bot:clamp(92px, min(6.4vw, 12vh), 172px) }      /* (1.98.3) cỡ robot theo màn hình (màn lớn / thu nhỏ trình duyệt vẫn thấy rõ) */
+.bot-fab{ position:fixed; z-index:158; right:16px; bottom:18px; width:var(--bot); height:var(--bot); isolation:isolate; padding:0; border:0; background:none; cursor:grab; touch-action:none; -webkit-user-select:none; user-select:none; -webkit-tap-highlight-color:transparent; transition:bottom .28s cubic-bezier(.2,.9,.3,1), translate .28s cubic-bezier(.2,.9,.3,1), opacity .2s, scale .2s }
 .rq-lq{ display:flex; align-items:center; gap:10px; width:100%; min-height:44px; padding:8px 12px; border:0; border-top:1px solid var(--border); background:none; color:var(--ink); font:inherit; font-size:14px; text-align:left; cursor:pointer } .rq-lq span{ flex:1; min-width:0 } .rq-lq b{ font-size:13px; color:var(--ok); white-space:nowrap } .rq-lq b.z{ color:var(--danger) } .rq-lq:hover{ background:var(--surface-2) } .rq-lqn{ padding:9px 12px; border-top:1px solid var(--border); font-size:12.5px; line-height:1.45; color:var(--muted) }
 .rq-lf{ color:var(--ok); font-weight:700 } .rq-lf.z{ color:var(--danger) }
 .bot-fab.l{ right:auto; left:14px } .bot-fab.drag{ cursor:grabbing; transition:none; scale:1.06 } .bot-fab[hidden]{ display:none }
-.bot-fab > .as-av.o3{ width:100%; height:100%; --avs:76px; pointer-events:none } .bot-fab:hover > .as-av.o3{ filter:drop-shadow(0 8px 14px color-mix(in oklab, var(--primary) 34%, transparent)) }
-.bot-fab:focus-visible{ outline:2px solid var(--primary); outline-offset:2px; border-radius:24px }
-.bot-fab.tuck{ translate:46% 0; opacity:.86 } .bot-fab.l.tuck{ translate:-46% 0 } .bot-fab.tuck:hover, .bot-fab.tuck:focus-visible{ translate:0 0; opacity:1 }
+/* (1.98.3) robot 3D như bản trước (không đĩa nền, không nhãn), to theo màn hình; nổi nhờ viền tối mảnh + bóng đổ sâu quanh thân + quầng xanh mềm phía sau */
+.bot-fab > .as-av.o3{ position:relative; width:100%; height:100%; --avs:var(--bot); pointer-events:none; transition:scale .2s } .bot-fab:hover > .as-av.o3{ scale:1.07 }
+.bot-fab > .as-av.o3 > svg{ filter:drop-shadow(0 0 .8px rgba(11,36,84,.85)) drop-shadow(0 5px 5px rgba(11,36,84,.34)) drop-shadow(0 12px 16px rgba(27,76,156,.38)) }
+.bot-fab::before{ content:''; position:absolute; z-index:-1; inset:-6%; border-radius:50%; background:radial-gradient(closest-side, rgba(59,140,242,.42), rgba(59,140,242,.2) 48%, rgba(59,140,242,0)); animation:botGlow 3.2s ease-in-out infinite; pointer-events:none } @keyframes botGlow{ 50%{ scale:1.1; opacity:.72 } }
+html[data-mode="dark"] .bot-fab > .as-av.o3 > svg{ filter:drop-shadow(0 0 1px rgba(191,224,255,.9)) drop-shadow(0 8px 14px rgba(0,0,0,.6)) } html[data-mode="dark"] .bot-fab::before{ background:radial-gradient(closest-side, rgba(96,165,250,.55), rgba(96,165,250,.22) 50%, transparent) }
+.bot-fab:focus-visible{ outline:2px solid var(--primary); outline-offset:2px; border-radius:50% }
+.bot-fab.tuck{ translate:46% 0; opacity:.92 } .bot-fab.l.tuck{ translate:-46% 0 } .bot-fab.tuck:hover, .bot-fab.tuck:focus-visible{ translate:0 0; opacity:1 }
 .bot-fab.open{ scale:0; opacity:0; pointer-events:none }
-.bot-n{ position:absolute; top:2px; right:4px; min-width:20px; height:20px; padding:0 5px; border-radius:99px; display:grid; place-items:center; background:#DC2626; color:#fff; font:700 11px/1 inherit; box-shadow:0 0 0 2px var(--surface) } .bot-n[hidden]{ display:none } .bot-fab.l .bot-n{ right:auto; left:4px }
-.bot-fab.away::after{ content:''; position:absolute; right:8px; bottom:12px; width:12px; height:12px; border-radius:50%; background:#F59E0B; box-shadow:0 0 0 2.5px var(--surface) }
+.bot-n{ position:absolute; top:7%; right:7%; min-width:22px; height:22px; padding:0 5px; border-radius:99px; display:grid; place-items:center; background:#DC2626; color:#fff; font:700 11px/1 inherit; box-shadow:0 0 0 2px var(--surface) } .bot-n[hidden]{ display:none } .bot-fab.l .bot-n{ right:auto; left:7% }
+.bot-fab.away::after{ content:''; position:absolute; right:11%; bottom:20%; width:15px; height:15px; border-radius:50%; background:#F59E0B; box-shadow:0 0 0 2.5px var(--surface) }
 .bot-say{ position:fixed; z-index:157; max-width:min(250px, calc(100vw - 120px)); padding:10px 13px; border:1px solid var(--border); border-radius:16px; background:var(--surface); color:var(--ink); box-shadow:0 12px 30px -12px rgba(15,23,42,.35); font-size:13.5px; line-height:1.45; text-align:left; cursor:pointer; animation:botIn .3s ease-out both } .bot-say b{ color:var(--primary) } .bot-say small{ display:block; margin-top:3px; color:var(--primary); font-weight:600 }
 @keyframes botIn{ from{ opacity:0; translate:0 8px } }
-.bot-p{ position:fixed; z-index:660; right:20px; bottom:20px; width:min(420px, calc(100vw - 32px)); height:min(660px, calc(100dvh - 88px)); display:flex; flex-direction:column; overflow:hidden; border:1px solid var(--border); border-radius:20px; background:var(--surface); color:var(--ink); box-shadow:0 26px 70px -20px rgba(15,23,42,.45); animation:botIn .25s ease-out both }
-.bot-p.l{ right:auto; left:20px } .bot-bg{ display:none }
+:root{ --bz:1 } @media (min-width:1700px){ :root{ --bz:1.08 } } @media (min-width:2200px){ :root{ --bz:1.22 } } @media (min-width:2700px){ :root{ --bz:1.4 } }      /* (1.98.3) màn rộng: cả bảng (chữ, nút) to theo */
+.bot-p{ position:fixed; z-index:660; right:20px; bottom:20px; zoom:var(--bz); width:min(430px, calc(100vw - 32px)); height:min(760px, calc((100dvh - 88px) / var(--bz))); display:flex; flex-direction:column; overflow:hidden; border:1px solid var(--border); border-radius:20px; background:var(--surface); color:var(--ink); box-shadow:0 26px 70px -20px rgba(15,23,42,.45); animation:botIn .25s ease-out both }
+.bot-p.l{ right:auto; left:20px } .bot-bg{ display:none } @media (min-width:821px){ .bot-p.big{ width:min(860px, calc((100vw - 40px) / var(--bz))); height:calc((100dvh - 40px) / var(--bz)) } .bot-p.big .bot-b > *{ width:100%; max-width:720px; margin-inline:auto } .bot-p.big .bot-me{ width:auto; margin-inline:auto 0 } }
 .bot-h{ display:flex; align-items:center; gap:8px; padding:8px 8px 8px 12px; border-bottom:1px solid var(--border); flex:none } .bot-h .as-av.o3.sm{ width:46px; height:46px } .bot-h .t{ flex:1; min-width:0; display:flex; flex-direction:column; line-height:1.3 } .bot-h .t b{ font-size:15.5px } .bot-h .t small{ font-size:12px; color:var(--muted); overflow:hidden; white-space:nowrap; text-overflow:ellipsis }
 .bot-h .ibtn{ width:40px; height:40px; font-size:17px; flex:none }
 .bot-b{ flex:1; min-height:0; overflow-y:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; padding:14px; display:flex; flex-direction:column; gap:12px }
@@ -31396,6 +31446,11 @@ function rm3Click(host, ev) {
 .bot-qi.pri{ background:var(--primary); border-color:var(--primary); color:#fff } .bot-qi.pri > i:first-child{ background:rgba(255,255,255,.18); color:#fff } .bot-qi.pri small{ color:rgba(255,255,255,.86) } .bot-qi em{ font-style:normal; font-size:12px; font-weight:700; padding:2px 9px; border-radius:99px; background:#DC2626; color:#fff }
 .bot-me{ align-self:flex-end; max-width:86%; padding:9px 14px; border-radius:18px 18px 5px 18px; background:var(--primary); color:#fff; font-size:14.5px; line-height:1.5; overflow-wrap:anywhere } .bot-ai{ font-size:14.5px; line-height:1.6; overflow-wrap:anywhere } .bot-ai .ax-tl{ max-width:none } .bot-ai .ax-tl .btn{ min-height:40px } .bot-ai .ai-ref{ white-space:normal; text-align:left } .bot-ai.err{ color:var(--danger, #DC2626) }
 .bot-ai table{ display:block; overflow-x:auto; max-width:100% }
+/* (1.98.3) câu trả lời lọc tại máy: bài của bé, lịch, thư viện */
+.bl{ display:flex; flex-direction:column; gap:10px } .bl > p{ margin:0; font-size:14.5px; line-height:1.5 } .bl-g{ border:1px solid var(--border); border-radius:14px; overflow:hidden; background:var(--surface) }
+.bl-h{ display:flex; align-items:center; gap:8px; padding:9px 12px; background:var(--surface-2) } .bl-h span{ flex:1; min-width:0 } .bl-h b{ display:block; font-size:14.5px; line-height:1.35 } .bl-h small{ display:block; font-size:12.5px; line-height:1.4; color:var(--muted) } .bl-h small.no{ color:#C2410C } html[data-mode="dark"] .bl-h small.no{ color:#FB923C }
+.bl-r{ display:flex; align-items:center; gap:10px; width:100%; min-height:48px; padding:8px 12px; border:0; border-top:1px solid var(--border); background:none; color:var(--ink); font:inherit; text-align:left; cursor:pointer } .bl-r:hover{ background:color-mix(in oklab, var(--primary) 6%, var(--surface)) } .bl-r > span{ flex:1; min-width:0; font-size:14px; line-height:1.4 } .bl-r small{ display:block; font-size:12.5px; color:var(--muted) } .bl-r > em{ flex:none; font-style:normal; font-size:13px; font-weight:700; padding:6px 13px; border-radius:99px; background:var(--primary); color:#fff } .bl-r > em.o{ background:none; color:var(--primary); box-shadow:inset 0 0 0 1.5px color-mix(in oklab, var(--primary) 45%, var(--border)) } .bl-r > i{ color:var(--primary); font-size:16px }
+.bl-m{ justify-content:center; color:var(--primary); font-weight:600; font-size:13.5px; min-height:44px } .bl-x{ display:flex; flex-wrap:wrap; gap:8px } .bl-x .btn{ min-height:38px; border-radius:99px }
 /* xin bài */
 .rq-top{ display:flex; gap:9px; align-items:flex-start; padding:10px 12px; border-radius:12px; font-size:13.5px; line-height:1.5; background:color-mix(in oklab, var(--primary) 7%, var(--surface)) } .rq-top i{ color:var(--primary); font-size:16px; margin-top:1px } .rq-top.bsy{ background:color-mix(in oklab, #F59E0B 13%, var(--surface)) } .rq-top.bsy i{ color:#B45309 } html[data-mode="dark"] .rq-top.bsy i{ color:#FBBF24 }
 .rq-l{ margin:2px 0 -4px; font-size:13px; font-weight:700; color:var(--ink-2) }
@@ -31420,15 +31475,15 @@ function rm3Click(host, ev) {
 .hm-away{ display:flex; align-items:center; gap:10px; width:100%; min-height:50px; margin-bottom:8px; padding:9px 12px; border:1px solid color-mix(in oklab, #F59E0B 45%, var(--border)); border-radius:12px; background:color-mix(in oklab, #F59E0B 11%, var(--surface)); color:var(--ink); font:inherit; font-size:13.5px; line-height:1.4; text-align:left; cursor:pointer } .hm-away > i{ font-size:18px; color:#B45309 } html[data-mode="dark"] .hm-away > i{ color:#FBBF24 } .hm-away > span{ flex:1 }
 .bot-rqb{ white-space:nowrap }
 @media (max-width:820px){
-  .bot-fab{ width:60px; height:60px; right:8px; bottom:calc(var(--bn-space, 84px) + 4px) } .bot-fab.l{ left:8px } .bot-fab > .as-av.o3{ --avs:60px }
-  .bot-fab.hi{ bottom:calc(var(--bn-space, 84px) + 84px) } html.bn-hide .bot-fab{ bottom:22px } html.bn-hide .bot-fab:not(.drag):not(:hover){ translate:40% 0; opacity:.8 } html.bn-hide .bot-fab.l:not(.drag):not(:hover){ translate:-40% 0 }
+  :root{ --bot:clamp(72px, 20vw, 84px) } .bot-fab{ right:8px; bottom:calc(var(--bn-space, 84px) + 4px) } .bot-fab.l{ left:8px }
+  .bot-fab.hi{ bottom:calc(var(--bn-space, 84px) + 84px) } html.bn-hide .bot-fab{ bottom:22px } html.bn-hide .bot-fab:not(.drag):not(:hover){ translate:40% 0; opacity:.92 } html.bn-hide .bot-fab.l:not(.drag):not(:hover){ translate:-40% 0 }
   body.kb-on .bot-fab, body.kb-on .bot-say{ display:none }
   .bot-bg{ display:block; position:fixed; inset:0; z-index:659; background:rgba(15,23,42,.42); animation:botFade .2s both } @keyframes botFade{ from{ opacity:0 } }
-  .bot-p, .bot-p.l{ left:0; right:0; bottom:var(--botkb, 0px); width:auto; height:calc(92dvh - var(--botkb, 0px)); max-height:calc(100dvh - var(--botkb, 0px) - 12px); border-radius:22px 22px 0 0; border-width:1px 0 0; --botsafe:max(env(safe-area-inset-bottom), var(--sab, 0px)); animation:botUp .28s cubic-bezier(.2,.9,.3,1) both } @keyframes botUp{ from{ translate:0 60% } }
+  .bot-p, .bot-p.l{ zoom:1; left:0; right:0; bottom:var(--botkb, 0px); width:auto; height:calc(92dvh - var(--botkb, 0px)); max-height:calc(100dvh - var(--botkb, 0px) - 12px); border-radius:22px 22px 0 0; border-width:1px 0 0; --botsafe:max(env(safe-area-inset-bottom), var(--sab, 0px)); animation:botUp .28s cubic-bezier(.2,.9,.3,1) both } @keyframes botUp{ from{ translate:0 60% } }
   .bot-p.kb{ --botsafe:0px } .bot-h{ padding-top:16px; position:relative; touch-action:none } .bot-h::before{ content:''; position:absolute; top:7px; left:50%; width:42px; height:4.5px; margin-left:-21px; border-radius:9px; background:var(--border) }
   .bot-f .ta, .rq-find input{ font-size:16px }
 }
-@media (prefers-reduced-motion:reduce){ .bot-fab, .bot-p, .bot-bg, .bot-say{ animation:none; transition:none } }
+@media (prefers-reduced-motion:reduce){ .bot-fab::before, .bot-fab, .bot-p, .bot-bg, .bot-say{ animation:none; transition:none } }
 @media print{ .bot-fab, .bot-p, .bot-bg, .bot-say{ display:none !important } }
 
 /* ═════ (1.98) ĐIỆN THOẠI: nút chạm đủ to, chữ phụ đủ đọc ═════ */
@@ -31485,8 +31540,8 @@ function botTick() {
 function botShown(s) { const e = $(s); return e && e.offsetWidth && e.getClientRects().length ? e : null; }
 function botMake() {
   const b = document.createElement('button'); b.type = 'button'; b.id = 'botFab'; b.className = 'bot-fab'; b.setAttribute('aria-label', 'Mở Trợ lý AI'); b.title = 'Trợ lý AI — bấm để hỏi, kéo để đổi chỗ';
-  b.innerHTML = botAvatar('lg') + '<em class="bot-n" hidden></em>'; document.body.appendChild(b); BOT.el = b;
-  BOT.msgs = botLoadMsgs(); const pos = lsGet('botPos', null) || {}; if (pos.l) b.classList.add('l'); if (pos.b) b.style.bottom = botClamp(pos.b) + 'px';
+  b.innerHTML = botAvatar('lg') + '<em class="bot-n" hidden></em>'; document.body.appendChild(b); BOT.el = b; if (BOT.p) b.classList.add('open');
+  BOT.msgs = BOT.msgs || botLoadMsgs(); const pos = lsGet('botPos', null) || {}; if (pos.l) b.classList.add('l'); if (pos.b) b.style.bottom = botClamp(pos.b) + 'px';
   let x0 = 0, y0 = 0, mv = 0, id = null, r0 = null;
   b.onpointerdown = e => { if (e.button) return; id = e.pointerId; x0 = e.clientX; y0 = e.clientY; mv = 0; r0 = b.getBoundingClientRect(); try { b.setPointerCapture(id); } catch (er) {} };
   b.onpointermove = e => { if (id == null || e.pointerId !== id) return; const dx = e.clientX - x0, dy = e.clientY - y0; if (!mv && Math.hypot(dx, dy) < 7) return; mv = 1; botSayHide(); b.classList.add('drag'); b.style.translate = dx + 'px ' + dy + 'px'; };
@@ -31497,7 +31552,7 @@ function botMake() {
   addEventListener('resize', () => { const p = lsGet('botPos', null); if (p && p.b) b.style.bottom = botClamp(p.b) + 'px'; });
   setTimeout(botGreet, 2500);
 }
-function botClamp(v) { const bn = $('#bnav'), lo = bn && bn.offsetWidth && innerWidth <= 820 ? Math.max(8, innerHeight - bn.getBoundingClientRect().top + 4) : 12; return Math.round(Math.max(Math.min(lo, 140), Math.min(Number(v) || 0, innerHeight - 170))); }
+function botClamp(v) { const bn = $('#bnav'), lo = bn && bn.offsetWidth && innerWidth <= 820 ? Math.max(8, innerHeight - bn.getBoundingClientRect().top + 4) : 12; return Math.round(Math.max(Math.min(lo, 140), Math.min(Number(v) || 0, innerHeight - 92 - (BOT.el ? BOT.el.offsetHeight : 80)))); }
 function botBadge() { const n = $('.bot-n', BOT.el); if (!n) return; const A = botRq().at || [], seen = lsGet('botSeen', ''), k = botMan() ? A.filter(x => x > seen).length : 0; n.hidden = !k; n.textContent = k > 9 ? '9+' : k; }
 /** lời nhắc ở bong bóng: tối đa 30 phút một lần, tự tắt */
 function botGreet() {
@@ -31545,16 +31600,25 @@ function botHead() {
   if (BOT.view === 'rq') { const K = botRqK(); if (K && !BOT.rq.res) { V[0] = K.be; V[1] = [K.code, K.grade].filter(Boolean).join(' · ') || 'Chọn buổi và bài'; } else V[1] = BOT.rq.res ? '' : 'Chọn bé'; }
   h.innerHTML = (BOT.view === 'home' ? botAvatar('sm', BOT.msgs.some(m => m.wait)) : '<button type="button" class="ibtn" data-bot="back" aria-label="Quay lại"><i class="bi bi-chevron-left"></i></button>') + '<span class="t"><b>' + V[0] + '</b><small>' + esc(V[1]) + '</small></span>' +
     (BOT.view === 'home' && BOT.msgs.length ? '<button type="button" class="ibtn" data-bot="new" title="Cuộc trò chuyện mới" aria-label="Cuộc trò chuyện mới"><i class="bi bi-pencil-square"></i></button>' : '') +
-    (BOT.view === 'home' && botFull() ? '<button type="button" class="ibtn" data-bot="full" title="Mở trang đầy đủ" aria-label="Mở trang đầy đủ"><i class="bi bi-arrows-angle-expand"></i></button>' : '') + '<button type="button" class="ibtn" data-bot="x" aria-label="Đóng"><i class="bi bi-x-lg"></i></button>';
+    (botFull() ? (BOT.view === 'home' ? '<button type="button" class="ibtn" data-bot="full" title="Mở trang đầy đủ" aria-label="Mở trang đầy đủ"><i class="bi bi-arrows-angle-expand"></i></button>' : '') : innerWidth > 820 ? '<button type="button" class="ibtn" data-bot="big" title="' + (BOT.p.classList.contains('big') ? 'Thu nhỏ' : 'Phóng to') + '" aria-label="' + (BOT.p.classList.contains('big') ? 'Thu nhỏ' : 'Phóng to') + '"><i class="bi ' + (BOT.p.classList.contains('big') ? 'bi-arrows-angle-contract' : 'bi-arrows-angle-expand') + '"></i></button>' : '') + '<button type="button" class="ibtn" data-bot="x" aria-label="Đóng"><i class="bi bi-x-lg"></i></button>';
 }
-function botFull() { const m = botMode(); return m === 'task' ? 'tasks/asst' : m === 'hub' ? 'asst/office' : m === 'gen' ? 'ai' : ''; }
+function botFull() { const m = botMode(); return m === 'task' ? 'tasks/asst' : m === 'hub' ? 'asst/office' : m === 'gen' && aiTabOk() ? 'ai' : ''; }      // (1.98.3) gia sư: không có trang Trợ lý → nút phóng to nới bảng tại chỗ
+/** (1.98.3) tab / trang “Trợ lý” của Kiến GS: GIA SƯ không thấy (chỉ dùng robot Trợ lý ở góc) — quản lý, người có quyền AI vẫn thấy */
+function aiTabOk() { return !isTutor() || (typeof aiQuickOk === 'function' && aiQuickOk()); }
+/** link cũ tới trang Trợ lý (chuông, mail, dấu trang) của gia sư → mở robot, đúng cuộc hỏi đó */
+async function botFromAi(arg) {
+  const m = /(?:^|\/)v:([\w-]+)/.exec(String(arg || '')); BOT.msgs = BOT.msgs || botLoadMsgs(); botOpen(); if (!m || m[1] === BOT.conv) return;
+  try { const L = (await rpc('aiLogList', { conv: m[1], mine: 1 }, { quiet: true })).list.sort((a, b) => String(a.at).localeCompare(String(b.at))); if (!L.length) return;
+    BOT.conv = m[1]; BOT.cmode = 'gen'; BOT.msgs = L.map(r => { const x = { q: r.prompt, rid: r.id, text: r.reply, refs: r.refs, cid: r.classId || '' }; if (AI_WAIT.test(r.status)) { x.wait = 1; x.t0 = r.at; aiWatch(r.id, o => { x.wait = 0; if (o.status === 'ok') { x.text = o.text; x.refs = o.refs; } else x.err = o.err || 'Chưa trả lời được'; botSaveMsgs(); if (BOT.p && BOT.view === 'home') botPaint(); }); } else if (r.status !== 'ok') x.err = r.err || 'Chưa trả lời được'; return x; });
+    if (typeof aiNtSeen === 'function') aiNtSeen(m[1]); botSaveMsgs(); if (BOT.p && BOT.view === 'home') botPaint(); } catch (e) { console.warn('bot conv', e); }
+}
 function botPaint() {
   if (!BOT.p) return; botHead(); const b = $('.bot-b', BOT.p), x = $('.bot-x', BOT.p);
   if (BOT.view === 'rq') return botRqPaint(b, x); if (BOT.view === 'away' || BOT.view === 'log') return botLogPaint(b, x);
-  b.innerHTML = BOT.msgs.length ? BOT.msgs.map((m, i) => '<div class="bot-me">' + esc(m.q).replace(/\n/g, '<br>') + '</div><div class="bot-ai' + (m.err ? ' err' : '') + '" data-rid="' + esc(m.rid || '') + '">' + (m.wait ? aiThink('chat', m.t0, typeof aiThinkPlan === 'function' ? aiThinkPlan(m.q) : null) : m.err ? esc(m.err) : aiMd(m.text || '', m.refs || {})) + '</div>').join('') : botHome();
+  b.innerHTML = BOT.msgs.length ? BOT.msgs.map((m, i) => '<div class="bot-me">' + esc(m.q).replace(/\n/g, '<br>') + '</div><div class="bot-ai' + (m.err ? ' err' : '') + '" data-rid="' + esc(m.rid || '') + '">' + (m.wait ? aiThink('chat', m.t0, typeof aiThinkPlan === 'function' ? aiThinkPlan(m.q) : null) : m.err ? esc(m.err) : m.loc ? botLocHtml(m.loc, i) : aiMd(m.text || '', m.refs || {}) + botRefAsk(m)) + '</div>').join('') : botHome();
   if (!$('#botIn', x)) { x.innerHTML = '<div class="bot-f"><textarea class="ta" id="botIn" rows="1" aria-label="Nhắn Trợ lý" enterkeyhint="send"></textarea><button type="button" class="ax-send" data-bot="send" aria-label="Gửi"><i class="bi bi-arrow-up"></i></button></div>'; $('#botIn', x).value = BOT.draft || ''; }
   $('#botIn', x).placeholder = botMode() ? 'Nhắn Trợ lý…' : botRq().on ? 'Tìm bài để xin, VD phân số' : 'Nhắn Trợ lý…';
-  if (BOT.msgs.length) b.scrollTop = b.scrollHeight;
+  if (BOT.msgs.length) { const q = $$('.bot-me', b).slice(-1)[0], lm = BOT.msgs[BOT.msgs.length - 1]; b.scrollTop = lm.loc && q ? q.offsetTop - b.offsetTop - 10 : b.scrollHeight; }      // (1.98.3) câu trả lời dài: đứng ở đầu câu trả lời, không trôi xuống cuối
 }
 /** màn đầu: việc hay dùng theo vai trò + trang đang xem */
 function botHome() {
@@ -31572,10 +31636,11 @@ function botHome() {
   else if (/^kt(\/|$)/.test(r) && botKt()) { add('bi-chat-square-text', 'Hỏi Trợ lý Kiến Chuyên môn', 'Nhận xét, hồ sơ, đề kiểm tra', 'data-botgo="kt/ask"'); if (m === 'hub') say('bi-list-check', 'Hôm nay có việc gì cần xử lý?'); }
   else if (m && c) { say('bi-signpost-split', 'Buổi tới nên dạy gì?', 'Buổi tới nên dạy bài gì cho ' + nm + '?'); say('bi-graph-up', 'Tiến độ so với trên lớp', nm.charAt(0).toUpperCase() + nm.slice(1) + ' đang theo kịp chương trình trên lớp chưa?'); say('bi-clipboard-check', 'Tóm tắt 4 buổi gần nhất', 'Tóm tắt 4 buổi gần nhất của ' + nm); }
   else if (m === 'hub') { say('bi-list-check', 'Hôm nay có việc gì cần xử lý?'); say('bi-hourglass-split', 'Bé nào đang chậm tiến độ?', 'Bé nào đang chậm tiến độ so với trên lớp?'); say('bi-people', 'Gia sư nào cần nhắc?', 'Gia sư nào lâu chưa vào app hoặc quên bấm Đã dạy?'); }
-  else if (m === 'gen') { say('bi-calendar-week', 'Tuần này mình có buổi nào?', 'Tuần này mình có những buổi nào?'); say('bi-search', 'Tìm tài liệu theo chủ đề', 'Tài liệu nào luyện phân số lớp 4?'); say('bi-question-circle', 'Cách dùng app', 'Hướng dẫn mình cách dùng app khi đi dạy: nhận bài, in, bấm Đã dạy, chấm độ khó'); }
+  else if (m === 'gen') { say('bi-calendar-week', 'Tuần này mình có buổi nào?', 'Tuần này mình có những buổi nào?'); add('bi-search', 'Tìm tài liệu theo chủ đề', 'Gõ chủ đề, ra ngay bài của bé', 'data-bot="find"'); say('bi-question-circle', 'Cách dùng app', 'Hướng dẫn mình cách dùng app khi đi dạy: nhận bài, in, bấm Đã dạy, chấm độ khó'); }
   if (innerWidth <= 820 && rq.man && m === 'hub') { add('bi-building', 'Văn phòng AI', 'Các phòng trợ lý đang làm gì', 'data-botgo="asst/office"'); if (typeof ofAgbToggle === 'function' && $('#tbAgb') && !$('#tbAgb').hidden) add('bi-broadcast', 'Bảng việc agent', '', 'data-bot="agb"'); }      // điện thoại: các nút này rời thanh trên cho tên trang đủ chỗ
   const hi = a && !rq.man ? 'Quản lý bận tới ' + botDT(a.until) + '.' + (a.note ? ' Lời nhắn: ' + a.note.replace(/[.\s]+$/, '') + '.' : '') + ' Cần bài cứ nhờ mình.' : c ? 'Mình đang xem ' + nm + ' cùng bạn.' : 'Bấm một việc bên dưới hoặc nhắn cho mình.';
-  if (rq.on && !rq.man && rq.auto) { const d = BOT.rq.d || lsGet(botRqKey(), null); botQuotaLoad();      // (1.98.2) lượt xin còn lại trong tuần của TỪNG BÉ, thấy ngay ở màn đầu Trợ lý
+  if (rq.on && !rq.man) botQuotaLoad();      // (1.98.3) nạp sẵn lộ trình các bé → hỏi bài là lọc ngay tại máy
+  if (rq.on && !rq.man && rq.auto) { const d = BOT.rq.d || lsGet(botRqKey(), null);      // (1.98.2) lượt xin còn lại trong tuần của TỪNG BÉ, thấy ngay ở màn đầu Trợ lý
     if (d && d.info && !d.info.man && (d.kids || []).some(k => k.left != null && k.left < 90)) ex = '<div class="rq-g"><h4>Lượt xin bài còn lại tuần này</h4>' + d.kids.filter(k => !c || k.cid === c.id || d.kids.length <= 12).map(k => '<button type="button" class="rq-lq" data-rqk0="' + esc(k.cid) + '"><span>' + esc(k.be) + '</span><b class="' + (k.left ? '' : 'z') + '">' + (k.left ? 'còn ' + k.left + '/' + d.info.kidMax + ' lần' : 'hết lượt') + '</b></button>').join('') + '<div class="rq-lqn">Chung cả tuần: còn ' + d.info.leftReq + '/' + d.info.reqMax + ' lần, ' + d.info.leftTop + '/' + d.info.topMax + ' bài. Lần đã thu hồi vẫn tính.</div></div>'; }
   return '<div class="bot-hi">' + botAvatar('md') + '<div><b>Chào ' + esc(botNm()) + '</b><span>' + esc(hi) + '</span></div></div><div class="bot-q">' + Q.join('') + '</div>' + ex;
 }
@@ -31596,9 +31661,12 @@ async function botClick(e) {
   const b = e.target.closest('[data-bot]'); if (b) { const k = b.dataset.bot;
     if (k === 'x') return botClose(); if (k === 'back' && BOT.view === 'rq' && botRqK() && !BOT.rq.res && BOT.rq.d.kids.length > 1) { botRqReset(); return botPaint(); } if (k === 'home' || k === 'back') { BOT.view = 'home'; $('.bot-x', BOT.p).innerHTML = ''; return botPaint(); } if (k === 'rq') return botRqOpen({ cid: botCid() }); if (k === 'away') return botAway(); if (k === 'log') return botOpenLog(); if (k === 'agb') { botClose(); return ofAgbToggle(); }
     if (k === 'new') { BOT.msgs = []; BOT.conv = ''; botSaveMsgs(); return botPaint(); } if (k === 'full') { const f = botFull(); botClose(); return go(f); } if (k === 'send') { const t = $('#botIn', BOT.p); return botSend(t.value); }
+    if (k === 'big') { BOT.p.classList.toggle('big'); return botHead(); } if (k === 'find') { const t = $('#botIn', BOT.p); if (t) { t.placeholder = 'Gõ chủ đề: phân số lớp 4, bé An hình học…'; t.focus(); } return; }
     if (k === 'rqsend') return botRqSend(false); if (k === 'rqman') return botRqSend(true); if (k === 'rqai') return botRqAi(); if (k === 'rqx') { BOT.rq.q = ''; BOT.rq.lib = null; const i = $('#rqQ', BOT.p); if (i) { i.value = ''; i.focus(); } return botRqList(); } if (k === 'rqall') { BOT.rq.all = !BOT.rq.all; return botRqList(); } if (k === 'rqlib') return botRqLib(); if (k === 'rqwhy') { BOT.rq.whyOn = 1; return botPaint(); } if (k === 'rqnew') { BOT.rq.res = null; BOT.rq.sel = new Set(); BOT.rq.why = ''; return botRqOpen({ cid: BOT.rq.cid, sid: BOT.rq.sid }); }
     if (k === 'awon') return botAwSave(1); if (k === 'awoff') return botAwSave(0); }
   const q = e.target.closest('[data-botq]'); if (q) return botSend(q.dataset.botq);
+  const lr = e.target.closest('[data-bl]'); if (lr) { const a = lr.dataset.bl.split('|'); if (a[0] === 'ai') { const mm = BOT.msgs[Number(a[1])]; if (!mm) return; BOT.msgs.splice(Number(a[1]), 1); return botSend(mm.q, 1); }      // (1.98.3)
+    if (a[0] === 'lib') return botLibAsk(Number(a[1]), lr); if (a[0] === 'go') { if (innerWidth <= 820) botClose(); return go(a[1]); } return botRqOpen({ cid: a[1], sid: a[2] || undefined, ids: a[3] ? a[3].split(',') : [], q: a[4] || '' }); }
   const g = e.target.closest('[data-botgo]'); if (g) { botClose(); return go(g.dataset.botgo); }
   const k0 = e.target.closest('[data-rqk0]'); if (k0) return botRqOpen({ cid: k0.dataset.rqk0 });      // (1.98.2) màn đầu › lượt xin của từng bé
   const kd = e.target.closest('[data-rqk]'); if (kd) { botRqKid(kd.dataset.rqk); return; }
@@ -31613,18 +31681,106 @@ async function botClick(e) {
   const rf = e.target.closest('[data-ref]'); if (rf) { const o = JSON.parse(rf.dataset.o || '{}'), id = rf.dataset.ref; botClose(); return go(o.f ? 'file/' + id : 'library/' + id); }
   const lk = e.target.closest('[data-go]'); if (lk) { e.preventDefault(); botClose(); return go(lk.dataset.go); }
 }
-async function botSend(text) {
+async function botSend(text, ai) {
   text = String(text || '').trim(); if (!text) return; const mode = botMode(), t = $('#botIn', BOT.p); if (t) { t.value = ''; t.style.height = ''; } BOT.draft = '';
+  if (!ai && !BOT.ask && botRq().on && !botMan() && mode !== 'task' && !BOT.msgs.some(m => m.wait) && !/^(xin bài|xin bai|tôi cần bài)\.?$/i.test(text)) { if (await botLocal(text)) return; }      // (1.98.3) bài của bé, lịch, tài liệu: lọc tại máy, không gọi AI
   if (!mode) { if (botRq().on) return botRqOpen({ cid: botCid(), q: text }); return toast('Tài khoản của bạn chưa dùng được Trợ lý AI', 'info'); }
   if (BOT.msgs.some(m => m.wait)) return toast('Trợ lý đang trả lời câu trước', 'info');
   if (/^(xin bài|xin bai|tôi cần bài|cho (mình|em|tôi) xin bài)\.?$/i.test(text) && botRq().on && !botMan()) return botRqOpen({ cid: botCid() });
   const c = botKid(botCid()), m = { q: text, wait: 1, t0: new Date().toISOString() }; BOT.msgs.push(m); BOT.view = 'home'; botPaint();
-  const p = { text: mode === 'hub' && c && /\b(bé|bạn|lớp|em) (này|đó)\b/i.test(text) ? text + ' (đang xem ' + clName(c) + ', mã lớp ' + c.code + ')' : text }; if (BOT.conv && BOT.cmode === mode) p.conv = BOT.conv; if (mode === 'gen' && c) p.cid = c.id; BOT.cmode = mode; if (mode !== 'gen') p.mode = mode;
+  const p = { text: mode === 'hub' && c && /\b(bé|bạn|lớp|em) (này|đó)\b/i.test(text) ? text + ' (đang xem ' + clName(c) + ', mã lớp ' + c.code + ')' : text }; if (BOT.conv && BOT.cmode === mode) p.conv = BOT.conv; if (mode === 'gen' && c) p.cid = c.id; m.cid = c ? c.id : BOT.ask || BOT.lk || ''; BOT.cmode = mode; if (mode !== 'gen') p.mode = mode;
   if (BOT.ask) { p.mode = 'chat'; p.cid = BOT.ask; delete p.conv; BOT.ask = ''; }
   const done = r => { m.wait = 0; if (r.status === 'ok') { m.text = r.text; m.refs = r.refs; m.rid = r.id; } else m.err = r.err || 'Chưa trả lời được, thử lại sau ít phút'; botSaveMsgs(); if (BOT.p && BOT.view === 'home') botPaint(); else { botHead(); toast('Trợ lý đã trả lời', 'ok', 3500); } };
   try { const r = await rpc('aiChat', p, { quiet: true }); BOT.conv = r.conv || BOT.conv; aiThinkSeen(m.t0, r.ctx); if (AI_WAIT.test(r.status)) aiWatch(r.id, done); else done(r); }
   catch (e) { done({ status: 'err', err: aiErr(e) }); }
 }
+
+/* ══ (1.98.3) HỎI BÀI CỦA BÉ → LỌC TẠI MÁY, KHÔNG GỌI AI ══
+   Câu về bài / tài liệu / link / buổi học / lộ trình của các bé mình dạy: đọc thẳng dữ liệu aiRqBoot (buổi, gợi ý, cả lộ trình) rồi lọc, trả lời tức thì kèm nút Xin đúng bài, đúng buổi.
+   Câu cần suy luận (cách dạy, giải thích, nhận xét, soạn tin, so với trường, lỗi app…) → null → đi đường AI như cũ. Câu trả lời nào cũng có nút “Hỏi AI” khi chưa đúng ý. */
+const BOT_AI_RE = /\b(giai thich|vi sao|tai sao|cach (?!(deu|nhau)\b)|huong dan|lam sao|nhu the nao|the nao|soan|viet|nhan xet|danh gia|phu huynh|so sanh|so voi|tom tat|theo kip|diem yeu|phan yeu|yeu (phan|cho|dang|ve)|ke hoach|de xuat|goi y cach|cham (tien do|hon|so|truong)|giai (bai|giup|ho)|bai giai|loi giai|dap an|bi loi|bao loi|khong (duoc|mo|vao|thay|in|tai|hien)|xin nghi|doi (lich|gio|buoi|ngay)|on thi cho|tien do)\b/;
+const BOT_LES_RE = /\b(gan bai|xin bai|lay bai|can bai|giao bai|xin (link|phieu|tai lieu|topic|de)|lay (link|phieu|tai lieu)|gui (minh |em )?(bai|link|phieu|tai lieu)|link|day (bai )?(gi|nao)|hoc (bai )?(gi|nao)|bai (ke tiep|tiep theo|nay|gi|nao|moi|hoc|day)|(cac|nhung|may) bai|buoi (toi|sau|ke|tiep)|tai lieu|phieu|topic|bai tap|luyen|on tap|on lai|chu de|chuyen de|cho (minh|em|toi|con|be) .*\bbai\b)\b/;
+const BOT_SES_RE = /\b(lich (day|hoc|tuan|hom|ngay)|buoi (nao|hoc nao|day nao)|co (nhung |may )?buoi|may buoi|(hom nay|ngay mai|tuan nay|tuan sau|tuan toi) .{0,14}(buoi|day be|day lop|day ai|lich)|day (be|lop) nao|day ai|chua (co |duoc |gan |duoc gan |xep )bai)\b/;
+const BOT_ROAD_RE = /\b(hoc (toi|den) (dau|bai|topic)|dang (hoc|o|day) (toi )?(bai|topic|dau)|da (hoc|day) (duoc )?(nhung |may )?(bai|topic)|con (nhung |may |lai )?(bai|topic)|lo trinh)\b/;
+const BOT_STOP = new Set('cho minh em toi ban be con xin link lien ket phieu bai topic gan day hoc buoi toi sau nay gi la co khong can lay gui giup voi ve cua va cac nhung nao hay muon dang ra tren trong nen nua nhe a oi anh chi duoc tim kiem toan lop khoi ke tiep theo luyen them de nhung may ay do vua roi mot phan_ ngay thu_vien on lai giao moi ma thi_ xem mo hien dua a nhi ha vay gium dum nha the'.split(' '));
+/** câu hỏi → { k: 'ses' | 'les' | 'road' | 'open', cids, q, g, win, nb } · null = để AI trả lời. D = dữ liệu aiRqBoot · x = { cid, last, ids } (bé đang xem, bé vừa nhắc, bài vừa nêu) */
+function botIntent(text, D, x) {
+  x = x || {}; const raw = ' ' + String(text || '').toLowerCase().normalize('NFC').replace(/[^\p{L}\p{N}]+/gu, ' ').trim() + ' ', f = fold(raw), kids = (D && D.kids) || [];
+  if (f.length > 170 || BOT_AI_RE.test(f)) return null;
+  const road = BOT_ROAD_RE.test(f), ses = BOT_SES_RE.test(f), les = BOT_LES_RE.test(f); if (!road && !ses && !les) return null;
+  // bé: tên đầy đủ / hai tiếng cuối ở bất kỳ đâu · một tiếng cuối: đúng dấu (“Huy”), hoặc không dấu sau “bé / bạn / con / em”; “mình” không thành bé Minh
+  const hit = (k, n) => { const T = String(k.be || '').toLowerCase().normalize('NFC').split(/\s+/).filter(Boolean); if (T.length < n) return ''; return T.slice(-n).join(' '); };
+  let K = [], used = ''; for (let n = 4; n >= 1 && !K.length; n--) kids.forEach(k => { const t = hit(k, n); if (!t) return; const tf = fold(t); if (n > 1 ? f.indexOf(' ' + tf + ' ') >= 0 : raw.indexOf(' ' + t + ' ') >= 0 && !/^(minh|con|em|be|ban|hoc|lop)$/.test(t) || new RegExp(' (be|ban|con|em|lop) ' + tf + ' ').test(f)) { K.push(k); used = tf; } });
+  const mg = /\b(?:lop|khoi)\s*(\d{1,2})\b/.exec(f), g = mg ? String(Number(mg[1])) : '', gr = k => { const m = /\d{1,2}/.exec(String(k.grade || '')) || /\d{1,2}/.exec(String(k.prog || '')); return m ? String(Number(m[0])) : ''; };
+  const named = K.length > 0; if (!K.length && x.cid) K = kids.filter(k => k.cid === x.cid && (!g || gr(k) === g)); if (!K.length && !g && x.last && /\b(be|ban|con|em) (nay|do|ay)\b|\bbai nay\b/.test(f)) K = kids.filter(k => k.cid === x.last); if (!K.length && g) K = kids.filter(k => gr(k) === g); if (!K.length && !g) K = kids.length === 1 || !x.last || ses ? kids.slice() : kids.slice();
+  const cids = K.map(k => k.cid), win = /\bhom nay\b/.test(f) ? 'd0' : /\bngay mai\b|\bmai\b/.test(f) ? 'd1' : /\btuan (sau|toi)\b/.test(f) ? 'w1' : /\btuan nay\b/.test(f) ? 'w0' : 'n7';
+  if (ses && !/\b(tai lieu|phieu|link|topic|xin|luyen)\b/.test(f)) return { k: 'ses', cids: cids, win: win, nb: /\bchua (co |duoc |gan |duoc gan |xep )/.test(f) ? 1 : 0 };
+  // bài vừa nêu ở câu trước
+  if (les && /\b(bai|cac bai|topic|nhung bai|may bai) (nay|do|tren|kia|vua)\b/.test(f) && (x.ids || []).length && (named || x.cid || x.last)) return { k: 'open', cids: named ? cids.slice(0, 1) : [x.cid || x.last], ids: x.ids.slice(0, 5) };
+  let t = fold(raw.replace(/ (dãy|đáy|đo|độ|đồ|cân|gần|vẽ|kẻ)(?= )/g, ' $1_')).replace(/\b(lop|khoi)\s*\d{1,2}\b/g, ' ').replace(/\b(tai lieu tam|link tam|tai lieu|bai tap|on tap|luyen tap|chu de|chuyen de|chuong trinh|thu vien|lo trinh|hom nay|ngay mai|tuan nay|tuan sau|tuan toi|buoi toi|buoi sau|ke tiep|tiep theo)\b/g, ' ');
+  if (named) t = (' ' + t + ' ').replace(' ' + used + ' ', ' ');
+  const A = t.split(/\s+/).filter(Boolean), q = A.filter((w, i) => w === 'hoc' ? A[i - 1] === 'hinh' || /^k[yi]$/.test(A[i + 1] || '') : /^\d+[a-z]*$/.test(w) || !BOT_STOP.has(w)).join(' ').replace(/_/g, '');      // “dãy”, “đo”, “cân”… là từ toán, không phải “dạy”, “đó”, “cần”
+  if (road && !(q && les)) return { k: 'road', cids: cids, named: named ? 1 : 0 };
+  return { k: 'les', cids: cids, q: q, g: g, named: named || !!x.cid ? 1 : 0, all: !K.length ? 1 : 0 };
+}
+/** tìm theo chủ đề: cụm chữ phải liền nhau (“phân số” không ra “phân phối … số”); từ ba chữ trở lên cho phép rời */
+function botHitT(q) { const W = q.split(' ').filter(Boolean), any = botRqHit(q); if (W.length < 2 || W.some(w => /\d/.test(w))) return any; const p = new RegExp('(^|[^a-z0-9])' + W.join('[^a-z0-9]+') + '([^a-z0-9]|$)'); return n => p.test(fold(n)) || (W.length > 2 && any(n)); }
+async function botRqData() { const R = BOT.rq; if (R.d && R.at && Date.now() - R.at < 180000) return R.d; if (!R.d) R.d = lsGet(botRqKey(), null); const p = rpc('aiRqBoot', {}, { quiet: true }).then(d => { R.d = d; R.at = R.qAt = Date.now(); lsSet(botRqKey(), Object.assign({}, d, { mine: [] })); return d; }); if (R.d && R.d.kids) { p.catch(() => {}); return R.d; } return p; }
+/** lộ trình của bé (nhiều hơn 20 bé: tải khi cần) */
+async function botRqLo(D, K) { if (K.lo) return K; const r = await rpc('aiRqFind', { cid: K.cid, q: '' }, { quiet: true }); K.sug = r.sug; K.lo = r.lo; D.nm = Object.assign(D.nm || {}, r.nm); return K; }
+function botLastIds() { for (let i = BOT.msgs.length - 1; i >= 0 && i >= BOT.msgs.length - 3; i--) { const m = BOT.msgs[i], L = m.loc ? (m.loc.g || []).reduce((a, g) => a.concat((g.r || []).map(t => t.id)), []) : Object.keys(m.refs || {}).filter(id => m.refs[id] && m.refs[id].n && !m.refs[id].f); if (L.length) return L; } return []; }
+/** trả lời bằng bộ lọc; true = đã trả lời */
+async function botLocal(text) {
+  let D = BOT.rq.d || lsGet(botRqKey(), null); const pre = botIntent(text, D && D.kids ? D : { kids: [] }, { cid: botCid(), last: BOT.lk, ids: botLastIds() }); if (!pre) return false;      // không phải câu về bài / lịch → AI, khỏi tải gì
+  const m = { q: text, wait: 1, t0: new Date().toISOString(), loc: null }; if (typeof AI_RC !== 'undefined') AI_RC[m.t0] = pre.k === 'ses' ? [{ k: 'ses', t: 'các buổi học' }, { k: 'st', t: 'các bé bạn dạy' }] : [{ k: 'road', t: 'lộ trình của bé' }, { k: 'ses', t: 'các buổi học' }, { k: 'lib', t: 'thư viện' }]; BOT.msgs.push(m); BOT.view = 'home';
+  const slow = setTimeout(() => { if (BOT.p && BOT.view === 'home') botPaint(); }, 120);      // có sẵn dữ liệu thì vẽ thẳng kết quả, không nháy khối chờ
+  try { D = await botRqData(); const I = botIntent(text, D, { cid: botCid(), last: BOT.lk, ids: botLastIds() }); if (!I) throw 0;
+    if (I.k === 'open') { BOT.msgs.pop(); clearTimeout(slow); const nm = {}; BOT.msgs.forEach(z => { Object.keys(z.refs || {}).forEach(i => { if (z.refs[i].n) nm[i] = z.refs[i].n; }); }); botRqOpen({ cid: I.cids[0], ids: I.ids, nm: nm }); return true; }
+    m.loc = await botLocMake(I, D); if (I.cids.length === 1) BOT.lk = I.cids[0]; m.wait = 0; clearTimeout(slow); botSaveMsgs(); if (BOT.p && BOT.view === 'home') botPaint(); return true; }
+  catch (e) { clearTimeout(slow); BOT.msgs = BOT.msgs.filter(z => z !== m); if (e) console.warn('bot local', e); return false; }
+}
+function botSesLine(s) { return s ? botDay(s.d, s.tm) + (s.st === 'approved' && s.n ? ' · đã có bài' : s.dr && s.dr.length ? ' · bài chờ duyệt' : ' · chưa có bài') : 'Chưa có buổi sắp tới'; }
+function botKidHead(K, D) { const s = K.ses[0], l = !D.auto || (D.info || {}).man || K.left == null || K.left > 90 ? '' : K.left ? ' · còn ' + K.left + ' lần xin' : ' · hết lượt tuần này'; return { cid: K.cid, be: K.be, sid: s ? s.id : '', s: botSesLine(s) + l, no: s && !(s.st === 'approved' && s.n) ? 1 : 0 }; }
+async function botLocMake(I, D) {
+  const nm = D.nm || {}, by = {}; D.kids.forEach(k => { by[k.cid] = k; }); let L = I.cids.map(c => by[c]).filter(Boolean); const out = { k: I.k, t: '', g: [], q: I.q || '', grade: I.g || '' };
+  const row = (K, t) => { const s = K.ses[0], has = s && (s.has || []).indexOf(t.id) >= 0; return { id: t.id, n: t.n || nm[t.id] || '', s: has ? 'Buổi ' + botDay(s.d).toLowerCase() + ' đã có' : t.s || '', has: has ? 1 : 0 }; };
+  if (I.k === 'ses') {
+    const td = new Date(), y = n => botYmd(new Date(td.getTime() + n * 864e5)), dow = (td.getDay() + 6) % 7, W = { d0: [0, 0, 'Hôm nay'], d1: [1, 1, 'Ngày mai'], w0: [0, 6 - dow, 'Từ nay tới hết tuần'], w1: [7 - dow, 13 - dow, 'Tuần sau'], n7: [0, 7, '7 ngày tới'] }[I.win], a = y(W[0]), b = y(W[1]);
+    let S = []; try { if (typeof CL !== 'undefined' && CL.d) S = CL.d.sessions.filter(z => z.date >= a && z.date <= b && z.status !== 'off' && clClass(z.classId) && I.cids.indexOf(z.classId) >= 0).map(z => ({ id: z.id, cid: z.classId, be: clName(clClass(z.classId)), d: z.date, tm: z.time, ok: z.released || z.status === 'approved' || z.status === 'taught' ? 1 : 0, st: z.status === 'taught' ? 'đã dạy' : z.released || z.status === 'approved' ? 'đã có bài' : z.status === 'draft' ? 'bài chờ quản lý duyệt' : 'chưa có bài' })); } catch (e) { S = []; }
+    if (!S.length) L.forEach(k => k.ses.forEach(z => { if (z.d >= a && z.d <= b) { const ok = z.st === 'approved' && z.n; S.push({ id: z.id, cid: k.cid, be: k.be, d: z.d, tm: z.tm, ok: ok ? 1 : 0, st: ok ? 'đã có bài' : 'chưa có bài' }); } }));
+    if (I.nb) S = S.filter(z => !z.ok); S.sort((p, q) => p.d === q.d ? String(p.tm).localeCompare(String(q.tm)) : p.d < q.d ? -1 : 1);
+    const no = S.filter(z => !z.ok).length; out.t = S.length ? W[2] + ': ' + S.length + ' buổi' + (I.nb ? ' chưa có bài để dạy.' : no ? ', ' + no + ' buổi chưa có bài để dạy.' : ', buổi nào cũng đã có bài.') : W[2] + ' không có buổi nào' + (I.nb ? ' thiếu bài.' : '.');
+    const G = {}; S.slice(0, 40).forEach(z => { (G[z.d] = G[z.d] || []).push(z); }); out.ses = Object.keys(G).map(d => ({ d: botDay(d), r: G[d] })); return out; }
+  if (I.k === 'road') {
+    if (L.length > 4) { out.t = 'Chọn bé để xem lộ trình.'; out.pick = L.map(K => botKidHead(K, D)); return out; }
+    for (const K of L) { await botRqLo(D, K); const lo = K.lo || [], dn = lo.filter(t => /^(đã học|đã dạy|đã phát)/.test(t.s || '')), nx = (K.sug || []).filter(t => /^(carry|next)$/.test(t.k)).slice(0, 4), h = botKidHead(K, D), last = dn.filter(t => /đã dạy|đã phát/.test(t.s)).slice(-1)[0] || dn.slice(-1)[0]; h.r = nx.map(t => row(K, t)); h.s = lo.length ? 'Đã học ' + dn.length + '/' + lo.length + ' bài' + (last ? ' · gần nhất: ' + (nm[last.id] || '') : '') : 'Bé chưa có lộ trình'; h.no = 0; h.more = lo.length ? { t: 'Xem cả lộ trình', all: 1 } : null; out.g.push(h); }
+    out.t = L.length === 1 ? 'Lộ trình của ' + L[0].be + ', bài kế tiếp ở dưới:' : 'Các bé đang học tới:'; return out; }
+  if (I.q) {      // tìm theo chủ đề
+    const hit = botHitT(I.q); let n = 0;
+    if (L.length > 12) L = L.filter(k => k.lo);      // nhiều bé mà không nêu tên / lớp: chỉ lọc các bé đã có lộ trình trên máy
+    else for (const K of L) await botRqLo(D, K);
+    L.forEach(K => { const R = (K.lo || []).map(t => ({ id: t.id, n: nm[t.id] || '', s: t.s })).filter(t => t.n && hit(t.n)); if (!R.length) return; n += R.length; const un = R.filter(t => !/^(đã học|đã dạy|đã phát)/.test(t.s || '')), h = botKidHead(K, D), S = un.concat(R.filter(t => un.indexOf(t) < 0)); h.r = S.slice(0, 5).map(t => row(K, t)); if (S.length > 5) h.more = { t: 'Xem đủ ' + S.length + ' bài', q: I.q }; out.g.push(h); });
+    out.g = out.g.slice(0, 8); out.t = n ? 'Có ' + n + ' bài khớp trong lộ trình' + (out.g.length === 1 ? ' của ' + out.g[0].be : '') + ':' : I.all ? 'Bạn không dạy bé nào lớp ' + I.g + '.' : 'Lộ trình của ' + (L.length === 1 ? L[0].be : 'các bé') + ' không có bài khớp.';
+    if (!n) await botLibInto(out, I.cids.length === 1 ? I.cids[0] : ''); else out.lb = 1; out.cid = I.cids.length === 1 ? I.cids[0] : ''; return out; }
+  // bài kế tiếp cho buổi tới
+  if (L.length > 4) { out.t = 'Xin bài cho bé nào?'; out.pick = L.map(K => botKidHead(K, D)); return out; }
+  for (const K of L) { await botRqLo(D, K); const s = K.ses[0], dr = s && s.st === 'draft' ? (s.dr || []) : [], h = botKidHead(K, D), sg = (K.sug || []).filter(t => /^(carry|next)$/.test(t.k) && !dr.some(z => z.id === t.id)).slice(0, dr.length ? 2 : 3); h.r = dr.map(t => Object.assign(row(K, t), { s: 'quản lý đã xếp cho buổi này' })).concat(sg.map(t => row(K, t))); h.more = { t: 'Chọn bài khác', all: 1 }; out.g.push(h); }
+  out.t = L.length === 1 ? 'Bài cho buổi tới của ' + L[0].be + (D.auto ? ', bấm Xin là có:' : ', bấm Xin để gửi quản lý:') : L.length ? 'Bài kế tiếp của từng bé:' : 'Bạn chưa phụ trách bé nào' + (I.g ? ' lớp ' + I.g : '') + '.'; return out;
+}
+/** tài liệu thư viện (máy chủ lọc theo tên, đúng khối, đúng quyền xem) — vẫn không gọi AI */
+async function botLibInto(o, cid) { const r = await rpc('aiRqFind', { cid: cid || '', q: o.q + (!cid && o.grade ? ' lớp ' + o.grade : ''), lib: 1 }, { quiet: true }); o.lib = (r.list || []).map(t => ({ id: t.id, n: t.n, s: t.s, f: t.f ? 1 : 0 })); o.lb = 0; o.cid = cid || ''; }
+async function botLibAsk(i, btn) { const m = BOT.msgs[i]; if (!m || !m.loc) return; btn.disabled = true; btn.innerHTML = '<i class="bi bi-collection"></i>Đang tìm…'; try { await botLibInto(m.loc, m.loc.cid); botSaveMsgs(); } catch (e) { toast(e.message, 'err'); } if (BOT.p && BOT.view === 'home') { const b = $('.bot-b', BOT.p), y = b.scrollTop; botPaint(); b.scrollTop = y; } }
+function botLocHtml(o, i) {
+  const bt = (d, h, c) => '<button type="button" class="bl-r' + (c ? ' ' + c : '') + '" data-bl="' + esc(d) + '">' + h + '</button>', rq = (cid, sid, ids, q) => 'rq|' + cid + '|' + (sid || '') + '|' + (ids || '') + '|' + (q || '').replace(/\|/g, ' '), H = [];
+  (o.ses || []).forEach(g => H.push('<div class="bl-g"><div class="bl-h"><span><b>' + esc(g.d) + '</b></span></div>' + g.r.map(z => { const tm = (/\d{1,2}[:h]\d{2}/.exec(String(z.tm || '')) || [''])[0]; return z.ok ? bt('go|classes/c/' + z.cid, '<span>' + esc(z.be) + '<small>' + esc([tm, z.st].filter(Boolean).join(' · ')) + '</small></span><em class="o">Mở</em>') : bt(rq(z.cid, z.id), '<span>' + esc(z.be) + '<small>' + esc([tm, z.st].filter(Boolean).join(' · ')) + '</small></span><em>Xin bài</em>'); }).join('') + '</div>'));
+  if (o.pick) H.push('<div class="bl-g">' + o.pick.map(k => bt(rq(k.cid), '<span>' + esc(k.be) + '<small>' + esc(k.s) + '</small></span><i class="bi bi-chevron-right"></i>')).join('') + '</div>');
+  (o.g || []).forEach(h => H.push('<div class="bl-g"><div class="bl-h"><span><b>' + esc(h.be) + '</b><small' + (h.no ? ' class="no"' : '') + '>' + esc(h.s) + '</small></span></div>' + (h.r || []).map(t => bt(t.has ? 'go|classes/c/' + h.cid : rq(h.cid, h.sid, t.id), '<span>' + esc(t.n) + (t.s ? '<small>' + esc(t.s) + '</small>' : '') + '</span>' + (t.has ? '<em class="o">Mở</em>' : '<em>Xin</em>'))).join('') + (h.more ? bt(rq(h.cid, h.sid, '', h.more.q || ''), esc(h.more.t), 'bl-m') : '') + '</div>'));
+  if (o.lib) H.push(o.lib.length ? '<div class="bl-g"><div class="bl-h"><span><b>Thư viện</b><small>' + (o.cid ? 'ngoài lộ trình của bé' : o.lib.length + ' tài liệu') + '</small></span></div>' + o.lib.map(t => o.cid ? bt(rq(o.cid, '', t.id, o.q), '<span>' + esc(t.n) + (t.s ? '<small>' + esc(t.s) + '</small>' : '') + '</span><em>Xin</em>') : bt('go|' + (t.f ? 'file/' : 'library/') + t.id, '<span>' + esc(t.n) + (t.s ? '<small>' + esc(t.s) + '</small>' : '') + '</span><em class="o">Mở</em>')).join('') + '</div>' : '<p>Thư viện cũng không có tài liệu khớp “' + esc(o.q) + '”.</p>');
+  const X = (o.lb ? '<button type="button" class="btn sm ghost" data-bl="lib|' + i + '"><i class="bi bi-collection"></i>Tìm thêm ở Thư viện</button>' : '') + (botMode() ? '<button type="button" class="btn sm ghost" data-bl="ai|' + i + '"><i class="bi bi-stars"></i>Chưa đúng ý, hỏi AI</button>' : '');
+  return '<div class="bl"><p>' + esc(o.t) + '</p>' + H.join('') + (X ? '<div class="bl-x">' + X + '</div>' : '') + '</div>';
+}
+/** AI nêu tên bài → một nút xin đúng các bài đó (không còn câu “gửi quản lý”) */
+function botRefAsk(m) { if (!botRq().on || botMan() || !m.refs || !m.cid) return ''; const L = Object.keys(m.refs).filter(id => { const r = m.refs[id]; return r && r.n && !r.f && r.s !== 'done' && r.s !== 'taught'; }); return L.length ? '<div class="bl-x" style="margin-top:8px"><button type="button" class="btn sm" data-bl="rq|' + esc(m.cid) + '||' + esc(L.slice(0, 5).join(',')) + '|"><i class="bi bi-journal-plus"></i>Xin ' + (L.length > 1 ? 'các bài này' : 'bài này') + '</button></div>' : ''; }
 
 /* ── XIN BÀI ── */
 function botRqBtn(x) { return botRq().on && !botMan() && !x.released && x.status !== 'taught' && x.status !== 'off' && x.gate !== 'prev' ? '<button type="button" class="btn xs bot-rqb" data-botrq="' + esc(x.classId) + '|' + esc(x.id) + '"><i class="bi bi-journal-plus"></i>Xin bài</button>' : ''; }
@@ -31634,7 +31790,7 @@ function botRqKey() { return 'botRq2:' + (S.me && S.me.email); }
 function botRqReset() { const R = BOT.rq; R.cid = ''; R.sid = ''; R.sel = new Set(); R.q = ''; R.lib = null; R.all = 0; R.why = ''; R.whyOn = 0; }
 async function botRqOpen(o) {
   const R = BOT.rq; o = o || {}; R.res = null; R.err = ''; const q = o.q || ''; if ((o.cid || '') !== R.cid) botRqReset(); R.cid = o.cid || ''; if (o.sid !== undefined) R.sid = o.sid || ''; R.q = q; R.lib = null; R.all = 0; R.why = ''; R.whyOn = 0;
-  if (!R.d) R.d = lsGet(botRqKey(), null); botOpen('rq');
+  if (!R.d) R.d = lsGet(botRqKey(), null); if (o.ids && o.ids.length) { R.sel = new Set(o.ids.slice(0, botRqMax())); R.nm = Object.assign(R.nm || {}, (R.d && R.d.nm) || {}, o.nm || {}); } botOpen('rq'); if (BOT.p) $('.bot-b', BOT.p).scrollTop = 0;
   const man = botMan(); if (man && !R.cid) return;
   try { const d = await rpc('aiRqBoot', man ? { cid: R.cid } : {}, { quiet: true }); R.d = d; R.at = Date.now(); lsSet(botRqKey(), Object.assign({}, d, { mine: [] })); if (S.boot && S.boot.rq) { S.boot.rq.auto = d.auto; S.boot.rq.away = d.away; }
     if (BOT.p && BOT.view === 'rq' && !R.res) botRqKeep(); }
@@ -44265,7 +44421,7 @@ const MX_BOX = [
   { k: 'chat', en: 'Sent', t: 'Trao đổi', i: 'bi-send', fi: 'bi-send-fill', tip: 'Trao đổi — tin nhắn theo lớp / gia sư', ok: () => canAny(['classes.view', 'classes.manage']) },
   { k: 'req', en: 'Drafts', t: 'Yêu cầu', i: 'bi-file-earmark', fi: 'bi-file-earmark-fill', tip: 'Yêu cầu — yêu cầu của gia sư chờ duyệt', ok: () => canAny(['classes.view', 'classes.manage']) },
   { k: 'lib', en: 'Purchases', t: 'Tài liệu mới', i: 'bi-bag', fi: 'bi-bag-fill', tip: 'Tài liệu mới — tài liệu mới vào Thư viện', ok: () => canAny(['library.view', '@pub']) },
-  { k: 'ai', en: 'Assistant', t: 'Trợ lý', i: 'bi-stars', fi: 'bi-stars', tip: 'Trợ lý AI — hỏi đáp', ok: () => canAny(ROUTES.ai.cap), r: 'ai', more: 1 }
+  { k: 'ai', en: 'Assistant', t: 'Trợ lý', i: 'bi-stars', fi: 'bi-stars', tip: 'Trợ lý AI — hỏi đáp', ok: () => canAny(ROUTES.ai.cap) && aiTabOk(), r: 'ai', more: 1 }
 ];
 function mxEn() { return lsGet('uxn', 'en') !== 'vi'; }
 function mxName(f) { return mxEn() ? f.en : f.t; }
@@ -44457,7 +44613,7 @@ async function mxChatSend(v, o) {
 }
 /* cửa sổ Soạn: tin nhắn mới tới một lớp / gia sư (gửi vào Trao đổi) — không có quyền lớp thì mở Trợ lý */
 async function mxCompose() {
-  if (!canAny(['classes.view', 'classes.manage'])) return go('ai');
+  if (!canAny(['classes.view', 'classes.manage'])) return aiTabOk() ? go('ai') : botOpen();
   if (MX.cmp) { MX.cmp.classList.remove('min'); return MX.cmp.querySelector('textarea').focus(); }
   const w = document.createElement('div'); w.className = 'mx-cmp'; MX.cmp = w;
   w.innerHTML = '<div class="mx-cmp-h"><span>Tin nhắn mới</span><button class="mx-ib" data-min title="Thu nhỏ"><i class="bi bi-dash-lg"></i></button><button class="mx-ib" data-x title="Đóng"><i class="bi bi-x-lg"></i></button></div>' +
