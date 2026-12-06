@@ -12,7 +12,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Kiến Trẻ">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <script>window.KT_EXEC = "https://script.google.com/macros/s/AKfycbxKXWv9Jg4KnV2ydW9tXWEsZsJIy1Ai07aHrY-cqF1i0t-RYl7xEcjsv2HuNtLC_7c/exec"; window.KT_BUILD = "2026-12-03T04:00:39.024Z";</script>
+  <script>window.KT_EXEC = "https://script.google.com/macros/s/AKfycbxKXWv9Jg4KnV2ydW9tXWEsZsJIy1Ai07aHrY-cqF1i0t-RYl7xEcjsv2HuNtLC_7c/exec"; window.KT_BUILD = "2026-12-06T17:12:20.137Z";</script>
   <script>
 /* Kiến Trẻ — APP CHẠY THẲNG TRÊN TÊN MIỀN (kientre-internal.click)
    Trang này là chính giao diện app (dựng từ src/ bằng tools/build-static.js), nằm trên GitHub Pages — không còn khung Apps Script:
@@ -7378,7 +7378,7 @@ function rpc(fn, payload, opt) {
         rej(e);
       })
       .withFailureHandler(e => { if (!opt.quiet) busy(false); rej(new Error(e && e.message || String(e))); })
-      .api(fn, payload || {}, (S.token || '') + (opt.as ? '#as=' + opt.as : S.as && !opt.real ? '#as=' + S.as + (S.asW ? '!w' : '') : ''));
+      .api(fn, payload || {}, (S.token || '') + (opt.as ? '#as=' + opt.as : S.as && !opt.real ? '#as=' + S.as + (S.asW ? '!w' : '') : '') + (RPC_READ.test(fn) || fn === 'live' ? '' : '#dv=' + LIVE.dv + (opt.op ? '.' + opt.op + '.' + Math.max(0, Math.min(99999999, Date.now() - (opt.tap || Date.now()))) : '')));      // (1.98.4) #dv = máy gửi . mã thao tác . ms từ lúc bấm (Live.gs › lvTok_)
   });
 }
 
@@ -7392,6 +7392,8 @@ function obSave() { if (!lsSet('outbox', OB.q) || !lsSet('outboxFail', OB.fail))
 /* VỪA LƯU XONG: lệnh đã lên máy chủ nhưng bản dữ liệu đang hiện / đang tải dở có thể là bản TRƯỚC lệnh đó
    → vẫn phủ lệnh lên dữ liệu cho tới khi một lần tải BẮT ĐẦU SAU lúc lưu xong trả về (obSettle). Hết “đã duyệt rồi lát sau quay lại”. */
 function obSettle(t0) { const n = OB.recent.length; OB.recent = OB.recent.filter(x => x.doneAt >= t0 && Date.now() - x.doneAt < 600000); if (OB.recent.length !== n) lsSet('outboxRecent', OB.recent); }
+/** (1.98.4) như obSettle nhưng chỉ cho các lệnh khớp pred — bản vừa tải đã có các lệnh lưu xong trước t0, thôi phủ (không đè mất thay đổi mới của máy khác) */
+function obSettleIf(t0, pred) { const n = OB.recent.length; OB.recent = OB.recent.filter(x => !(x.doneAt < t0 && pred(x))); if (OB.recent.length !== n) lsSet('outboxRecent', OB.recent); }
 /** xếp một lệnh ghi vào hàng đợi · opt: key (gộp), label (hiện cho người dùng), merge(cũ, mới) → payload gộp */
 function queueRpc(fn, payload, opt) {
   opt = opt || {};
@@ -7407,14 +7409,14 @@ function queueRpc(fn, payload, opt) {
   obSave();
   const pr = new Promise((res, rej) => { const prev = OB.cb[it.id]; OB.cb[it.id] = { res: r => { res(r); prev && prev.res(r); }, rej: e => { rej(e); prev && prev.rej(e); } }; });
   pr.catch(() => {});
-  setTimeout(obFlush, 0);
+  setTimeout(obFlush, 0); lvHot(it);      // (1.98.4) báo trước cho máy khác
   return pr;
 }
 /** các payload đang chờ gửi của một lệnh (để phủ lên dữ liệu vừa tải từ máy chủ) */
 function obPending(fn, withRecent) {
   if (S.as && !S.asW) return [];
   const mine = x => x.fn === fn && (!x.user || !S.me || x.user === S.me.email);
-  return (withRecent ? OB.recent.filter(mine) : []).concat(OB.q.filter(mine)).map(x => x.p);
+  return (withRecent ? lvRem(fn) : []).concat((withRecent ? OB.recent.filter(mine) : []).concat(OB.q.filter(mine)).map(x => x.p));      // (1.98.4) lvRem: thao tác máy khác vừa báo trước
 }
 const obTransient = e => !e.srv || e.code === 'BUSY' || /lock|khóa|khoá|quá lâu|timeout|timed out|too many|exceeded|service|bận|thử lại|unavailable|internal|quota|đang cập nhật/i.test(e.message || '');      // (1.80) “Thời gian chờ khóa…” = lỗi tạm → tự gửi lại, không bỏ lệnh
 /* lệnh ghi gửi gộp được (máy chủ API.batch): nhiều lệnh liên tiếp đi chung MỘT lần gọi — kéo điền, đẩy lùi, duyệt nhiều buổi lưu nhanh hơn hẳn */
@@ -7438,12 +7440,14 @@ function obErr(it, e) {
     return true;
   }
   const i = OB.q.indexOf(it); if (i >= 0) OB.q.splice(i, 1);
-  it.err = e.message; if (!it.soft) OB.fail.push(it); obSave();
+  it.err = e.message; if (!it.soft) OB.fail.push(it); obSave(); lvUndo(it);
   if (typeof CL !== 'undefined') CL.v = '';          // dữ liệu trên máy có thể lệch máy chủ → lần tải sau lấy bản đầy đủ
   const cb = OB.cb[it.id]; delete OB.cb[it.id]; cb && cb.rej(e);
   if (!it.soft) toast('Chưa lưu được: ' + it.label + ' — ' + e.message, 'err', 8000);
   return false;
 }
+/** (1.98.4) gửi lệnh ghi CÓ HẠN CHỜ: wifi treo không báo lỗi thì hàng đợi không kẹt mãi — hết hạn coi như lỗi mạng, tự gửi lại (lệnh gộp được đều chống ghi trùng theo mã) */
+function obCall(fn, p, opt) { const ms = fn === 'batch' || OB_BATCH[fn] ? 120000 : 400000; return new Promise((ok, no) => { const t = setTimeout(() => no(new Error('Mạng treo quá lâu — tự gửi lại')), ms); rpc(fn, p, opt).then(r => { clearTimeout(t); ok(r); }, e => { clearTimeout(t); no(e); }); }); }
 async function obFlush() {
   if (OB.run || OB.hold || !OB.q.length || !S.me) return;
   OB.run = true; clearTimeout(OB.t);
@@ -7457,7 +7461,7 @@ async function obFlush() {
       if (grp.length > 1) {
         grp.forEach(x => { x.sending = 1; }); obSave();
         let res;
-        try { res = await rpc('batch', { items: grp.map(x => ({ fn: x.fn, p: x.p })) }, { quiet: true, real: true }); }
+        try { res = await obCall('batch', { items: grp.map(x => ({ fn: x.fn, p: x.p, h: x.id, a: Math.max(0, Date.now() - x.at) })) }, { quiet: true, real: true }); }
         catch (e) {
           grp.forEach(x => { delete x.sending; });
           if (/Không có chức năng: batch/.test(e.message || '')) { OB.noBatch = true; obSave(); continue; }     // máy chủ bản cũ → gửi từng lệnh
@@ -7477,7 +7481,7 @@ async function obFlush() {
       }
       it.sending = 1; obSave();
       try {
-        const r = await rpc(it.fn, it.p, it.pv ? { quiet: true, as: it.pv } : { quiet: true, real: true });   // thao tác lúc xem thử (đã bật) giữ ngữ cảnh người đang xem thử   // thay đổi đã xếp hàng trước khi xem thử: gửi bằng tài khoản thật
+        const r = await obCall(it.fn, it.p, it.pv ? { quiet: true, as: it.pv } : { quiet: true, real: true, op: it.id, tap: it.at });   // thao tác lúc xem thử (đã bật) giữ ngữ cảnh người đang xem thử   // thay đổi đã xếp hàng trước khi xem thử: gửi bằng tài khoản thật
         obDone(it, r);
       } catch (e) { if (obErr(it, e)) break; }
     }
@@ -7540,16 +7544,16 @@ async function presPing() {
       if (!was || was.bd !== bd || was.L.join() !== L.join()) { const el = bd && $('.tk-ppl[data-ppl="' + bd + '"]'); if (el && typeof tkPeople === 'function') el.outerHTML = tkPeople(tkProj(bd)); } }      // chỉ vẽ lại cụm avatar
     if (r && r.tv && typeof CL !== 'undefined' && CL.d && !CL.d.manage && !S.as) {      // (1.80.48) quản lý vừa gán / duyệt / đổi buổi của lớp mình → tải lại ngay (≤ 15 giây), không chờ chuyển trang
       if (!PRES.tv) PRES.tv = r.tv;
-      else if (r.tv > PRES.tv) { PRES.tv = r.tv; clReload(Date.now()).then(x => { if (x !== 'same' && CL.repaint) { CL.repaint(); toast('Vừa có cập nhật buổi học / bài mới', 'info', 3000); } }).catch(() => {}); } }
+      else if (r.tv > PRES.tv) { PRES.tv = r.tv; if (!LIVE.ok) clReload(Date.now()).then(x => { if (x !== 'same' && CL.repaint) { CL.repaint(); toast('Vừa có cập nhật buổi học / bài mới', 'info', 3000); } }).catch(() => {}); } }
     if (r && r.cmd === 'sync') { toast('Quản trị yêu cầu đồng bộ — đang lưu các thay đổi', 'info'); OB.q.forEach(x => { x.tries = 0; }); OB.hold = false; obFlush(); }
   } catch (e) {}
 }
 function presStart() {
   if (PRES.on) return; PRES.on = true;
   // đang mở app: hỏi mỗi 15 giây (rảnh tay > 5 phút: 45 giây) — thông báo mới (yêu cầu được duyệt / từ chối, yêu cầu mới…) hiện gần như ngay; tab ẩn: 3 phút
-  const loop = () => { clearTimeout(PRES.t); PRES.t = setTimeout(() => { presPing(); loop(); }, document.hidden ? 180000 : Date.now() - PRES.act > 300000 ? 45000 : 15000); };
+  const loop = () => { clearTimeout(PRES.t); PRES.t = setTimeout(() => { presPing(); loop(); }, document.hidden ? 180000 : LIVE.ok || Date.now() - PRES.act > 300000 ? 45000 : 15000); };      // (1.98.4) kênh tức thì đang chạy → nhịp này chỉ còn báo “đang truy cập”, 45 giây
   PRES.act = Date.now(); ['pointerdown', 'keydown', 'scroll'].forEach(ev => addEventListener(ev, () => { const idle = Date.now() - PRES.act > 300000; PRES.act = Date.now(); if (idle) { presPing(); loop(); } }, { passive: true, capture: true }));
-  presPing(); loop();
+  presPing(); loop(); lvStart();
   document.addEventListener('visibilitychange', () => { presPing(); loop(); });
   addEventListener('focus', () => presSoon()); addEventListener('online', () => presSoon());
 }
@@ -8524,7 +8528,10 @@ async function ntFresh() {
   const before = new Set((NT.list || []).map(x => x.id));
   await ntLoad();
   const fresh = (NT.list || []).filter(x => !x.read && !before.has(x.id) && Date.now() - new Date(x.at).getTime() < 3600000).sort((a, b) => ntMine(b) - ntMine(a));
-  if (!fresh.length) return;
+  if (fresh.length) ntShow(fresh);
+}
+/** dòng nổi báo thông báo mới (mới nhất + số còn lại) · việc liên quan lớp / bảng tin → tải lại */
+function ntShow(fresh) {
   const x = fresh[0], bad = /rejected|removed/.test(x.type), m = !ntMine(x) && modInfo(ntApp(x));      // thông báo của ứng dụng khác: ghi tên ứng dụng ở đầu
   toast((m ? m.t + ' · ' : '') + x.title + (x.body ? ' — ' + x.body : '') + (fresh.length > 1 ? ' (+' + (fresh.length - 1) + ' thông báo)' : ''), bad ? 'warn' : 'info', 7000, x.route || '');
   if (fresh.some(y => /^(req|sess|class)\./.test(y.type)) && typeof clReload === 'function' && typeof CL !== 'undefined' && CL.d) clReload(Date.now()).then(() => CL.repaint && CL.repaint()).catch(() => {});
@@ -10880,6 +10887,160 @@ function kphBox(L, i) {
   show(i); $('[data-x]', o).focus();
 }
 </script>
+<script>
+/* ══════════ (1.98.4) KÊNH TỨC THÌ giữa các thiết bị (máy chủ: Live.gs) ══════════
+   Hỏi lệnh “live” ~3 giây (chỉ đọc bộ đệm): có gì đổi thì lấy ĐÚNG phần vừa đổi (classList / taskBoot { only }), không tải lại cả bảng.
+   Báo trước: kéo / sửa / thêm việc Kiến Task → máy khác thấy ngay, trước khi Sheet ghi xong (LIVE.rem phủ lên dữ liệu như lệnh chờ gửi của chính máy).
+   Mọi lời gọi có hạn chờ (wifi treo không báo lỗi thì tự gọi lại) · đang gõ dở thì chờ gõ xong mới vẽ lại · tab ẩn / để yên lâu thì hỏi thưa. */
+const LIVE = { dv: 'd' + Math.random().toString(36).slice(2, 11), on: false, ok: false, run: false, t: 0, at: 0, s: 0, al: 0, g: null, h: null, n: 0, nx: 3000, rtt: 0, fail: 0, x: [], seen: new Set(), rem: [], pend: {}, last: {}, miss: {}, wk: null };
+const LV_HOT = { taskMove: 1, taskSave: 1 };
+/** gọi lệnh có hạn chờ */
+function lvCall(fn, p, ms) { return new Promise((ok, no) => { const t = setTimeout(() => { const e = new Error('Mạng treo — tự thử lại'); e.net = 1; no(e); }, ms || 20000); rpc(fn, p, { quiet: true, real: true }).then(r => { clearTimeout(t); ok(r); }, e => { clearTimeout(t); no(e); }); }); }
+async function lvPoll() {
+  if (!LIVE.on || LIVE.run || !S.me || S.me.guest || !S.me.email || !navigator.onLine && LIVE.ok) return lvNext();
+  LIVE.run = true; clearTimeout(LIVE.t); const t0 = LIVE.at = Date.now(), em = S.me.email; let more = 0;
+  try {
+    const r = await lvCall('live', { dv: LIVE.dv, s: LIVE.s, al: LIVE.al, x: LIVE.x.slice(-60).join(','), vis: document.hidden ? 0 : 1 });
+    if (!S.me || S.me.email !== em) { LIVE.s = 0; LIVE.g = null; LIVE.h = null; return; }
+    LIVE.fail = 0; LIVE.ok = true; LIVE.rtt = LIVE.rtt ? LIVE.rtt * .6 + (Date.now() - t0) * .4 : Date.now() - t0; LIVE.n = r.n || 0; LIVE.nx = r.nx || 3000; LIVE.al = r.now;
+    if (r.x) { LIVE.x = LIVE.x.concat(r.x).slice(-120); if (r.x.length >= 30) more = 200; }
+    LIVE.s = r.s || LIVE.s; lvTake(r);
+    if (r.f && Date.now() - (LIVE.fl || 0) > 5000) { LIVE.fl = Date.now(); lvCall('liveFlush', {}, 60000).catch(() => {}); }
+    if (r.cmd === 'sync') { toast('Quản trị yêu cầu đồng bộ — đang lưu các thay đổi', 'info'); OB.q.forEach(x => { x.tries = 0; }); OB.hold = false; obFlush(); }
+  } catch (e) {
+    if (/Không có chức năng/.test(e.message || '')) { LIVE.on = LIVE.ok = false; return; }      // máy chủ bản cũ → dùng nhịp ping như trước
+    if (e.code === 'AUTH' || e.code === 'INACTIVE') { LIVE.fail = 5; } else LIVE.fail = Math.min(5, LIVE.fail + 1);
+  } finally { LIVE.run = false; lvNext(more); }
+}
+function lvNext(ms) {
+  clearTimeout(LIVE.t); if (!LIVE.on) return; const idle = Date.now() - (PRES.act || 0);
+  const base = LIVE.fail ? Math.min(60000, 3000 * Math.pow(2, LIVE.fail)) : Math.max(document.hidden ? (idle > 1800000 ? 60000 : 15000) : idle > 600000 ? 15000 : idle > 120000 ? 6000 : LIVE.nx, Math.min(15000, LIVE.rtt * 1.4));
+  LIVE.t = setTimeout(lvPoll, ms || base + Math.random() * 500);
+}
+/** hỏi ngay (tab hiện lại, có mạng lại, thông báo đẩy vừa tới) */
+function lvKick(ms) { if (LIVE.on && !LIVE.run) lvNext(ms || 120); }
+function lvTake(r) {
+  // thông báo: hiện ngay bản báo trước; dấu thế hệ đổi → tải danh sách thật
+  const first = LIVE.g === null, A = (r.al || []).filter(a => !LIVE.seen.has(a.id)); A.forEach(a => LIVE.seen.add(a.id));
+  if (!S.as) {
+    if (!first && A.length) lvAlerts(A);
+    if (!first && r.g !== LIVE.g && Date.now() - (NT.rdAt || 0) > 5000) { clearTimeout(LIVE.nt); LIVE.nt = setTimeout(() => ntFresh(), 1200); }
+  }
+  LIVE.g = r.g;
+  (r.hot || []).forEach(lvHotIn);
+  const h0 = LIVE.h, ev = r.ev || {}, own = r.own || {}; LIVE.h = r.h;
+  if (r.gap) return lvAll();
+  Object.keys(ev).forEach(k => lvPut(k, ev[k]));
+  // phòng sự kiện rớt (hai lệnh ghi đè mục lục của nhau): dấu phiên bản bảng đổi mà 9 giây không có sự kiện nào → tải lại phần đó
+  if (h0) Object.keys(r.h || {}).forEach(k => { if (ev[k] || own[k]) { clearTimeout(LIVE.miss[k]); LIVE.miss[k] = 0; LIVE.last[k] = Date.now(); } else if (h0[k] !== undefined && h0[k] !== r.h[k] && !LIVE.miss[k] && Date.now() - (LIVE.last[k] || 0) > 9000) LIVE.miss[k] = setTimeout(() => { LIVE.miss[k] = 0; lvPut(k, ['*']); }, 9000); });
+}
+function lvAll() { LIVE.rem = []; ['c', 't', 'ms', 'rq', 'an'].forEach(k => lvPut(k, ['*'])); }
+/** gom mã vừa đổi, chờ một nhịp rồi lấy một lần */
+const LV_GAP = { c: [700, 3000], t: [350, 1500], tp: [500, 4000], rq: [800, 4000], ms: [300, 2000], an: [1500, 8000] };
+function lvPut(k, ids) {
+  const P = LIVE.pend[k] = LIVE.pend[k] || {}; ids.forEach(i => { P[i] = 1; });
+  LIVE.tm = LIVE.tm || {}; if (LIVE.tm[k] || !LV_GAP[k]) return; const G = LV_GAP[k], at = (LIVE.did = LIVE.did || {})[k] || 0;
+  LIVE.tm[k] = setTimeout(() => lvGo(k, 0), Math.max(G[0], at + G[1] - Date.now()));
+}
+/** đang gõ trong trang (không phải ô tìm kiếm trên thanh) → chờ gõ xong */
+function lvTyping() { const a = document.activeElement; return !!(a && a.closest && a.closest('#views') && (a.isContentEditable || /^(TEXTAREA|SELECT)$/.test(a.tagName) || (a.tagName === 'INPUT' && !/^(button|checkbox|radio|submit)$/.test(a.type)))); }
+function lvGo(k, w) {
+  if (document.hidden || PTR.down && Date.now() - PTR.down < 4000) { LIVE.tm[k] = setTimeout(() => lvGo(k, w), document.hidden ? 4000 : 400); return; }
+  if (w < 20 && lvTyping() && k !== 'ms' && k !== 'rq') { LIVE.tm[k] = setTimeout(() => lvGo(k, w + 1), 1000); return; }
+  LIVE.tm[k] = 0; LIVE.did[k] = Date.now(); const ids = Object.keys(LIVE.pend[k] || {}); LIVE.pend[k] = {}; if (!ids.length || !S.me) return;
+  const back = () => setTimeout(() => lvPut(k, ids), 4000);      // lỗi mạng → thử lại
+  try { (LV_DO[k] || (() => Promise.resolve()))(ids).catch(e => { console.warn('live ' + k, e); if (!e.code) back(); }); } catch (e) { console.warn('live ' + k, e); }
+}
+const LV_DO = {
+  c: async ids => {
+    if (typeof CL === 'undefined' || !CL.d || S.as) return;
+    const paint = () => { if (CL.repaint) CL.repaint(); if (!CL.d.manage && Date.now() - (LIVE.tc || 0) > 20000) { LIVE.tc = Date.now(); toast('Vừa có cập nhật buổi học / bài mới', 'info', 3000); } };
+    if (OB.q.some(x => /^(class|session|req)/.test(x.fn))) return;      // máy này đang lưu → lưu xong tự tải lại
+    if (ids.indexOf('*') >= 0 || ids.length > 10) {      // đổi hàng loạt (đồng bộ KGS, tự xếp bài…): cả bảng, tối đa 20 giây một lần, chỉ khi đang ở Kiến GS
+      if (S.mod !== 'tutor') return; if (Date.now() - (LIVE.full || 0) < 20000) { setTimeout(() => lvPut('c', ['*']), 21000 - (Date.now() - LIVE.full)); return; }
+      LIVE.full = Date.now(); const r = await clReload(Date.now()); if (r !== 'same') paint(); return; }
+    if (await clDelta(ids)) paint();
+  },
+  t: async ids => {
+    if (typeof TK === 'undefined' || !TK.d || S.as) return;
+    if (ids.indexOf('*') >= 0 || ids.length > 50) { if (S.mod === 'task') await tkRefresh(); else TK.stale = true; return; }
+    ids.forEach(i => { if (TKO.m && TKO.m[i]) { TKO.m[i].t0 = 0; } });      // bình luận / tài liệu cất sẵn của việc này đã cũ
+    if (S.mod !== 'task') { TK.stale = true; TK.at = 0; return; }
+    await tkDelta(ids);
+  },
+  tp: async () => { if (typeof TK === 'undefined' || !TK.d || S.as) return; if (S.mod === 'task') await tkRefresh(); else { TK.stale = true; TK.at = 0; } },
+  ms: async () => { if (typeof CL === 'undefined' || !CL.d || S.as || typeof clInboxSync !== 'function') return; if (await clInboxSync() && /^classes\/inbox/.test(S.route || '') && CL.repaint) CL.repaint(); },
+  rq: async () => { if (typeof CL === 'undefined' || !CL.d || S.as || typeof clAskWarm !== 'function') return; clAskWarm(true); if (/^classes\/(reqs|notes)/.test(S.route || '') && CL.repaint && !$('.modal-bg')) setTimeout(() => CL.repaint(), 1500); },
+  an: async () => { if (S.as || !S.mod || typeof ANN === 'undefined') return; const r = await rpc('annList', {}, { quiet: true }); ANN.d = r; lsSet('annCache', r); if (!r.man) annUnread(r.list.filter(x => !x.read).length); }
+};
+/** chỉ tải các lớp vừa đổi rồi ghép vào dữ liệu đang có */
+async function clDelta(ids) {
+  const d0 = CL.d, t0 = Date.now(), r = await lvCall('classList', { only: ids.join(',') }, 40000);
+  if (!r || !r.classes || !CL.d || CL.d !== d0 && CL.d.manage !== r.manage) return false;
+  const d = CL.d, hit = {}; ids.forEach(i => { hit[i] = 1; });
+  const had = d.classes.filter(c => hit[c.id]).length; if (!r.classes.length && !had) return false;
+  const was = JSON.stringify([d.classes.filter(c => hit[c.id]), d.sessions.filter(x => hit[x.classId])]);
+  d.classes = d.classes.filter(c => !hit[c.id]).concat(r.classes).sort((a, b) => a.order - b.order || String(a.code).localeCompare(String(b.code)));
+  d.sessions = d.sessions.filter(x => !hit[x.classId]).concat(r.sessions);
+  if (r.reqs) d.reqs = r.reqs; if (r.ks && d.ks) d.ks = { cfg: r.ks.cfg || d.ks.cfg, sc: Object.assign({}, d.ks.sc, r.ks.sc) };
+  if (d.oldN) { ids.forEach(i => { delete d.oldN[i]; }); Object.assign(d.oldN, r.oldN || {}); }
+  if (typeof CL.old === 'object' && CL.old) ids.forEach(i => { delete CL.old[i]; });
+  if (!clReload.p) obSettleIf(t0, x => /^(class|session|req)/.test(x.fn)); clOverlay(d); CL._fl = null; CL._lm = null; clStore(d); clBadge();
+  return JSON.stringify([d.classes.filter(c => hit[c.id]), d.sessions.filter(x => hit[x.classId])]) !== was;
+}
+/** chỉ tải các việc vừa đổi rồi ghép vào bảng đang mở (giữ nguyên đối tượng việc đang dùng ở hộp thoại, kéo thả) */
+async function tkDelta(ids) {
+  const t0 = Date.now(), r = await lvCall('taskBoot', { only: ids }, 40000); if (!TK.d) return;
+  if (!r || !r.only) return tkRefresh();
+  if (r.tasks.some(t => !TK.d.projects.some(p => p.id === t.projectId))) return tkRefresh();      // bảng mới chưa có trên máy
+  const by = {}; TK.d.tasks.forEach(t => { by[t.id] = t; });
+  r.tasks.forEach(t => { const x = by[t.id]; if (x) { Object.keys(x).forEach(k => { if (!(k in t)) delete x[k]; }); Object.assign(x, t); } else TK.d.tasks.push(t); if (TK.add[t.id] && !TK.add[t.id].at) TK.add[t.id].at = t0; });
+  const gone = {}; r.gone.forEach(i => { if (by[i] && !by[i].arch && !(TK.add[i] && !TK.add[i].at)) gone[i] = 1; }); if (Object.keys(gone).length) TK.d.tasks = TK.d.tasks.filter(t => !gone[t.id]);
+  LIVE.rem = LIVE.rem.filter(x => !(x.at < t0 && ids.indexOf(x.p.id || x.p.newId) >= 0));
+  obSettleIf(t0, x => /^task/.test(x.fn) && ids.indexOf(x.p && (x.p.id || x.p.newId)) >= 0);
+  tkOverlay(TK.d); tkMirSync(); lvPaintTk();
+}
+function lvPaintTk() { if (TK.ui && S.mod === 'task') ptrIdle(() => TK.ui.paint()); }
+/* ── báo trước ── */
+/** lệnh vừa xếp hàng → báo cho máy khác ngay (khi có máy khác đang mở); 4 giây chưa lưu xong → máy chủ gửi luôn tin Zalo */
+function lvHot(it) {
+  if (!LIVE.ok || !LV_HOT[it.fn] || S.as || it.pv || !navigator.onLine) return;
+  const a = { id: it.id, fn: it.fn, p: it.p, dv: LIVE.dv }, live = () => OB.q.indexOf(it) >= 0;
+  if (LIVE.n > 0) setTimeout(() => { if (live()) { it.hot = 1; lvCall('liveHot', a).catch(() => {}); } }, 60);
+  if (it.fn === 'taskMove' || it.p.newId) setTimeout(() => { if (live() && !it.err) { it.hot = 1; lvCall('liveHot', Object.assign({ z: 1, age: Date.now() - it.at }, a)).catch(() => {}); } }, 4000);
+}
+function lvUndo(it) { if (it.hot) lvCall('liveUndo', { id: it.id, dv: LIVE.dv }).catch(() => {}); }
+/** máy khác báo trước một thao tác */
+function lvHotIn(e) {
+  if (typeof TK === 'undefined' || !TK.d || S.as) return;
+  if (e.k === 'undo') { const n = LIVE.rem.length; LIVE.rem = LIVE.rem.filter(x => x.h !== e.h); if (n !== LIVE.rem.length) tkRefresh(); return; }
+  if (LIVE.rem.some(x => x.h === e.h) || !LV_HOT[e.fn]) return;
+  LIVE.rem.push({ h: e.h, fn: e.fn, p: Object.assign({}, e.p, { _by: e.by }), at: Date.now() }); if (LIVE.rem.length > 60) LIVE.rem.shift();
+  tkOverlay(TK.d); lvPaintTk();
+  clearTimeout(LIVE.rx); LIVE.rx = setTimeout(() => { if (!LIVE.rem.length) return; LIVE.rem = LIVE.rem.filter(x => Date.now() - x.at < 40000); if (S.mod === 'task') tkRefresh(); }, 45000);      // mãi không thấy bản thật → tải lại cho khớp
+}
+/** phần báo trước của máy khác, phủ lên dữ liệu như lệnh chờ gửi (obPending) */
+function lvRem(fn) { return LIVE.rem.filter(x => x.fn === fn && Date.now() - x.at < 45000).map(x => x.p); }
+/* ── thông báo báo trước ── */
+function lvAlerts(A) {
+  ntBind(); if (!NT.list) return void ntLoad();
+  const have = {}; NT.list.forEach(x => { have[x.id] = 1; });
+  const L = A.filter(a => !have[a.id] && !NT.rd[a.id]).map(a => ({ id: a.id, type: a.type, title: a.title, body: a.body, route: a.route, at: a.at, app: a.app, read: false })); if (!L.length) return;
+  NT.list = L.concat(NT.list).sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(0, 80); lsSet(ntK('ntCache'), NT.list);
+  ntSet(ntByList()); ntPaint(); if (typeof bnBadges === 'function') bnBadges(); ntShow(L);
+}
+function lvStart() {
+  if (LIVE.on) return; LIVE.on = true;
+  // tab ẩn bị hãm hẹn giờ: đồng hồ trong Worker không bị hãm
+  try { LIVE.wk = new Worker(URL.createObjectURL(new Blob(['setInterval(function(){postMessage(1)},5000)'], { type: 'text/javascript' }))); LIVE.wk.onmessage = () => { if (LIVE.on && !LIVE.run && !LIVE.fail && Date.now() - LIVE.at > 70000) lvPoll(); else if (LIVE.run && Date.now() - LIVE.at > 60000) LIVE.run = false; }; } catch (e) {}
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) lvKick(); });
+  addEventListener('focus', () => lvKick(300)); addEventListener('online', () => { LIVE.fail = 0; lvKick(); });
+  ['pointerdown', 'keydown'].forEach(k => addEventListener(k, () => { if (Date.now() - LIVE.at > 8000) lvKick(); }, { passive: true, capture: true }));
+  if ('serviceWorker' in navigator) try { navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.t === 'live') { LIVE.fail = 0; lvKick(50); } }); } catch (e) {}      // thông báo đẩy vừa tới máy → hỏi ngay
+  lvPoll();
+}
+</script>
+
 <script>
 /* ══════════════════════════════════════════════════════════════
    SỐ TRANG TRÊN BẢN GHÉP — dùng chung cho trình thiết kế (Link tạm), trang xem, bản in và PDF tải về.
@@ -13367,7 +13528,7 @@ async function setZalo(B) {
   };
   const log = () => !Z.has || !Z.log.length ? '' : '<div class="card" style="margin-top:12px"><div class="card-h"><h2><i class="bi bi-clock-history"></i>Gửi gần đây</h2></div><div class="card-b"><div class="zb-log">' +
     Z.log.slice(0, 15).map(l => '<div><i class="bi ' + (l.ok ? 'bi-check-circle-fill" style="color:var(--ok,#0F6B3D)' : 'bi-x-circle-fill" style="color:var(--danger)') + '"></i><span class="small muted">' + esc(fmtDT(l.at)) + '</span><b>' + esc(gName(l.g)) + '</b>' +
-      '<span class="small">' + esc(l.ev === 'test' ? 'Gửi thử' : l.ev === 'ask' ? 'Hỏi đáp AI' : evOf(l.ev).t) + (l.t && l.ev !== 'test' ? ' — ' + esc(l.t) : '') + '</span>' + (l.ok ? '' : '<span class="small" style="color:var(--danger)">' + esc(l.err) + '</span>') + '</div>').join('') + '</div></div></div>';
+      '<span class="small">' + esc(l.ev === 'test' ? 'Gửi thử' : l.ev === 'ask' ? 'Hỏi đáp AI' : evOf(l.ev).t) + (l.t && l.ev !== 'test' ? ' — ' + esc(l.t) : '') + '</span>' + (l.ok && l.ms ? '<span class="small muted" title="Từ lúc bấm đến lúc tin tới nhóm">' + (l.ms < 60000 ? (l.ms / 1000).toFixed(1).replace('.', ',') + ' giây' : Math.round(l.ms / 60000) + ' phút') + '</span>' : '') + (l.ok ? '' : '<span class="small" style="color:var(--danger)">' + esc(l.err) + '</span>') + '</div>').join('') + '</div></div></div>';
   const paint = () => { if (!B.isConnected || !Z) return; const y = window.scrollY, f = document.activeElement && document.activeElement.id === 'zbQ'; B.innerHTML = conn() + groups() + hookCard() + rules() + log(); window.scrollTo(0, y);
     if (f) { const i = $('#zbQ', B); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } } };
   const run = async (btn, wait, fn) => { const stop = btnWait(btn, wait); try { const z = await fn(); if (z) take(z); return z; } catch (er) { stop(); fail(er); } };
@@ -16739,14 +16900,14 @@ async function viewClasses(arg, v) {
   if (v._clTok !== tok) return;
   clBadge();
   const parts = String(arg || '').split('/');
-  const route = () => parts[0] === 'c' ? 'detail' : ['list', 'tutors', 'stats', 'settings', 'perms', 'reqs', 'inbox', 'notes', 'kgs', 'centers', 'sched', 'prints', 'room', 'survey'].indexOf(parts[0]) >= 0 ? parts[0] : 'todo';
+  const route = () => parts[0] === 'c' ? 'detail' : ['list', 'tutors', 'stats', 'settings', 'perms', 'reqs', 'inbox', 'notes', 'kgs', 'centers', 'sched', 'prints', 'room', 'survey', 'troly'].indexOf(parts[0]) >= 0 ? parts[0] : 'todo';
   const man = CL.d.manage;
   v.innerHTML = '<div class="cl-top"' + (man ? '' : ' hidden') + '><div class="seg" id="clTab"><button class="seg-b" data-t="todo"><i class="bi bi-send-check"></i>' + '<span class="sg-l">' + (man ? '<span class="sg-lg">Buổi học</span><span class="sg-sh">Buổi học</span>' : 'Buổi học của tôi') + '</span><span class="lk-n" id="clTN"></span></button>' +
     '<button class="seg-b" data-t="list"><i class="bi bi-table"></i>' + (man ? '<span class="sg-lg">Lớp học</span><span class="sg-sh">Lớp</span>' : 'Lớp của tôi') + '</button>' +
     (man ? '<button class="seg-b" data-t="tutors"><i class="bi bi-person-badge"></i>Gia sư</button>' : '') +
     '<button class="seg-b" data-t="reqs"><i class="bi bi-inboxes"></i><span class="sg-l">' + (man ? 'Yêu cầu' : 'Yêu cầu của tôi') + '</span><span class="lk-n" id="clRN"></span></button>' +
     '<button class="seg-b" data-t="inbox"><i class="bi bi-chat-dots"></i><span class="sg-l"><span class="sg-lg">Trao đổi</span><span class="sg-sh">Tin</span></span><span class="lk-n red" id="clCN"></span></button>' +
-    (man ? (can('classes.stats') ? '<button class="seg-b seg-x" data-t="stats"><i class="bi bi-clipboard-data"></i>Thống kê</button>' : '') + '<button class="seg-b seg-x" data-t="centers"><i class="bi bi-buildings"></i>Trung tâm & QLTT</button><button class="seg-b seg-x" data-t="perms"><i class="bi bi-person-lock"></i>Quyền gia sư</button><button class="seg-b seg-x" data-t="settings"><i class="bi bi-sliders"></i>Cài đặt lớp</button>' + (can('settings.manage') ? '<button class="seg-b seg-x" data-t="kgs"><i class="bi bi-arrow-left-right"></i>Đồng bộ KGS</button>' : '') +
+    (man ? (can('classes.stats') ? '<button class="seg-b seg-x" data-t="stats"><i class="bi bi-clipboard-data"></i>Thống kê</button>' : '') + '<button class="seg-b seg-x" data-t="troly"><i class="bi bi-person-gear"></i>Trợ lý phân bổ</button><button class="seg-b seg-x" data-t="centers"><i class="bi bi-buildings"></i>Trung tâm & QLTT</button><button class="seg-b seg-x" data-t="perms"><i class="bi bi-person-lock"></i>Quyền gia sư</button><button class="seg-b seg-x" data-t="settings"><i class="bi bi-sliders"></i>Cài đặt lớp</button>' + (can('settings.manage') ? '<button class="seg-b seg-x" data-t="kgs"><i class="bi bi-arrow-left-right"></i>Đồng bộ KGS</button>' : '') +
       '<button class="seg-b seg-more" id="clMore" title="Thêm"><i class="bi bi-three-dots"></i><span id="clMoreL"></span></button>' : '') + '</div></div><div id="clBody" class="cl-body"></div>';
   let body = $('#clBody', v); const tab = $('#clTab', v), top = $('.cl-top', v);
   // màn hình rộng: thanh tab lên thanh trên cùng, nằm bên phải (đỡ một hàng, danh sách cao hơn) · màn hình hẹp: ở hàng riêng như cũ
@@ -16778,6 +16939,7 @@ async function viewClasses(arg, v) {
     else if (r === 'survey') svView(body, v, parts.slice(1).join('/'));      // (1.83) Khảo sát gia sư (SurveyView.html)
     else if (r === 'prints') clPrints(body, v);      // (1.80.45) Báo cáo in — quản lý: mọi gia sư · gia sư: của mình
     else if (r === 'settings') clSettings(body, v);
+    else if (r === 'troly') { if (man) clTroly(body, v); else body.innerHTML = '<div class="card"><div class="empty" style="padding:40px"><i class="bi bi-lock"></i>Chỉ quản lý lớp xem được Trợ lý phân bổ</div></div>'; }      // (1.99) TrolyView.html
     else if (r === 'centers') { if (man) clCenters(body, v); else body.innerHTML = '<div class="card"><div class="empty" style="padding:40px"><i class="bi bi-lock"></i>Chỉ quản lý lớp thiết lập được trung tâm</div></div>'; }      // (1.69) CentersView.html
     else if (r === 'perms') clPerms(body, v);
     else if (r === 'sched') { if (man) clSched(body, v); else body.innerHTML = '<div class="card"><div class="empty" style="padding:40px"><i class="bi bi-lock"></i>Chỉ quản lý lớp xem được Điều độ</div></div>'; }      // (1.77.24) SchedView.html
@@ -32320,6 +32482,108 @@ async function clCenters(B, v) {
 </script>
 
 <style>
+/* (1.99) TRỢ LÝ PHÂN BỔ — Kiến GS › Trợ lý phân bổ (quản lý lớp). Chỉ dùng token màu → chế độ tối tự khớp */
+.tl-top{ display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:12px } .tl-top .seg{ flex:0 1 auto; max-width:100%; overflow-x:auto; scrollbar-width:none }
+.tl-top .seg-b{ white-space:nowrap } .tl-top .seg-b em{ font-style:normal; margin-left:5px; opacity:.75 }
+.tl-st{ display:inline-flex; gap:8px; align-items:center; margin-left:auto; font-weight:600; white-space:nowrap } .tl-st i.dot{ width:9px; height:9px; border-radius:50%; background:var(--muted) } .tl-st.on i.dot{ background:var(--ok) }
+.tl-list{ display:flex; flex-direction:column; gap:10px }
+.tl-j{ border:1px solid var(--border); border-radius:var(--r-l); background:var(--surface); padding:14px 16px; display:flex; flex-direction:column; gap:8px }
+.tl-j .h{ display:flex; gap:8px; align-items:center; flex-wrap:wrap; font-size:12px; color:var(--muted) } .tl-j .h time{ margin-left:auto; white-space:nowrap }
+.tl-j b.s{ font-size:15px; line-height:1.4 } .tl-j p{ color:var(--ink-2); white-space:pre-line }
+.tl-j .f{ display:flex; gap:8px; flex-wrap:wrap } .tl-j .f .btn{ min-height:38px }
+.tl-alt{ display:flex; flex-direction:column; gap:3px; font-size:12.5px; color:var(--ink-2) }
+.tl-tag{ font-size:11.5px; font-weight:700; padding:3px 9px; border-radius:999px; white-space:nowrap; background:var(--surface-3); color:var(--ink-2) }
+.tl-tag.ok{ background:color-mix(in oklab, var(--ok) 14%, transparent); color:var(--ok) } .tl-tag.no{ background:color-mix(in oklab, var(--danger) 12%, transparent); color:var(--danger) } .tl-tag.wa{ background:color-mix(in oklab, var(--warn) 14%, transparent); color:var(--warn) }
+.tl-h{ font-size:14px; font-weight:700; margin:18px 0 8px } .tl-h:first-child{ margin-top:0 }
+.tl-stats{ display:grid; grid-template-columns:repeat(auto-fill, minmax(280px, 1fr)); gap:10px } .tl-stat{ border:1px solid var(--border); border-radius:var(--r-l); background:var(--surface); padding:12px 14px }
+.tl-stat .bar{ display:flex; height:8px; border-radius:99px; overflow:hidden; background:var(--surface-3); margin:8px 0 6px; gap:2px } .tl-stat .bar i{ display:block } .tl-stat small{ color:var(--muted); display:block }
+.tl-row{ display:flex; gap:10px; align-items:center; padding:10px 0; border-top:1px solid var(--border) } .tl-row:first-child{ border-top:0 } .tl-row > div{ flex:1; min-width:0 } .tl-row small{ display:block; color:var(--muted) }
+.tl-pf{ display:grid; grid-template-columns:repeat(auto-fill, minmax(260px, 1fr)); gap:10px } .tl-pf button{ text-align:left; border:1px solid var(--border); border-radius:var(--r-l); background:var(--surface); padding:12px 14px; cursor:pointer; min-height:74px }
+.tl-pf button:hover{ border-color:var(--brand-500) } .tl-pf b{ display:block; font-size:14px } .tl-pf small{ display:block; color:var(--muted); margin-top:2px }
+.tl-card{ border:1px solid var(--border); border-radius:var(--r-l); background:var(--surface); padding:14px 16px; margin-bottom:12px } .tl-card h4{ font-size:14px; margin-bottom:6px } .tl-card p{ color:var(--ink-2); margin-bottom:8px }
+.tl-ck{ display:grid; grid-template-columns:repeat(auto-fill, minmax(290px, 1fr)); gap:6px 14px } .tl-ck label{ display:flex; gap:8px; align-items:center; min-height:34px }
+.tl-lk{ display:grid; grid-template-columns:1fr 1.4fr .9fr 1.1fr 1.2fr auto; gap:8px; margin-bottom:8px } .tl-lk .inp{ min-width:0 }
+.tl-key{ display:flex; gap:8px; align-items:center } .tl-key .inp{ flex:1; min-width:0; font-family:var(--font-mono); font-size:12px }
+.tl-log{ font-size:12.5px; max-height:280px; overflow:auto } .tl-log div{ padding:6px 0; border-top:1px solid var(--border); overflow-wrap:anywhere } .tl-log div:first-child{ border-top:0 }
+@media (max-width:640px){ .tl-st{ margin-left:0; width:100% } .tl-st .btn{ margin-left:auto } .tl-top .seg{ width:100%; flex-wrap:nowrap } .tl-top .seg-b{ flex:1 0 auto } .tl-top .seg-b{ padding:0 10px; font-size:12px } .tl-top .seg-b i{ display:none } .tl-j .f .btn{ flex:1 1 auto; min-height:44px } .tl-j{ padding:12px } .tl-lk{ grid-template-columns:1fr auto; padding-bottom:10px; border-bottom:1px solid var(--border) } .tl-lk .inp{ grid-column:1 / -1 } .tl-lk .inp[data-k=d]{ grid-column:1 } .tl-row{ flex-wrap:wrap } .tl-row > div{ flex:1 1 100% } }
+</style>
+<script>
+/* ══════════════════════════════════════════════════════════════
+   (1.99) TRỢ LÝ PHÂN BỔ — máy chủ: Troly.gs (trolyGet · trolyDecide · trolyProfSave · trolyMemSet · trolyStop · trolyCfg · trolyKeyNew · trolyKeyDel).
+   Dịch vụ chạy trên VPS: thư mục troly/. Trợ lý chỉ ĐỀ XUẤT; việc thật chỉ chạy khi quản lý bấm Duyệt ở đây.
+   ══════════════════════════════════════════════════════════════ */
+async function clTroly(B, v) {
+  setTitle('Trợ lý phân bổ', 'bi-person-gear', [{ t: S.boot.app, r: 'home' }, { t: 'Lớp gia sư', r: 'classes' }], v);
+  const CK = 'tlCache:' + ((S.me && S.me.email) || '');
+  let D = lsGet(CK, null), tab = lsGet('tlTab', 'cho'), q = '';
+  const here = () => B.isConnected && B.dataset.tab === 'troly';
+  const put = d => { D = d; const c = Object.assign({}, d); delete c.newKey; delete c.cfg; delete c.key; delete c.log; lsSet(CK, c); if (here()) paint(); };
+  const load = async () => { try { put(await rpc('trolyGet', {}, { quiet: true })); } catch (e) { if (!D) B.innerHTML = '<div class="card"><div class="empty"><i class="bi bi-exclamation-triangle"></i>' + esc(e.message) + '</div></div>'; else fail(e); } };
+  const P2 = n => ('0' + n).slice(-2), tm = iso => { const d = new Date(iso); return isNaN(d) ? '' : P2(d.getHours()) + ':' + P2(d.getMinutes()) + ' ' + P2(d.getDate()) + '/' + P2(d.getMonth() + 1); };
+  const ST = { pending: ['Chờ duyệt', 'wa'], done: ['Đã làm', 'ok'], kgs: ['Đã duyệt · đổi bên KGS', 'ok'], rejected: ['Từ chối', 'no'], expired: ['Quá hạn', ''] };
+  const SC = { chung: 'Chung', day_thay: 'Dạy thay', doi_gia_su: 'Đổi gia sư', nhac: 'Nhắc việc' };
+  const nP = () => D.jobs.filter(j => j.status === 'pending').length, nM = () => D.mem.filter(m => m.status === 'proposed').length;
+  const none = (i, t) => '<div class="card"><div class="empty" style="padding:36px"><i class="bi ' + i + '"></i>' + t + '</div></div>';
+
+  const jobHtml = j => '<div class="tl-j"><div class="h"><span class="tl-tag ' + (ST[j.status] || ['', ''])[1] + '">' + esc((ST[j.status] || [j.status])[0]) + '</span><span>' + esc(j.loai) + '</span><time>' + tm(j.at) + '</time></div><b class="s">' + esc(j.sum) + '</b>' +
+    (j.why ? '<p>' + esc(j.why) + '</p>' : '') + (j.kgs && j.status === 'pending' ? '<p class="small">Lớp nối KGS: duyệt xong cần đổi gia sư bên KGS, Kiến GS tự cập nhật theo.</p>' : '') +
+    (j.alt.length && j.status === 'pending' ? '<div class="tl-alt"><b>Phương án khác</b>' + j.alt.map(a => '<span>' + esc(a.ten || a.email) + (a.lyDo ? ' — ' + esc(a.lyDo) : '') + '</span>').join('') + '</div>' : '') +
+    (j.note ? '<p><b>Lý do quản lý:</b> ' + esc(j.note) + '</p>' : '') + (j.status === 'kgs' ? '<p class="small">' + esc(j.res) + '</p>' : '') +
+    (j.status === 'pending' ? '<div class="f"><button class="btn pri" data-ap="' + esc(j.id) + '"><i class="bi bi-check2"></i>Duyệt</button>' + (j.cmd === 'nhac_gia_su' ? '' : '<button class="btn" data-ot="' + esc(j.id) + '"><i class="bi bi-people"></i>Người khác</button>') + '<button class="btn ghost" data-rj="' + esc(j.id) + '"><i class="bi bi-x-lg"></i>Từ chối</button></div>' : '') + '</div>';
+  const vCho = () => { const L = D.jobs.filter(j => j.status === 'pending'); return L.length ? '<div class="tl-list">' + L.map(jobHtml).join('') + '</div>' : none('bi-check2-circle', D.on ? 'Không có đề xuất nào chờ duyệt' : 'Trợ lý đang dừng'); };
+  const vHoc = () => {
+    const S2 = Object.keys(D.stats), done = D.jobs.filter(j => j.status !== 'pending');
+    return '<div class="tl-h">Đúng sai theo loại việc</div>' + (S2.length ? '<div class="tl-stats">' + S2.map(k => { const s = D.stats[k], t = s.dung + s.sua + s.tuChoi; return '<div class="tl-stat"><b>' + esc(s.ten) + '</b><div class="bar"><i style="flex:' + s.dung + ';background:var(--ok)"></i><i style="flex:' + s.sua + ';background:var(--warn)"></i><i style="flex:' + s.tuChoi + ';background:var(--danger)"></i></div><small>Duyệt nguyên ' + s.dung + '/' + t + ' · đổi người ' + s.sua + ' · từ chối ' + s.tuChoi + '</small><small>Đúng liên tiếp: ' + s.chuoi + '</small></div>'; }).join('') + '</div>' : none('bi-bar-chart', 'Chưa có đề xuất nào được xử lý')) +
+      '<div class="tl-h">Bài học trợ lý rút ra</div>' + (D.mem.length ? '<div class="tl-card">' + D.mem.map(m => '<div class="tl-row"><div>' + esc(m.t) + '<small>' + esc(SC[m.scope] || m.scope) + ' · căn cứ ' + m.src + ' lần quyết định</small></div>' +
+        (m.status === 'proposed' ? '<button class="btn sm pri" data-mon="' + esc(m.id) + '">Cho dùng</button><button class="btn sm" data-med="' + esc(m.id) + '">Sửa</button><button class="btn sm ghost" data-moff="' + esc(m.id) + '">Bỏ</button>' : m.status === 'on' ? '<span class="tl-tag ok">Đang dùng</span><button class="btn sm ghost" data-moff="' + esc(m.id) + '">Ngừng</button>' : '<span class="tl-tag">Không dùng</span><button class="btn sm ghost" data-mon="' + esc(m.id) + '">Dùng lại</button>') + '</div>').join('') + '</div>' : none('bi-lightbulb', 'Chưa có bài học — trợ lý rút ra từ các lần bạn duyệt, sửa, từ chối')) +
+      (done.length ? '<div class="tl-h">Đã xử lý gần đây</div><div class="tl-list">' + done.slice(0, 30).map(jobHtml).join('') + '</div>' : '');
+  };
+  const pfHtml = () => { const k = q.toLowerCase(), L = D.profs.filter(p => !k || (p.name + ' ' + p.email).toLowerCase().indexOf(k) >= 0); return L.length ? '<div class="tl-pf">' + L.map(p => '<button data-pf="' + esc(p.email) + '"><b>' + esc(p.name) + '</b>' + (p.off ? '<span class="tl-tag no">Tạm nghỉ</span>' : p.has ? '' : '<span class="tl-tag wa">Chưa có hồ sơ</span>') +
+      (p.has ? '<small>' + esc([p.grades ? 'Lớp ' + p.grades : '', p.subjects, p.area].filter(Boolean).join(' · ') || '—') + '</small>' + (p.free ? '<small>' + esc(p.free) + '</small>' : '') : '<small>Bấm để thêm giờ rảnh, khối, khu vực</small>') + '</button>').join('') + '</div>' : none('bi-person-x', 'Không có gia sư phù hợp'); };
+  const vGs = () => '<div class="tl-card"><p style="margin:0">Trợ lý lọc theo lịch đang có trong app. Thêm giờ rảnh, khối, khu vực để lọc đúng hơn. Đã có hồ sơ: <b>' + D.profs.filter(p => p.has).length + '/' + D.profs.length + '</b></p></div><input class="inp" id="tlQ" placeholder="Tìm gia sư" value="' + esc(q) + '" style="margin-bottom:10px;width:100%"><div id="tlPf">' + pfHtml() + '</div>';
+  const lkRow = l => '<div class="tl-lk"><input class="inp" data-k="z" placeholder="Mã Zalo" value="' + esc(l.z) + '"><input class="inp" data-k="e" type="email" placeholder="Email tài khoản app" value="' + esc(l.e) + '"><input class="inp" data-k="n" maxlength="40" placeholder="Cách gọi" value="' + esc(l.n || '') + '"><input class="inp" data-k="t" maxlength="60" placeholder="Chức danh" value="' + esc(l.t || '') + '"><select class="inp" data-k="d" aria-label="Duyệt qua Zalo">' + [['', 'Không duyệt Zalo'], ['nho', 'Dạy thay, nhắc'], ['het', 'Tất cả việc']].map(o => '<option value="' + o[0] + '"' + ((l.d || '') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select><button type="button" class="ibtn" data-lrm aria-label="Bỏ dòng này"><i class="bi bi-x-lg"></i></button></div>';
+  const vKet = () => { if (!D.sys) return none('bi-lock', 'Chỉ quản trị đổi được kết nối'); if (!D.cfg) return miniLoader('Đang tải kết nối…'); const c = D.cfg, K = D.key;
+    return '<div class="tl-card"><h4>Khoá máy</h4>' + (D.newKey ? '<p><b>Khoá chỉ hiện một lần.</b> Chép vào tệp .env trên VPS rồi đóng màn này.</p><div class="tl-key"><input class="inp" readonly value="' + esc(D.newKey) + '"><button class="btn pri" data-cpk>Sao chép</button></div>' : K ? '<p>Tài khoản: <b>' + esc(K.email) + '</b> · tạo ' + tm(K.at) + ' · hết hạn ' + esc(new Date(K.exp).toLocaleDateString('vi-VN')) + '</p><div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn" data-kn>Tạo khoá mới</button><button class="btn ghost u-del" data-kd>Thu hồi</button></div>' : '<p>Nhập email tài khoản riêng của trợ lý (vai trò thấp, không có quyền quản lý lớp).</p><div class="tl-key"><input class="inp" id="tlKE" type="email" placeholder="troly@kitee.vn"><button class="btn pri" data-kn>Tạo khoá</button></div>') + '</div>' +
+      '<div class="tl-card"><h4>Nối Zalo với tài khoản app</h4><p>Người chưa nối thì trợ lý chỉ trả lời mã Zalo của họ để bạn điền vào đây.</p><p>Bật <b>duyệt qua Zalo</b> cho ai thì trợ lý nhắn riêng người đó khi có việc, trả lời “duyệt 7” là chạy. Người đó phải có quyền quản lý lớp.</p><div id="tlL">' + c.links.concat([{ z: '', e: '', n: '', t: '', d: '' }]).map(lkRow).join('') + '</div><button class="btn pri" data-ls><i class="bi bi-check2"></i>Lưu nối Zalo</button></div>' +
+      '<div class="tl-card"><h4>Lệnh trợ lý được dùng</h4><div class="tl-ck">' + D.cmds.map(k => '<label><input type="checkbox" data-c="' + esc(k.k) + '"' + (c.off.indexOf(k.k) < 0 ? ' checked' : '') + '>' + esc(k.t) + (k.w ? ' <span class="tl-tag wa">cần duyệt</span>' : '') + '</label>').join('') + '</div><div class="row" style="gap:10px;margin-top:10px;flex-wrap:wrap"><label>Tối đa đề xuất mỗi giờ <input class="inp" id="tlN" type="number" min="1" max="200" style="width:90px" value="' + c.quota + '"></label><button class="btn pri" data-cs><i class="bi bi-check2"></i>Lưu</button></div></div>' +
+      '<div class="tl-card"><h4>Nhật ký gần đây</h4><div class="tl-log">' + ((D.log || []).map(l => '<div>' + (l.ok ? '<span class="tl-tag ok">xong</span>' : '<span class="tl-tag no">chặn</span>') + ' ' + tm(l.at) + ' · ' + esc(l.cmd) + (l.who ? ' · ' + esc(l.who) : '') + (l.err ? '<br>' + esc(l.err) : '') + '</div>').join('') || 'Chưa có') + '</div></div>'; };
+  const paint = () => {
+    const T = [['cho', 'Chờ duyệt', 'bi-inbox', nP()], ['hoc', 'Kết quả', 'bi-mortarboard', nM()], ['gs', 'Hồ sơ gia sư', 'bi-people', 0]].concat(D.sys ? [['ket', 'Kết nối', 'bi-plug', 0]] : []); if (!T.some(t => t[0] === tab)) tab = 'cho';
+    B.innerHTML = '<div class="tl-top"><div class="seg">' + T.map(t => '<button class="seg-b" data-tt="' + t[0] + '" aria-pressed="' + (tab === t[0]) + '"><i class="bi ' + t[2] + '"></i>' + t[1] + (t[3] ? '<em>' + t[3] + '</em>' : '') + '</button>').join('') + '</div><span class="tl-st' + (D.on ? ' on' : '') + '"><i class="dot"></i>' + (D.on ? 'Đang chạy' : 'Đang dừng') + (D.on ? '<button class="btn sm ghost u-del" data-stop><i class="bi bi-stop-circle"></i>Dừng ngay</button>' : D.sys ? '<button class="btn sm" data-go><i class="bi bi-play-circle"></i>Bật</button>' : '') + '</span></div>' + (tab === 'hoc' ? vHoc() : tab === 'gs' ? vGs() : tab === 'ket' ? vKet() : vCho());
+  };
+  /* bấm là đổi ngay, gửi ngầm; máy chủ báo lỗi thì trả lại */
+  const decide = async (id, o, st) => { const j = D.jobs.find(x => x.id === id), old = j.status; j.status = st; paint(); toast(st === 'rejected' ? 'Đã từ chối' : 'Đã duyệt', 'ok', 2200); try { put(await rpc('trolyDecide', Object.assign({ id: id }, o), { quiet: true })); } catch (e) { const k = D.jobs.find(x => x.id === id); if (k) k.status = old; if (here()) paint(); fail(e); load(); } };
+  const mem = async (id, st, t) => { const m = D.mem.find(x => x.id === id), o = { s: m.status, t: m.t }; m.status = st; if (t) m.t = t; paint(); try { await rpc('trolyMemSet', { id: id, status: st, t: t || '' }, { quiet: true }); } catch (e) { m.status = o.s; m.t = o.t; if (here()) paint(); fail(e); } };
+  const cfg = async (o, msg) => { try { put(await rpc('trolyCfg', o, { quiet: true })); toast(msg, 'ok', 2200); } catch (e) { fail(e); } };
+  const why = (title, body, ok, fn) => modal({ title: title, icon: 'bi-chat-left-text', body: body + '<div class="fg"><label class="flabel">Lý do — trợ lý học từ câu này *</label><textarea class="inp" id="tlW" rows="3" maxlength="300" autofocus></textarea></div>', foot: [{ t: 'Huỷ', cls: 'ghost' }, { t: ok, cls: 'pri', fn: m => { const w = m.$('#tlW').value.trim(); if (w.length < 3) { toast('Ghi lý do để trợ lý học', 'warn'); return false; } return fn(m, w); } }] });
+  const prof = p => modal({ title: 'Hồ sơ · ' + p.name, icon: 'bi-person-vcard', size: 'lg', body: '<div style="display:flex;flex-direction:column;gap:12px"><div class="grid g2"><div class="fg"><label class="flabel">Khối dạy</label><input class="inp" id="pG" placeholder="1-5 hoặc 6, 7, 8" value="' + esc(p.grades) + '"></div><div class="fg"><label class="flabel">Môn</label><input class="inp" id="pS" placeholder="Toán, Cambridge" value="' + esc(p.subjects) + '"></div><div class="fg"><label class="flabel">Khu vực</label><input class="inp" id="pA" placeholder="Thủ Đức, online" value="' + esc(p.area) + '"></div><div class="fg"><label class="flabel">Số lớp tối đa</label><input class="inp" id="pM" type="number" min="0" max="60" value="' + esc(p.max) + '"></div></div><div class="fg"><label class="flabel">Giờ rảnh</label><textarea class="inp" id="pF" rows="3" placeholder="T2, T4 18:00-21:00; T7, CN 08:00-12:00">' + esc(p.free) + '</textarea></div><div class="fg"><label class="flabel">Ghi chú</label><textarea class="inp" id="pN" rows="2">' + esc(p.note) + '</textarea></div><label class="row" style="gap:10px"><span class="sw"><input type="checkbox" id="pO"' + (p.off ? ' checked' : '') + '><span></span></span>Tạm nghỉ nhận lớp</label></div>',
+    foot: [{ t: 'Huỷ', cls: 'ghost' }, { t: 'Lưu', cls: 'pri', i: 'bi-check2', fn: async m => { const x = s => m.$(s).value.trim(), o = { email: p.email, grades: x('#pG'), subjects: x('#pS'), area: x('#pA'), max: x('#pM'), free: x('#pF'), note: x('#pN'), off: m.$('#pO').checked ? 1 : 0 }; try { await rpc('trolyProfSave', o, { quiet: true }); } catch (e) { fail(e); return false; } Object.assign(p, o, { has: 1 }); if (here()) paint(); toast('Đã lưu hồ sơ ' + p.name, 'ok', 2200); } }] });
+  B.oninput = e => { if (e.target.id === 'tlQ') { q = e.target.value.trim(); $('#tlPf', B).innerHTML = pfHtml(); } };
+  B.onclick = async e => {
+    const g = s => e.target.closest('[' + s + ']'); let b;
+    if ((b = g('data-tt'))) { tab = b.dataset.tt; lsSet('tlTab', tab); if (D.newKey && tab !== 'ket') delete D.newKey; return paint(); }
+    if ((b = g('data-ap'))) return decide(b.dataset.ap, { act: 'approve' }, 'done');
+    if ((b = g('data-rj'))) { const id = b.dataset.rj; return why('Từ chối đề xuất', '', 'Từ chối', (m, w) => { decide(id, { act: 'reject', note: w }, 'rejected'); }); }
+    if ((b = g('data-ot'))) { const j = D.jobs.find(x => x.id === b.dataset.ot), al = j.alt.map(a => a.email), L = D.profs.filter(p => p.email !== j.email).sort((x, y) => (al.indexOf(y.email) >= 0) - (al.indexOf(x.email) >= 0));
+      return why('Chọn người khác', '<p style="margin-bottom:10px">' + esc(j.sum) + '</p><div class="fg" style="margin-bottom:10px"><label class="flabel">Gia sư *</label><select class="inp" id="tlO">' + L.map(p => '<option value="' + esc(p.email) + '">' + esc(p.name) + (al.indexOf(p.email) >= 0 ? ' · trợ lý gợi ý' : '') + '</option>').join('') + '</select></div>', 'Duyệt người này', (m, w) => { decide(j.id, { act: 'approve', email: m.$('#tlO').value, note: w }, 'done'); }); }
+    if ((b = g('data-mon'))) return mem(b.dataset.mon, 'on'); if ((b = g('data-moff'))) return mem(b.dataset.moff, 'off');
+    if ((b = g('data-med'))) { const m0 = D.mem.find(x => x.id === b.dataset.med); return modal({ title: 'Sửa bài học', icon: 'bi-lightbulb', body: '<textarea class="inp" id="tlMt" rows="3" maxlength="300" style="width:100%">' + esc(m0.t) + '</textarea>', foot: [{ t: 'Huỷ', cls: 'ghost' }, { t: 'Lưu và cho dùng', cls: 'pri', fn: m => { const t = m.$('#tlMt').value.trim(); if (t.length < 12) { toast('Bài học quá ngắn', 'warn'); return false; } mem(m0.id, 'on', t); } }] }); }
+    if ((b = g('data-pf'))) return prof(D.profs.find(p => p.email === b.dataset.pf));
+    if (g('data-stop')) { D.on = 0; paint(); try { put(await rpc('trolyStop', {}, { quiet: true })); toast('Trợ lý đã dừng', 'ok'); } catch (er) { D.on = 1; paint(); fail(er); } return; }
+    if (g('data-go')) return cfg({ on: 1 }, 'Trợ lý đã bật');
+    if (g('data-kn')) { const i = $('#tlKE', B), em = i ? i.value.trim() : D.key.email; if (!em) return toast('Nhập email tài khoản trợ lý', 'warn'); if (D.key && !await ask('Tạo khoá mới? Khoá cũ hết hiệu lực ngay, VPS phải điền khoá mới.', { ok: 'Tạo khoá mới' })) return; try { put(await rpc('trolyKeyNew', { email: em }, { quiet: true })); } catch (er) { fail(er); } return; }
+    if (g('data-kd')) { if (await ask('Thu hồi khoá? Trợ lý ngừng ngay.', { danger: true, ok: 'Thu hồi' })) { try { put(await rpc('trolyKeyDel', {}, { quiet: true })); } catch (er) { fail(er); } } return; }
+    if (g('data-cpk')) return copyText(D.newKey, 'Đã sao chép khoá');
+    if ((b = g('data-lrm'))) { b.closest('.tl-lk').remove(); return; }
+    if (g('data-ls')) { const L = $$('.tl-lk', B).map(r => ({ z: r.querySelector('[data-k=z]').value.trim(), e: r.querySelector('[data-k=e]').value.trim(), n: r.querySelector('[data-k=n]').value.trim(), t: r.querySelector('[data-k=t]').value.trim(), d: r.querySelector('[data-k=d]').value })); if (L.some(l => !!l.z !== !!l.e)) return toast('Mỗi dòng cần cả mã Zalo và email', 'warn'); const K = L.filter(l => l.z); if (K.some((l, i) => K.findIndex(x => x.z === l.z) !== i)) return toast('Một mã Zalo đang có hai dòng', 'warn'); return cfg({ links: K }, 'Đã lưu nối Zalo'); }
+    if (g('data-cs')) return cfg({ off: $$('[data-c]', B).filter(x => !x.checked).map(x => x.dataset.c), quota: Number($('#tlN', B).value) }, 'Đã lưu');
+  };
+  if (D) paint(); else B.innerHTML = miniLoader('Đang tải trợ lý…');
+  load();
+}
+</script>
+
+<style>
 /* (1.70) GÁN GIA SƯ THEO TÊN · GIA SƯ TÌM & NHẬN LỚP — chỉ dùng token màu */
 .tm-sec{ margin-top:14px } .tm-sec > b{ display:flex; gap:8px; align-items:center; font-size:13px; margin-bottom:6px } .tm-sec > b .lk-n{ margin-left:0 }
 .tm-row{ display:flex; gap:10px; align-items:center; flex-wrap:wrap; padding:9px 12px; border:1px solid var(--border); border-radius:12px; margin-bottom:6px; background:var(--surface) }
@@ -41359,9 +41623,9 @@ function tkOverlay(d) {
   if (Object.keys(gone).length) d.projects = d.projects.filter(x => !gone[x.id]);
   const by = {}; d.tasks.forEach(t => { by[t.id] = t; });
   obPending('taskSave', true).forEach(p => {
-    if (p.newId) { if (!by[p.newId]) { const pr = d.projects.find(x => x.id === p.projectId); if (pr) { const t = tkMk(pr, p, d.me); d.tasks.push(t); by[t.id] = t; } } return; }
+    if (p.newId) { if (!by[p.newId]) { const pr = d.projects.find(x => x.id === p.projectId); if (pr) { const t = tkMk(pr, p, p._by || d.me); d.tasks.push(t); by[t.id] = t; } } return; }
     const x = p.id && by[p.id]; if (!x) return;
-    Object.keys(p).forEach(k => { if (k !== 'id' && k !== 'assignees' && p[k] !== undefined) x[k] = p[k]; });
+    Object.keys(p).forEach(k => { if (k !== 'id' && k !== 'assignees' && k !== '_by' && p[k] !== undefined) x[k] = p[k]; });
     if (p.assignees) { x.assignees = p.assignees.slice(); x.assignee = p.assignees.join(','); }
   });
   obPending('taskMove', true).forEach(p => { const x = by[p.id]; if (x) { x.status = p.status; x.order = p.order; } });
@@ -41373,6 +41637,8 @@ async function tkLoad(quiet) {
   if (!S.as) lsSet(tkCacheKey(), { at: Date.now(), d: d });      // cất bản sạch của máy chủ (chưa phủ) cho lần mở sau
   // việc vừa thêm còn đang lưu ngầm (hoặc lưu xong SAU lúc lần tải này bắt đầu) có thể chưa nằm trong bản máy chủ trả về → giữ lại trên màn hình
   Object.keys(TK.add).forEach(id => { const a = TK.add[id]; if (a.at && a.at < t0) return void delete TK.add[id]; if (!d.tasks.some(x => x.id === id)) d.tasks.push(a.t); });
+  obSettleIf(t0, x => /^task/.test(x.fn));      // (1.98.4) lệnh của máy này lưu xong trước lúc tải → bản này đã có, thôi phủ (trước: phủ tới 10 phút, đè thay đổi của máy khác)
+  if (typeof LIVE !== 'undefined') LIVE.rem = LIVE.rem.filter(x => x.at > t0 - 6000);
   TK.d = d; tkOverlay(d); tkArchPut(d); tkMirSync();
   TK.at = Date.now(); TK.stale = false; return TK.d;
 }
