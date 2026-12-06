@@ -12,7 +12,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Kiến Trẻ">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <script>window.KT_EXEC = "https://script.google.com/macros/s/AKfycbxKXWv9Jg4KnV2ydW9tXWEsZsJIy1Ai07aHrY-cqF1i0t-RYl7xEcjsv2HuNtLC_7c/exec"; window.KT_BUILD = "2026-12-06T17:12:20.137Z";</script>
+  <script>window.KT_EXEC = "https://script.google.com/macros/s/AKfycbxKXWv9Jg4KnV2ydW9tXWEsZsJIy1Ai07aHrY-cqF1i0t-RYl7xEcjsv2HuNtLC_7c/exec"; window.KT_BUILD = "2026-12-06T17:19:06.916Z";</script>
   <script>
 /* Kiến Trẻ — APP CHẠY THẲNG TRÊN TÊN MIỀN (kientre-internal.click)
    Trang này là chính giao diện app (dựng từ src/ bằng tools/build-static.js), nằm trên GitHub Pages — không còn khung Apps Script:
@@ -18641,7 +18641,7 @@ const CL_COLS = [
   { k: 'tutorEmail', t: 'Gia sư', w: 210, ed: 'tutor' },
   { k: 'programId', t: 'Chương trình', w: 260, ed: 'prog' },
   { k: 'autoOk', t: 'Tự duyệt', w: 96, ed: 'auto' },
-  { k: 'next', t: 'Buổi kế tiếp', w: 210, ed: '' },
+  { k: 'next', t: 'Buổi kế tiếp', w: 210, ed: 'next' },      // (1.98.7) bấm đúp = chọn bài cho buổi kế tiếp · kéo điền = gán cùng bài cho các lớp khác
   { k: 'days', t: 'Lịch học', w: 150, ed: 'text' },
   { k: 'times', t: 'Khung giờ', w: 170, ed: 'text' },
   { k: 'per', t: 'Bài / buổi', w: 100, ed: 'num' },
@@ -18663,6 +18663,15 @@ function clProgChoices() {
   return L.sort((a, b) => natCmp(a.name, b.name));
 }
 function clNext(c) { const t = CL.d.today; return clSess(c.id).find(x => x.date >= t && x.status !== 'off' && x.status !== 'taught') || null; }
+/* (1.98.7) GÁN BÀI HÀNG LOẠT TỪ MÀN LỚP HỌC — lấy buổi kế tiếp của từng lớp rồi mở đúng hộp thoại “Gán cùng bài”
+   của Buổi học (chọn bài theo chương trình / thư viện, đặt tên đợt, cảnh báo lớp đã có bài, Gán & duyệt). */
+function clNextOf(list, label) {
+  const L = [], skip = [];
+  (list || []).forEach(c => { if (!c) return; const x = clNext(c); if (x) L.push(x); else skip.push(clName(c)); });
+  if (!L.length) return toast('Không lớp nào có buổi kế tiếp để gán' + (skip.length ? ' (' + skip.length + ' lớp chưa có buổi sắp tới)' : ''), 'warn');
+  if (skip.length) toast(skip.length + ' lớp chưa có buổi sắp tới nên bỏ qua: ' + skip.slice(0, 4).join(', ') + (skip.length > 4 ? '…' : ''), 'info', 5000);
+  clAssignMany(L, label || L.length + ' buổi kế tiếp');
+}
 /* ══════════ LỚP: DẠNG THẺ (gallery) & LỊCH TUẦN ══════════ */
 const CL_PAL = ['#2F45C8', '#0F766E', '#B45309', '#9333EA', '#BE123C', '#0369A1', '#4D7C0F', '#C2410C'];
 function clColor(c) { const p = clProg(c); if (p) return progColor(p); let h = 0; String(c.programId || c.code).split('').forEach(ch => { h = (h * 31 + ch.charCodeAt(0)) >>> 0; }); return CL_PAL[h % CL_PAL.length]; }
@@ -18756,6 +18765,7 @@ function clGrid(B, v) {
       (man ? '' : '<button type="button" class="btn sm cm-claim" onclick="clClaimDlg()" title="Bé bạn dạy chưa có trong danh sách? Tìm trong các lớp chưa có gia sư rồi gửi quản lý duyệt"><i class="bi bi-person-plus-fill"></i><span class="bl">Tìm & nhận lớp</span></button>') +      // (1.70.2)
       '<div class="seg cg-vw" id="cgVw">' + [['table', 'bi-table', 'Bảng'], ['cards', 'bi-grid-3x2-gap', 'Thẻ'], ['cal', 'bi-calendar3-week', 'Lịch']].map(o => '<button class="seg-b" data-vw="' + o[0] + '" aria-pressed="' + (view === o[0]) + '" title="Xem dạng ' + o[2].toLowerCase() + '"><i class="bi ' + o[1] + '"></i><span class="bl">' + o[2] + '</span></button>').join('') + '</div>' +
       '<span class="sp"></span>' + (man && nsel ? '<span class="cg-selinfo">' + nsel + ' đã chọn</span><button class="btn sm pri" id="cgBP"><i class="bi bi-mortarboard"></i>Gán chương trình</button><button class="btn sm" id="cgBT"><i class="bi bi-person"></i>Gán gia sư</button><button class="btn sm" id="cgBK" title="Nhờ gia sư các lớp đã chọn xác nhận kiến thức — mỗi gia sư một mail"><i class="bi bi-envelope-paper"></i>Nhờ GS xác nhận KT</button>' + (typeof aiCanTask === 'function' && aiCanTask() ? '<button class="btn sm" id="cgBA" title="Giao Trợ lý AI gán bài cho các bé đã chọn"><i class="bi bi-stars"></i>AI gán bài</button>' : '') + '<button class="btn sm ghost" id="cgBD" title="Xoá lớp đã chọn"><i class="bi bi-trash"></i></button>' : '') +
+      (man ? '<button class="btn sm" id="cgBN" title="Gán cùng một bài cho buổi kế tiếp của các lớp đã chọn (chưa chọn lớp nào thì áp cho mọi lớp đang lọc) — dùng để gán bài ôn đồng loạt"><i class="bi bi-journal-plus"></i><span class="bl">Gán bài buổi kế tiếp</span></button>' : '') +
       (man ? '<button class="btn sm" id="cgByG" title="Chọn chương trình cho từng khối lớp"><i class="bi bi-diagram-2"></i><span class="bl">Gán theo khối</span></button>' : '') + '<button class="btn sm pri" id="cgAdd"><i class="bi bi-plus-lg"></i><span>' + (man ? 'Thêm học sinh' : 'Tạo lớp mới') + '</span></button></div>' +
       '<div class="lk-fchips cl-fc" id="cgFC" hidden></div>' +
       (man ? (() => { const n = {}; CL_APPR.forEach(k => { n[k] = 0; }); D.classes.forEach(c => { n[clApprOf(c)]++; }); const curA = (CFC.conds.find(x => x.f === 'appr' && x.op === 'in') || { v: [] }).v;
@@ -18811,6 +18821,7 @@ function clGrid(B, v) {
     if (col.k === 'days' || col.k === 'times') return clSchedDlg(c, sch => { const patch = {}; if (sch.days !== (c.days || '')) patch.days = sch.days; if (sch.times !== (c.times || '')) patch.times = sch.times; if (!Object.keys(patch).length) return;
       Object.assign(c, patch); paint();
       if (man) saveMany([{ id: c.id, patch: patch }]); else clQueue('classMine', { id: c.id, patch: patch }, { key: 'cm:' + c.id + ':sch', label: 'Lịch học · ' + c.code, merge: (a, b) => b }); });
+    if (col.ed === 'next') return clNextOf([c], clName(c));      // (1.98.7) chọn bài cho buổi kế tiếp của chính lớp này
     if (col.ed === 'prog') return clProgPick(td, c.programId, progs, id => done(id), clsGrade(c));
     if (col.ed === 'status') td.innerHTML = '<select class="cg-in">' + CL_STATUS.concat(CL_STATUS.indexOf(c.status) < 0 && c.status ? [c.status] : []).map(s => '<option' + (s === c.status ? ' selected' : '') + '>' + esc(s) + '</option>').join('') + '</select>';
     else td.innerHTML = '<input class="cg-in" ' + (col.ed === 'date' ? 'type="date"' : col.ed === 'num' ? 'type="number" min="0" max="30"' : col.ed === 'tutor' ? 'list="cgTL" type="email"' : '') + ' value="' + esc(c[col.k] == null ? '' : c[col.k]) + '">' +
@@ -18861,6 +18872,7 @@ function clGrid(B, v) {
       if (!fill) return; W.classList.remove('filling'); try { W.focus({ preventScroll: true }); } catch (er) {}
       const a = Math.min(fill.from, fill.to), b = Math.max(fill.from, fill.to), k = cols[cur.c].k, src = rows[cur.r];
       fill = null; if (a === b) return mark();
+      if (k === 'next') { const L = []; for (let r = a; r <= b; r++) L.push(rows[r]); return clNextOf(L, L.length + ' lớp'); }      // (1.98.7) cùng một bài cho buổi kế tiếp của các lớp vừa kéo
       const items = []; for (let r = a; r <= b; r++) if (r !== cur.r) { const patch = {}; patch[k] = src[k] == null ? '' : src[k]; if (k === 'tutorEmail') patch.tutorName = src.tutorName; items.push({ id: rows[r].id, patch: patch }); }
       saveMany(items, 'Đã điền “' + cols[cur.c].t + '” cho ' + items.length + ' lớp');
     };
@@ -18874,6 +18886,10 @@ function clGrid(B, v) {
     };
     }
     const pick = () => [...CLSEL].filter(id => rows.some(r => r.id === id));
+    const bn = $('#cgBN', B);      // (1.98.7) gán bài buổi kế tiếp: lớp đã tích chọn, không tích thì mọi lớp đang lọc
+    if (bn) bn.onclick = () => { const ids = pick(), L = ids.length ? ids.map(clClass).filter(Boolean) : rows.slice();
+      if (!L.length) return toast('Không có lớp nào trong danh sách đang lọc', 'info');
+      clNextOf(L, (ids.length ? L.length + ' lớp đã chọn' : L.length + ' lớp đang lọc')); };
     const bp = $('#cgBP', B); if (bp) bp.onclick = () => clProgPick(bp, '', progs, id => saveMany(pick().map(i => ({ id: i, patch: { programId: id } })), 'Đã gán chương trình cho ' + pick().length + ' lớp'));
     const bk = $('#cgBK', B); if (bk) bk.onclick = () => clKnowAsk(pick().map(clClass).filter(Boolean), () => paint());      // (1.75) nhờ xác nhận kiến thức theo đợt
     const ba = $('#cgBA', B); if (ba) ba.onclick = () => aiTaskModal(pick(), pick().length + ' bé');      // (1.77) Trợ lý AI gán bài đồng loạt
