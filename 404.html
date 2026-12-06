@@ -12,7 +12,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Kiến Trẻ">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <script>window.KT_EXEC = "https://script.google.com/macros/s/AKfycbxKXWv9Jg4KnV2ydW9tXWEsZsJIy1Ai07aHrY-cqF1i0t-RYl7xEcjsv2HuNtLC_7c/exec"; window.KT_BUILD = "2026-12-06T17:19:06.916Z";</script>
+  <script>window.KT_EXEC = "https://script.google.com/macros/s/AKfycbxKXWv9Jg4KnV2ydW9tXWEsZsJIy1Ai07aHrY-cqF1i0t-RYl7xEcjsv2HuNtLC_7c/exec"; window.KT_BUILD = "2026-12-06T17:44:09.388Z";</script>
   <script>
 /* Kiến Trẻ — APP CHẠY THẲNG TRÊN TÊN MIỀN (kientre-internal.click)
    Trang này là chính giao diện app (dựng từ src/ bằng tools/build-static.js), nằm trên GitHub Pages — không còn khung Apps Script:
@@ -21919,6 +21919,7 @@ function clAssignMany(list, label) {
       '<div class="am-cls">' + cls.slice(0, 14).map(c => '<span>' + esc(clName(c)) + '</span>').join('') + (cls.length > 14 ? '<span>+' + (cls.length - 14) + '</span>' : '') + '</div></div>' +
       '<div class="cc-h"><b>Bài sẽ gán</b><small>Chọn ở dưới — một hoặc nhiều bài / tệp</small></div><div class="am-p" id="amP"></div>' +
       '<div class="am-nm"><label class="flabel" for="amN"><i class="bi bi-bookmark"></i> Tên đợt gán</label><input class="inp" id="amN" maxlength="80" list="amNL" placeholder="VD: Ôn thi giữa kỳ HK1 — để biết lớp nào đã gán, tránh gán trùng"><datalist id="amNL">' + clTagNames().map(n => '<option value="' + esc(n) + '">').join('') + '</datalist></div>' +
+      '<div class="am-nm"><label class="flabel" for="amNo"><i class="bi bi-sticky"></i> Ghi chú cho gia sư</label><textarea class="ta" id="amNo" rows="2" maxlength="1500" placeholder="VD: Nhắc bé ôn kỹ phần phân số — in kèm đáp án. Để trống thì giữ nguyên ghi chú sẵn có của từng buổi."></textarea></div>' +      // (1.98.8) ghi chú hiện trên link học của buổi (lnote)
       '<div id="amX"></div>' +
       '<div class="seg am-st" id="amSt"><button class="seg-b" data-src="lib"><i class="bi bi-collection"></i>Thư viện · chương trình</button><button class="seg-b" data-src="drive"><i class="bi bi-google"></i>Link Drive</button></div><div id="amS"></div>' +
       '<div class="am-o"><label class="chk"><input type="radio" name="amM" value="replace" checked> Thay nội dung hiện có</label><label class="chk"><input type="radio" name="amM" value="add"> Thêm vào nội dung hiện có</label>' +
@@ -21975,6 +21976,7 @@ function clAssignMany(list, label) {
   async function apply(approve) {
     if (!pick.length) return false;
     const mode = m.$('input[name="amM"]:checked').value, addSame = !!(m.$('#amT') && m.$('#amT').checked), name = NI.value.trim(), nk = clTagKey(name);
+    const note = ((m.$('#amNo') || {}).value || '').trim().slice(0, 1500);      // (1.98.8) ghi chú cho gia sư — để trống thì giữ ghi chú sẵn có của từng buổi
     const D2 = dups(), dmode = D2.length ? ((m.$('input[name="amD"]:checked') || {}).value || 'skip') : 'dup', dupC = new Set(D2.map(o => o.c.id));
     const P = new Set(pick.map(idOf));
     /** bỏ khỏi nội dung: các bài đang chọn + bài của đợt cùng tên (gán lại) */
@@ -21984,6 +21986,7 @@ function clAssignMany(list, label) {
       if (mode === 'add' && dmode === 'redo') strip(o);
       pick.forEach(it => { if (it.t === 'f') { if (o.folders.indexOf(it.id) < 0) o.folders.push(it.id); } else if (!o.extra.some(z => z.id === it.f.id)) o.extra.push({ id: it.f.id, n: it.f.n, t: it.f.t, s: it.f.s || 0 }); });
       if (name) { const ex = o.tags.find(t => clTagKey(t.n) === nk); if (ex) ex.i = [...new Set(ex.i.concat([...P]))]; else o.tags.push({ n: name, i: [...P] }); }
+      if (note) o.lnote = note;      // (1.98.8)
       if (o.folders.join(',') !== f0) o.pick = null; o.hold = 0; return o; };
     if (rel.length && !await ask(rel.length + ' buổi đã phát cho gia sư sẽ đổi nội dung (gia sư được báo). Tiếp tục?', { ok: 'Gán' })) return false;
     const by = {}, del = [], targ = new Set(L.map(x => x.id)); let nNew = 0, nSkip = 0, nRedo = 0;
@@ -22002,7 +22005,7 @@ function clAssignMany(list, label) {
     const undos = ks.map(cid => clApply(clClass(cid), by[cid], { approve: approve, label: name ? 'Gán “' + name + '”' : 'Gán cùng bài', dropAdded: 1 }));
     if (del.length) { const ids = new Set(del.map(x => x.id)); CL.d.sessions = CL.d.sessions.filter(x => !ids.has(x.id)); clQueue('sessionDelete', { ids: [...ids] }, { label: 'Gán lại · xoá ' + ids.size + ' buổi thêm cũ' }); }
     const n = ks.reduce((a, k) => a + by[k].filter(o => targ.has(o.id) || o.add).length, 0);
-    toast('Đã gán “' + (name || clFName(nameOf(pick[0]))) + '” cho ' + n + ' buổi' + (nNew ? ' (thêm ' + nNew + ' buổi mới cùng ngày)' : '') + (nSkip ? ' · bỏ qua ' + nSkip + ' buổi đã có' : '') + (nRedo ? ' · gỡ bài cũ ở ' + nRedo + ' buổi' : '') + (approve ? ' · đã duyệt' : ''), 'ok', 10000, '',
+    toast('Đã gán “' + (name || clFName(nameOf(pick[0]))) + '” cho ' + n + ' buổi' + (note ? ' · kèm ghi chú' : '') + (nNew ? ' (thêm ' + nNew + ' buổi mới cùng ngày)' : '') + (nSkip ? ' · bỏ qua ' + nSkip + ' buổi đã có' : '') + (nRedo ? ' · gỡ bài cũ ở ' + nRedo + ' buổi' : '') + (approve ? ' · đã duyệt' : ''), 'ok', 10000, '',
       { t: 'Hoàn tác', fn: () => { undos.forEach(u => u(true)); toast('Đã hoàn tác gán bài'); } });
     CL.repaint && CL.repaint();
   }
