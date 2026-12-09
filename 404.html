@@ -12,7 +12,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Kiến Trẻ">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <script>window.KT_EXEC = "https://script.google.com/macros/s/AKfycbxKXWv9Jg4KnV2ydW9tXWEsZsJIy1Ai07aHrY-cqF1i0t-RYl7xEcjsv2HuNtLC_7c/exec"; window.KT_API = "https://script.google.com/macros/s/AKfycbxKXWv9Jg4KnV2ydW9tXWEsZsJIy1Ai07aHrY-cqF1i0t-RYl7xEcjsv2HuNtLC_7c/exec"; window.KT_BUILD = "2026-12-09T14:44:18.793Z";</script>
+  <script>window.KT_EXEC = "https://script.google.com/macros/s/AKfycbxKXWv9Jg4KnV2ydW9tXWEsZsJIy1Ai07aHrY-cqF1i0t-RYl7xEcjsv2HuNtLC_7c/exec"; window.KT_API = "https://script.google.com/macros/s/AKfycbxKXWv9Jg4KnV2ydW9tXWEsZsJIy1Ai07aHrY-cqF1i0t-RYl7xEcjsv2HuNtLC_7c/exec"; window.KT_BUILD = "2026-12-09T15:29:14.407Z";</script>
   <script>
 /* Kiến Trẻ — APP CHẠY THẲNG TRÊN TÊN MIỀN (kientre-internal.click)
    Trang này là chính giao diện app (dựng từ src/ bằng tools/build-static.js), nằm trên GitHub Pages — không còn khung Apps Script:
@@ -8800,7 +8800,7 @@ const NAV_DEF = [
   /* (1.99.1) Kiến Tracking (TrackView.html · Track.gs): tab tĩnh + mỗi bảng một mục sổ xuống theo thư mục (trkNavItems, chèn ở navItems) */
   { r: 'track', t: 'Tổng quan', i: 'bi-grid-1x2', g: 'lib', cap: ['track.tab.board', 'track.tab.mine'], m: /^track$/ },
   { r: 'track/mine', t: 'Hàng chờ của tôi', i: 'bi-inbox', g: 'lib', cap: 'track.tab.mine', m: /^track\/mine/ },
-  { r: 'track/pay', t: 'Giờ làm', i: 'bi-clock-history', g: 'lib', cap: ['track.tab.pay', 'track.pay.all'], m: /^track\/pay/ },      // giờ lấy từ việc Kiến Task liên kết
+  { r: 'track/dash', t: 'Dashboard', i: 'bi-bar-chart-line', g: 'lib', cap: 'track.tab.dash', m: /^track\/dash/ },      // (1.99.3) hỏi bằng câu → AI thiết kế dashboard, app tự tính số · giờ làm thống kê ở Kiến Task
   { r: 'tasks/admin', t: 'Quản trị', i: 'bi-shield-check', g: 'lib', cap: ['tasks.roles', 'tasks.boards', 'tasks.remind', 'tasks.manage'], m: /^tasks\/(admin|roles|boards)/ },
   // (1.70) bỏ tab Hướng dẫn khỏi thanh bên — hướng dẫn nằm ở Kiến Cẩm Nang; link cũ …/guide vẫn mở được
   { r: 'trash', t: 'Thùng rác', i: 'bi-trash3', g: 'admin', cap: ['classes.view', 'classes.manage', 'settings.manage', 'sources.manage', 'programs.manage', 'users.manage', 'links.manage', 'book.manage', 'tasks.tab.board'] },
@@ -9580,7 +9580,7 @@ const ROUTES = {
   settings: { t: 'Cài đặt', i: 'bi-gear', fn: (a, v) => viewSettings(a, v), arg: 1 },
   admin:    { t: 'Cài đặt quản trị', i: 'bi-sliders', fn: (a, v) => viewSettings(a, v, true), arg: 1, cap: ['settings.manage', 'audit.view'] },      // (1.43.2) Chung & truy cập · Menu & tab · Hệ thống · Nhật ký — tab riêng của Quản trị
   tasks:    { t: 'Kiến Task', i: 'bi-kanban', fn: (a, v) => viewTasks(a, v), arg: 1, cls: 'tk-view', cap: TASK_TABS },
-  track:    { t: 'Kiến Tracking', i: 'bi-clipboard-data', fn: (a, v) => viewTrack(a, v), arg: 1, cls: 'trk-view', cap: ['track.tab.board', 'track.tab.mine', 'track.tab.pay', 'track.pay.all'] },      // (1.99.1) TrackView.html
+  track:    { t: 'Kiến Tracking', i: 'bi-clipboard-data', fn: (a, v) => viewTrack(a, v), arg: 1, cls: 'trk-view', cap: ['track.tab.board', 'track.tab.mine', 'track.tab.dash'] },      // (1.99.1) TrackView.html
   kt:       { t: 'Kiến Chuyên môn', i: 'bi-mortarboard', fn: (a, v) => viewKt(a, v), arg: 1, cap: 'kt.use' },      // (1.84) KienTreView.html
   book:     { t: 'Kiến Cẩm Nang', i: 'bi-journal-richtext', fn: (a, v) => viewBook(a, v), arg: 1, cls: 'bk-view', cap: ['book.view', 'book.manage'] },
   apps:     { t: 'Apps', i: 'bi-grid-3x3-gap', fn: (a, v) => viewApps(a, v) },
@@ -31848,7 +31848,9 @@ function botPaint() {
 function botHome() {
   let ex = ''; const c = botKid(botCid()), rq = botRq(), a = botAwayNow(), m = botMode(), r = S.route || '', Q = [], add = (i, t, d, act, cls, n) => Q.push('<button type="button" class="bot-qi' + (cls ? ' ' + cls : '') + '" ' + act + '><i class="bi ' + i + '"></i><span>' + esc(t) + (d ? '<small>' + esc(d) + '</small>' : '') + '</span>' + (n ? '<em>' + n + '</em>' : '') + '</button>'), say = (i, t, q, d) => add(i, t, d || '', 'data-botq="' + esc(q || t) + '"');
   const nm = c ? (/^bé\s/i.test(clName(c)) ? clName(c) : 'bé ' + clName(c)) : '';
-  if (rq.man) {
+  const trk = /^track(\/|$)/.test(r) && typeof trkBotHome === 'function' && trkBotHome(add);      // (1.99.3) Kiến Tracking: trợ lý theo module — việc của Tracking, không hiện xin bài / Tôi bận / tiến độ bé
+  if (trk) {}
+  else if (rq.man) {
     const n = (rq.at || []).filter(x => x > lsGet('botSeen', '')).length;
     add('bi-lightning-charge', a ? 'Đang bận tới ' + botDT(a.until) : 'Tôi bận', a ? 'Xem yêu cầu bài, đổi giờ hoặc tắt' : 'Để Trợ lý nhận yêu cầu bài của gia sư', 'data-bot="away"', a ? 'pri' : '', n);
     if (c && rq.on) add('bi-journal-plus', 'Gán bài cho ' + nm, 'Chọn buổi và bài, gửi link ngay', 'data-bot="rq"');
@@ -31856,15 +31858,16 @@ function botHome() {
     add('bi-journal-plus', c ? 'Xin bài cho ' + nm : 'Xin bài', a ? 'Quản lý bận, Trợ lý gán ngay' : rq.auto ? 'Trợ lý gán và gửi link ngay' : 'Gửi quản lý duyệt', 'data-bot="rq"', 'pri');
     add('bi-clock-history', 'Bài đã xin', 'Mở lại link, thu hồi nếu nhầm', 'data-bot="log"');
   }
-  if (m === 'task') { say('bi-kanban', 'Hôm nay ai nên làm tiếp việc gì?'); say('bi-alarm', 'Việc nào quá hạn hoặc đứng yên lâu?'); }
+  if (trk) {}
+  else if (m === 'task') { say('bi-kanban', 'Hôm nay ai nên làm tiếp việc gì?'); say('bi-alarm', 'Việc nào quá hạn hoặc đứng yên lâu?'); }
   else if (/^kt(\/|$)/.test(r) && botKt()) { add('bi-chat-square-text', 'Hỏi Trợ lý Kiến Chuyên môn', 'Nhận xét, hồ sơ, đề kiểm tra', 'data-botgo="kt/ask"'); if (m === 'hub') say('bi-list-check', 'Hôm nay có việc gì cần xử lý?'); }
   else if (m && c) { say('bi-signpost-split', 'Buổi tới nên dạy gì?', 'Buổi tới nên dạy bài gì cho ' + nm + '?'); say('bi-graph-up', 'Tiến độ so với trên lớp', nm.charAt(0).toUpperCase() + nm.slice(1) + ' đang theo kịp chương trình trên lớp chưa?'); say('bi-clipboard-check', 'Tóm tắt 4 buổi gần nhất', 'Tóm tắt 4 buổi gần nhất của ' + nm); }
   else if (m === 'hub') { say('bi-list-check', 'Hôm nay có việc gì cần xử lý?'); say('bi-hourglass-split', 'Bé nào đang chậm tiến độ?', 'Bé nào đang chậm tiến độ so với trên lớp?'); say('bi-people', 'Gia sư nào cần nhắc?', 'Gia sư nào lâu chưa vào app hoặc quên bấm Đã dạy?'); }
   else if (m === 'gen') { say('bi-calendar-week', 'Tuần này mình có buổi nào?', 'Tuần này mình có những buổi nào?'); add('bi-search', 'Tìm tài liệu theo chủ đề', 'Gõ chủ đề, ra ngay bài của bé', 'data-bot="find"'); say('bi-question-circle', 'Cách dùng app', 'Hướng dẫn mình cách dùng app khi đi dạy: nhận bài, in, bấm Đã dạy, chấm độ khó'); }
-  if (innerWidth <= 820 && rq.man && m === 'hub') { add('bi-building', 'Văn phòng AI', 'Các phòng trợ lý đang làm gì', 'data-botgo="asst/office"'); if (typeof ofAgbToggle === 'function' && $('#tbAgb') && !$('#tbAgb').hidden) add('bi-broadcast', 'Bảng việc agent', '', 'data-bot="agb"'); }      // điện thoại: các nút này rời thanh trên cho tên trang đủ chỗ
-  const hi = a && !rq.man ? 'Quản lý bận tới ' + botDT(a.until) + '.' + (a.note ? ' Lời nhắn: ' + a.note.replace(/[.\s]+$/, '') + '.' : '') + ' Cần bài cứ nhờ mình.' : c ? 'Mình đang xem ' + nm + ' cùng bạn.' : 'Bấm một việc bên dưới hoặc nhắn cho mình.';
-  if (rq.on && !rq.man) botQuotaLoad();      // (1.98.3) nạp sẵn lộ trình các bé → hỏi bài là lọc ngay tại máy
-  if (rq.on && !rq.man && rq.auto) { const d = BOT.rq.d || lsGet(botRqKey(), null);      // (1.98.2) lượt xin còn lại trong tuần của TỪNG BÉ, thấy ngay ở màn đầu Trợ lý
+  if (innerWidth <= 820 && rq.man && m === 'hub' && !trk) { add('bi-building', 'Văn phòng AI', 'Các phòng trợ lý đang làm gì', 'data-botgo="asst/office"'); if (typeof ofAgbToggle === 'function' && $('#tbAgb') && !$('#tbAgb').hidden) add('bi-broadcast', 'Bảng việc agent', '', 'data-bot="agb"'); }      // điện thoại: các nút này rời thanh trên cho tên trang đủ chỗ
+  const hi = trk ? 'Mình lo Kiến Tracking cùng bạn: dòng chờ, quá hạn, dashboard.' : a && !rq.man ? 'Quản lý bận tới ' + botDT(a.until) + '.' + (a.note ? ' Lời nhắn: ' + a.note.replace(/[.\s]+$/, '') + '.' : '') + ' Cần bài cứ nhờ mình.' : c ? 'Mình đang xem ' + nm + ' cùng bạn.' : 'Bấm một việc bên dưới hoặc nhắn cho mình.';
+  if (rq.on && !rq.man && !trk) botQuotaLoad();      // (1.98.3) nạp sẵn lộ trình các bé → hỏi bài là lọc ngay tại máy
+  if (rq.on && !rq.man && rq.auto && !trk) { const d = BOT.rq.d || lsGet(botRqKey(), null);      // (1.98.2) lượt xin còn lại trong tuần của TỪNG BÉ, thấy ngay ở màn đầu Trợ lý
     if (d && d.info && !d.info.man && (d.kids || []).some(k => k.left != null && k.left < 90)) ex = '<div class="rq-g"><h4>Lượt xin bài còn lại tuần này</h4>' + d.kids.filter(k => !c || k.cid === c.id || d.kids.length <= 12).map(k => '<button type="button" class="rq-lq" data-rqk0="' + esc(k.cid) + '"><span>' + esc(k.be) + '</span><b class="' + (k.left ? '' : 'z') + '">' + (k.left ? 'còn ' + k.left + '/' + d.info.kidMax + ' lần' : 'hết lượt') + '</b></button>').join('') + '<div class="rq-lqn">Chung cả tuần: còn ' + d.info.leftReq + '/' + d.info.reqMax + ' lần, ' + d.info.leftTop + '/' + d.info.topMax + ' bài. Lần đã thu hồi vẫn tính.</div></div>'; }
   return '<div class="bot-hi">' + botAvatar('md') + '<div><b>Chào ' + esc(botNm()) + '</b><span>' + esc(hi) + '</span></div></div><div class="bot-q">' + Q.join('') + '</div>' + ex;
 }
@@ -31890,6 +31893,7 @@ async function botClick(e) {
     if (k === 'awon') return botAwSave(1); if (k === 'awoff') return botAwSave(0); }
   const q = e.target.closest('[data-botq]'); if (q) return botSend(q.dataset.botq);
   const lr = e.target.closest('[data-bl]'); if (lr) { const a = lr.dataset.bl.split('|'); if (a[0] === 'ai') { const mm = BOT.msgs[Number(a[1])]; if (!mm) return; BOT.msgs.splice(Number(a[1]), 1); return botSend(mm.q, 1); }      // (1.98.3)
+    if (a[0] === 'trkq') { if (innerWidth <= 820) botClose(); return typeof trkDashOpenQ === 'function' && trkDashOpenQ(a[1], a.slice(2).join('|')); }      // (1.99.3) Kiến Tracking › vẽ câu hỏi ở Dashboard
     if (a[0] === 'lib') return botLibAsk(Number(a[1]), lr); if (a[0] === 'go') { if (innerWidth <= 820) botClose(); return go(a[1]); } return botRqOpen({ cid: a[1], sid: a[2] || undefined, ids: a[3] ? a[3].split(',') : [], q: a[4] || '' }); }
   const g = e.target.closest('[data-botgo]'); if (g) { botClose(); return go(g.dataset.botgo); }
   const k0 = e.target.closest('[data-rqk0]'); if (k0) return botRqOpen({ cid: k0.dataset.rqk0 });      // (1.98.2) màn đầu › lượt xin của từng bé
@@ -31907,6 +31911,8 @@ async function botClick(e) {
 }
 async function botSend(text, ai) {
   text = String(text || '').trim(); if (!text) return; const mode = botMode(), t = $('#botIn', BOT.p); if (t) { t.value = ''; t.style.height = ''; } BOT.draft = '';
+  if (!ai && /^track(\/|$)/.test(S.route || '') && typeof trkBotAnswer === 'function' && !BOT.msgs.some(m => m.wait)) { const o = trkBotAnswer(text);      // (1.99.3) Kiến Tracking: trả lời tại máy từ dữ liệu bảng, không gọi AI
+    if (o) { BOT.msgs.push({ q: text, t0: new Date().toISOString(), loc: Object.assign({ trk: 1 }, o) }); BOT.view = 'home'; botSaveMsgs(); botPaint(); return; } }
   if (!ai && !BOT.ask && botRq().on && !botMan() && mode !== 'task' && !BOT.msgs.some(m => m.wait) && !/^(xin bài|xin bai|tôi cần bài)\.?$/i.test(text)) { if (await botLocal(text)) return; }      // (1.98.3) bài của bé, lịch, tài liệu: lọc tại máy, không gọi AI
   if (!mode) { if (botRq().on) return botRqOpen({ cid: botCid(), q: text }); return toast('Tài khoản của bạn chưa dùng được Trợ lý AI', 'info'); }
   if (BOT.msgs.some(m => m.wait)) return toast('Trợ lý đang trả lời câu trước', 'info');
@@ -31999,8 +32005,9 @@ function botLocHtml(o, i) {
   (o.ses || []).forEach(g => H.push('<div class="bl-g"><div class="bl-h"><span><b>' + esc(g.d) + '</b></span></div>' + g.r.map(z => { const tm = (/\d{1,2}[:h]\d{2}/.exec(String(z.tm || '')) || [''])[0]; return z.ok ? bt('go|classes/c/' + z.cid, '<span>' + esc(z.be) + '<small>' + esc([tm, z.st].filter(Boolean).join(' · ')) + '</small></span><em class="o">Mở</em>') : bt(rq(z.cid, z.id), '<span>' + esc(z.be) + '<small>' + esc([tm, z.st].filter(Boolean).join(' · ')) + '</small></span><em>Xin bài</em>'); }).join('') + '</div>'));
   if (o.pick) H.push('<div class="bl-g">' + o.pick.map(k => bt(rq(k.cid), '<span>' + esc(k.be) + '<small>' + esc(k.s) + '</small></span><i class="bi bi-chevron-right"></i>')).join('') + '</div>');
   (o.g || []).forEach(h => H.push('<div class="bl-g"><div class="bl-h"><span><b>' + esc(h.be) + '</b><small' + (h.no ? ' class="no"' : '') + '>' + esc(h.s) + '</small></span></div>' + (h.r || []).map(t => bt(t.has ? 'go|classes/c/' + h.cid : rq(h.cid, h.sid, t.id), '<span>' + esc(t.n) + (t.s ? '<small>' + esc(t.s) + '</small>' : '') + '</span>' + (t.has ? '<em class="o">Mở</em>' : '<em>Xin</em>'))).join('') + (h.more ? bt(rq(h.cid, h.sid, '', h.more.q || ''), esc(h.more.t), 'bl-m') : '') + '</div>'));
+  (o.tr || []).forEach(g => H.push('<div class="bl-g">' + (g.h ? '<div class="bl-h"><span><b>' + esc(g.h) + '</b>' + (g.s ? '<small>' + esc(g.s) + '</small>' : '') + '</span></div>' : '') + (g.r || []).map(z => bt('go|' + z.go, '<span>' + esc(z.n) + (z.s ? '<small>' + esc(z.s) + '</small>' : '') + '</span><em class="o">Mở</em>')).join('') + '</div>'));      // (1.99.3) Kiến Tracking
   if (o.lib) H.push(o.lib.length ? '<div class="bl-g"><div class="bl-h"><span><b>Thư viện</b><small>' + (o.cid ? 'ngoài lộ trình của bé' : o.lib.length + ' tài liệu') + '</small></span></div>' + o.lib.map(t => o.cid ? bt(rq(o.cid, '', t.id, o.q), '<span>' + esc(t.n) + (t.s ? '<small>' + esc(t.s) + '</small>' : '') + '</span><em>Xin</em>') : bt('go|' + (t.f ? 'file/' : 'library/') + t.id, '<span>' + esc(t.n) + (t.s ? '<small>' + esc(t.s) + '</small>' : '') + '</span><em class="o">Mở</em>')).join('') + '</div>' : '<p>Thư viện cũng không có tài liệu khớp “' + esc(o.q) + '”.</p>');
-  const X = (o.lb ? '<button type="button" class="btn sm ghost" data-bl="lib|' + i + '"><i class="bi bi-collection"></i>Tìm thêm ở Thư viện</button>' : '') + (botMode() ? '<button type="button" class="btn sm ghost" data-bl="ai|' + i + '"><i class="bi bi-stars"></i>Chưa đúng ý, hỏi AI</button>' : '');
+  const X = (o.dq ? '<button type="button" class="btn sm" data-bl="trkq|' + esc(o.dq.b) + '|' + esc(o.dq.q) + '"><i class="bi bi-bar-chart-line"></i>Vẽ ở Dashboard</button>' : '') + (o.go ? '<button type="button" class="btn sm ghost" data-bl="go|' + esc(o.go) + '"><i class="bi bi-box-arrow-up-right"></i>Mở</button>' : '') + (o.lb ? '<button type="button" class="btn sm ghost" data-bl="lib|' + i + '"><i class="bi bi-collection"></i>Tìm thêm ở Thư viện</button>' : '') + (botMode() && !o.trk ? '<button type="button" class="btn sm ghost" data-bl="ai|' + i + '"><i class="bi bi-stars"></i>Chưa đúng ý, hỏi AI</button>' : '');
   return '<div class="bl"><p>' + esc(o.t) + '</p>' + H.join('') + (X ? '<div class="bl-x">' + X + '</div>' : '') + '</div>';
 }
 /** AI nêu tên bài → một nút xin đúng các bài đó (không còn câu “gửi quản lý”) */
@@ -36259,8 +36266,8 @@ function ktConnView(B) {
   /* tổng quan */
   .trk-fold{ display:flex; flex-direction:column; gap:8px } .trk-fold h3{ margin:6px 0 0; font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); display:flex; align-items:center; gap:6px }
   .trk-bds{ display:grid; grid-template-columns:repeat(auto-fill, minmax(250px, 1fr)); gap:10px }
-  .trk-bd{ display:flex; flex-direction:column; gap:10px; padding:14px; border:1px solid var(--border); border-radius:16px; background:var(--surface); cursor:pointer; text-decoration:none; color:inherit; border-top:3px solid var(--c, var(--primary)) }
-  .trk-bd:hover{ box-shadow:var(--sh-1) } .trk-bd b{ font-size:14.5px } .trk-bd small{ color:var(--muted); font-size:12px }
+  .trk-bd{ display:flex; flex-direction:column; gap:10px; padding:14px; border:1px solid var(--border); border-radius:16px; background:var(--surface); cursor:pointer; text-decoration:none; color:inherit; transition:border-color .15s, box-shadow .15s }
+  .trk-bd:hover{ box-shadow:var(--sh-1); border-color:color-mix(in oklab, var(--primary) 30%, var(--border)) } .trk-bd b{ font-size:14.5px } .trk-bd small{ color:var(--muted); font-size:12px }
   .trk-bd .n{ display:flex; gap:14px; font-size:12px; color:var(--ink-2) } .trk-bd .n span b{ font-size:15px; display:block } .trk-bd .n .w b{ color:var(--warn) } .trk-bd .n .l b{ color:var(--danger) }
   .trk-hero{ display:flex; align-items:center; gap:14px; padding:14px 16px; border-radius:16px; background:color-mix(in oklab, var(--primary) 8%, var(--surface)); border:1px solid color-mix(in oklab, var(--primary) 22%, var(--border)); cursor:pointer }
   .trk-hero > i{ font-size:22px; color:var(--primary) } .trk-hero b{ display:block; font-size:15px } .trk-hero span{ font-size:12.5px; color:var(--ink-2) } .trk-hero .sp{ flex:1 }
@@ -36317,7 +36324,7 @@ function ktConnView(B) {
     .trk-qi{ grid-template-columns:minmax(0,1fr) auto } .trk-qi .trk-due{ grid-column:1 }
     .trk-ed .r.p{ grid-template-columns:minmax(0,1fr) repeat(var(--n, 3), 66px) }
   }
-  /* ══ (1.99.2) BẢNG KIỂU DATABASE + DASHBOARD ══ */
+  /* ══ (1.99.3) BẢNG KIỂU DATABASE (độ rộng cố định, kéo mép để dãn) + DASHBOARD (tab riêng) ══ */
   .tg-hd{ display:flex; align-items:center; gap:12px; flex-wrap:wrap } .tg-ti{ flex:1; min-width:200px; display:flex; align-items:baseline; gap:10px; flex-wrap:wrap }
   .tg-ti h2{ margin:0; font-size:19px; letter-spacing:-.01em } .tg-ti .trk-dot{ align-self:center } .tg-desc{ font-size:12.5px; color:var(--muted) }
   .tg-tab .seg-b i{ margin-right:2px }
@@ -36336,28 +36343,28 @@ function ktConnView(B) {
   .tg-warn{ display:inline-flex; align-items:center; gap:5px; height:30px; padding:0 11px; border-radius:999px; border:1px solid color-mix(in oklab, var(--warn) 35%, var(--border)); background:color-mix(in oklab, var(--warn) 9%, var(--surface)); color:color-mix(in oklab, var(--warn) 75%, var(--ink)); font:inherit; font-size:12px; font-weight:700; cursor:pointer }
   .tg-cnt{ font-size:12px; color:var(--muted); white-space:nowrap; font-variant-numeric:tabular-nums }
   .tg-card{ border-radius:14px } .tg-wrap{ overflow:auto; max-height:calc(100vh - 250px); min-height:180px }
-  .tgd{ border-collapse:separate; border-spacing:0; font-size:13px; min-width:100% }
-  .tgd th{ position:sticky; top:0; z-index:2; background:var(--surface-2); text-align:left; font-size:12px; font-weight:700; color:var(--ink-2); padding:0 10px; height:38px; border-bottom:1px solid var(--border); border-right:1px solid var(--border); white-space:nowrap }
-  .tgd td{ padding:0 10px; height:40px; border-bottom:1px solid var(--border); border-right:1px solid color-mix(in oklab, var(--border) 60%, transparent); vertical-align:middle; white-space:nowrap; max-width:360px; overflow:hidden; text-overflow:ellipsis }
+  .tgd{ border-collapse:separate; border-spacing:0; font-size:13px; table-layout:fixed; width:100% }
+  .tgd th{ position:sticky; top:0; z-index:2; background:var(--surface-2); text-align:left; font-size:12px; font-weight:700; color:var(--ink-2); padding:0 10px; height:38px; border-bottom:1px solid var(--border); border-right:1px solid var(--border); white-space:nowrap; overflow:hidden }
+  .tgd td{ padding:0 10px; height:40px; border-bottom:1px solid var(--border); border-right:1px solid color-mix(in oklab, var(--border) 60%, transparent); vertical-align:middle; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
   .tgd th:last-child, .tgd td:last-child{ border-right:0 }
-  .tg-th{ display:flex; align-items:center; gap:6px } .tg-th > i:first-child{ color:var(--muted); font-size:12px } .tg-th [data-sort]{ cursor:pointer } .tg-th [data-sort]:hover{ color:var(--primary) } .tg-so{ color:var(--primary); font-size:12px }
+  .tg-th{ display:flex; align-items:center; gap:6px; min-width:0 } .tg-tt{ overflow:hidden; text-overflow:clip; white-space:nowrap } .tg-stp{ color:var(--primary); font-size:11px } .tg-th > i:first-child{ color:var(--muted); font-size:12px } .tg-th [data-sort]{ cursor:pointer } .tg-th [data-sort]:hover{ color:var(--primary) } .tg-so{ color:var(--primary); font-size:12px }
   .tg-cm{ margin-left:auto; width:22px; height:22px; border:0; border-radius:6px; background:none; color:var(--muted); cursor:pointer; opacity:.35; padding:0 } .tgd th:hover .tg-cm, .tg-cm:focus-visible{ opacity:1 } .tg-cm:hover{ background:var(--surface); color:var(--ink) }
-  .tgd th.tg-key, .tgd td.tg-key{ position:sticky; left:0; z-index:1; background:var(--surface); width:84px; min-width:84px } .tgd th.tg-key{ z-index:3; background:var(--surface-2) }
+  .tgd th.tg-key, .tgd td.tg-key{ position:sticky; left:0; z-index:1; background:var(--surface) } .tgd th.tg-key{ z-index:3; background:var(--surface-2) }
   .tgd td.tg-key{ font-family:ui-monospace, SFMono-Regular, Menlo, monospace; font-size:11.5px; color:var(--muted); cursor:pointer } .tgd td.tg-key em{ font-style:normal; color:var(--danger); margin-left:4px; font-family:inherit }
   .tgd td.tg-key i{ margin-left:6px; font-size:10px; opacity:0 } .tgd tr:hover td.tg-key i{ opacity:.7 } .tgd tr:hover td.tg-key{ color:var(--primary) }
   .tgd tbody tr:hover td{ background:color-mix(in oklab, var(--primary) 3%, var(--surface)) } .tgd tbody tr:hover td.tg-key{ background:color-mix(in oklab, var(--primary) 5%, var(--surface)) }
   .tgd tr.pend td{ opacity:.6 } .tgd tr.done td:not(.tg-act):not(.tg-key){ color:var(--muted) }
-  .tgd td.tg-nm{ font-weight:600; min-width:200px } .tgd td.ed{ cursor:text } .tgd td.ed.t-check, .tgd td.ed.t-select, .tgd td.ed.t-date{ cursor:pointer }
+  .tgd td.tg-nm{ font-weight:600 } .tgd td.ed{ cursor:text } .tgd td.ed.t-check, .tgd td.ed.t-select, .tgd td.ed.t-multi, .tgd td.ed.t-person, .tgd td.ed.t-date, .tgd td.ed.t-datetime{ cursor:pointer }
   .tgd td.ed:hover{ box-shadow:inset 0 0 0 1px color-mix(in oklab, var(--primary) 35%, transparent) }
   .tgd td.editing{ padding:0; box-shadow:inset 0 0 0 2px var(--primary); background:var(--surface) !important; overflow:visible }
   .tg-in{ width:100%; height:38px; border:0; outline:0; padding:0 10px; font:inherit; font-size:13px; background:transparent; color:var(--ink) } textarea.tg-in{ height:auto; min-height:60px; padding:8px 10px; white-space:pre-wrap; resize:vertical }
   .tg-tag{ display:inline-block; max-width:100%; overflow:hidden; text-overflow:ellipsis; vertical-align:middle; padding:2px 9px; border-radius:6px; font-size:12px; font-weight:600; color:hsl(var(--h) 45% 30%); background:hsl(var(--h) 65% 92%) }
   .tg-ck{ font-size:15px; color:color-mix(in oklab, var(--ink) 30%, transparent) } .tg-ck.on{ color:var(--ok) } .tgd td.t-check{ text-align:center }
-  .tgd td.t-num{ text-align:right } .tg-n{ font-variant-numeric:tabular-nums }
+  .tgd td.t-num, .tgd td.t-percent{ text-align:right } .tg-n{ font-variant-numeric:tabular-nums }
   .tg-a{ display:inline-flex; align-items:center; gap:5px; color:var(--primary); text-decoration:none; font-size:12.5px; font-weight:600 } .tg-a:hover{ text-decoration:underline }
-  .tgd td.tg-fx{ cursor:pointer } .tgd td.tg-act{ text-align:right; width:1%; overflow:visible } .tgd th.tg-pad, .tgd td.tg-pad{ width:44px; min-width:44px; padding:0; text-align:center }
+  .tgd td.tg-fx{ cursor:pointer } .tgd td.tg-act{ text-align:right; overflow:visible } .tgd th.tg-pad, .tgd td.tg-pad{ padding:0; text-align:center }
   .tg-addc{ width:28px; height:28px; border-radius:8px; border:1px dashed var(--border-strong, var(--border)); background:var(--surface); color:var(--ink-2); cursor:pointer } .tg-addc:hover{ border-color:var(--primary); color:var(--primary) }
-  .tgd tr.tg-g td, .tgd tr.tg-new td{ overflow:visible; max-width:none } .tgd tr.tg-g td{ position:static; height:38px; background:var(--surface); padding:0 6px; border-right:0 } .tgd tr.tg-g:hover td{ background:var(--surface) }
+  .tgd tr.tg-g td, .tgd tr.tg-new td{ overflow:visible } .tgd tr.tg-g td{ position:static; height:38px; background:var(--surface); padding:0 6px; border-right:0 } .tgd tr.tg-g:hover td{ background:var(--surface) }
   .tg-gb{ display:inline-flex; align-items:center; gap:8px; border:0; background:none; font:inherit; cursor:pointer; padding:4px 6px; border-radius:8px; position:sticky; left:6px } .tg-gb:hover{ background:var(--surface-2) } .tg-gb small{ color:var(--muted); font-size:12px } .tg-gb .tg-tag{ font-size:12.5px }
   .tgd tr.tg-new td{ height:36px; padding:0; border-right:0 } .tgd tr.tg-new:hover td{ background:var(--surface) }
   .tg-addr{ position:sticky; left:0; display:inline-flex; align-items:center; gap:7px; height:34px; padding:0 14px; border:0; background:none; font:inherit; font-size:12.5px; font-weight:600; color:var(--muted); cursor:pointer } .tg-addr:hover{ color:var(--primary) }
@@ -36370,8 +36377,8 @@ function ktConnView(B) {
   .tdb-ask > i{ color:var(--primary) } .tdb-ask input{ flex:1; border:0; outline:0; background:none; font:inherit; font-size:14px; color:var(--ink); height:34px; min-width:0 }
   .tdb-sg{ display:flex; flex-wrap:wrap; gap:6px; margin-top:-4px } .tdb-msg{ font-size:12.5px; color:var(--ink-2); padding:8px 12px; border-radius:10px; background:var(--surface-2) }
   .tdb-note{ font-size:12px; color:var(--muted); display:flex; align-items:center; gap:6px; flex-wrap:wrap } .tdb-note > i{ color:var(--ok) }
-  .tdb-g{ display:grid; grid-template-columns:repeat(auto-fill, minmax(340px, 1fr)); gap:12px }
-  .tdb-c{ border:1px solid var(--border); border-radius:14px; background:var(--surface); padding:14px; display:flex; flex-direction:column; gap:12px; min-width:0 } .tdb-c.tmp{ border-color:color-mix(in oklab, var(--primary) 40%, var(--border)) }
+  .tdb-g{ display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:12px } @media (max-width:1000px){ .tdb-g{ grid-template-columns:minmax(0,1fr) } .tdb-c.w2{ grid-column:auto } }
+  .tdb-c{ border:1px solid var(--border); border-radius:14px; background:var(--surface); padding:14px; display:flex; flex-direction:column; gap:12px; min-width:0 }
   .tdb-h{ display:flex; align-items:flex-start; gap:8px } .tdb-h b{ font-size:14px; display:block } .tdb-h small{ display:block; font-size:11.5px; color:var(--muted); margin-top:2px; line-height:1.4 } .tdb-h .sp{ flex:1 }
   .tdb-kpi b{ font-size:34px; font-weight:800; letter-spacing:-.02em; font-variant-numeric:tabular-nums } .tdb-kpi small{ margin-left:6px; color:var(--muted); font-size:13px }
   .tdb-none{ font-size:12.5px; color:var(--muted); padding:20px 0; text-align:center }
@@ -36381,11 +36388,35 @@ function ktConnView(B) {
   .tdb-vb{ display:flex; align-items:flex-end; gap:8px; height:190px; padding-top:6px; overflow-x:auto } .tdb-vc{ flex:1 0 42px; display:flex; flex-direction:column; align-items:center; gap:4px; height:100%; min-width:42px }
   .tdb-vc b{ font-size:12px; font-variant-numeric:tabular-nums } .tdb-vs{ flex:1; width:70%; max-width:44px; display:flex; flex-direction:column; justify-content:flex-end; border-radius:5px 5px 0 0; overflow:hidden } .tdb-vs i{ display:block; width:100% }
   .tdb-vc small{ font-size:11px; color:var(--ink-2); text-align:center; max-width:90px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
-  .tdb-pie{ display:flex; align-items:center; gap:16px; flex-wrap:wrap } .tdb-pie svg{ width:150px; height:150px; flex:none } .tdb-ct{ font-size:13px; font-weight:800; fill:var(--ink) }
+  .tdb-pie{ display:flex; align-items:center; gap:16px; flex-wrap:wrap } .tdb-pie svg{ width:150px; height:150px; flex:none } .tdb-ct{ font-size:14px; font-weight:800; fill:var(--ink) }
   .tdb-pl{ display:flex; flex-direction:column; gap:5px; font-size:12.5px; min-width:0; flex:1 } .tdb-pl span{ display:flex; align-items:center; gap:2px } .tdb-pl b{ margin-left:auto; padding-left:10px; font-weight:700; white-space:nowrap; font-variant-numeric:tabular-nums }
   .tdb-line svg{ width:100%; height:auto; max-height:240px; display:block } .tdb-gl{ stroke:var(--border); stroke-width:1 } .tdb-ax{ font-size:10.5px; fill:var(--muted) }
   .tdb-tw{ overflow:auto; max-height:320px } .tdb-tb{ width:100%; border-collapse:collapse; font-size:12.5px } .tdb-tb th, .tdb-tb td{ padding:6px 8px; border-bottom:1px solid var(--border); text-align:right; white-space:nowrap } .tdb-tb th:first-child, .tdb-tb td:first-child{ text-align:left }
-  @media (max-width:760px){ .tg-wrap{ max-height:none } .tg-q{ min-width:0; flex:1 1 100% } .tg-scope{ margin-left:0 } .tdb-g{ grid-template-columns:minmax(0,1fr) } .tgd td{ max-width:220px } }
+  .tg-rz{ position:absolute; top:0; right:-4px; width:9px; height:100%; cursor:col-resize; z-index:4; touch-action:none }
+  .tg-rz::after{ content:''; position:absolute; top:9px; bottom:9px; left:4px; width:2px; border-radius:2px; background:transparent; transition:background .12s }
+  .tgd th:hover .tg-rz::after{ background:var(--border) } .tg-rz:hover::after, .tg-rz.on::after{ background:var(--primary) !important }
+  body.tg-rzing, body.tg-rzing *{ cursor:col-resize !important; user-select:none }
+  .tg-pp{ display:inline-flex; align-items:center; gap:6px; max-width:100% } .tg-pp .trk-av + .trk-av{ margin-left:-12px; box-shadow:0 0 0 2px var(--surface) } .tg-pp em{ font-style:normal; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+  .tg-pc{ display:inline-flex; align-items:center; gap:8px; font-variant-numeric:tabular-nums } .tg-pc i{ display:block; width:56px; height:6px; border-radius:6px; background:var(--surface-2); overflow:hidden } .tg-pc b{ display:block; height:100%; background:var(--primary); border-radius:6px }
+  .tg-pop{ position:fixed; z-index:1200; display:flex; flex-direction:column; max-height:300px; background:var(--surface); border:1px solid var(--border); border-radius:12px; box-shadow:0 12px 32px rgba(15,23,42,.18); overflow:hidden }
+  .tg-pq{ border:0; border-bottom:1px solid var(--border); outline:0; height:38px; padding:0 12px; font:inherit; font-size:13px; background:transparent; color:var(--ink) }
+  .tg-pl{ overflow:auto; padding:4px; display:flex; flex-direction:column; gap:1px; flex:1; min-height:0 }
+  .tg-po{ display:flex; align-items:center; gap:8px; min-height:34px; padding:4px 8px; border:0; border-radius:8px; background:none; font:inherit; font-size:13px; color:var(--ink); text-align:left; cursor:pointer; white-space:nowrap }
+  .tg-po > span{ overflow:hidden; text-overflow:ellipsis } .tg-po:hover, .tg-po.hi{ background:var(--surface-2) } .tg-po[aria-selected="true"]{ font-weight:600 }
+  .tg-pb{ color:var(--muted) } .tg-po[aria-selected="true"] .tg-pb{ color:var(--primary) } .tg-pk{ margin-left:auto; color:var(--primary) }
+  .tg-pn{ padding:14px 10px; font-size:12.5px; color:var(--muted); text-align:center }
+  .tg-pf{ display:flex; align-items:center; gap:8px; padding:6px 6px 6px 12px; border-top:1px solid var(--border); font-size:12px; color:var(--muted) } .tg-pf span{ flex:1 }
+  .tdb{ display:flex; flex-direction:column; gap:14px }
+  .tdb-top{ display:flex; align-items:center; gap:10px; flex-wrap:wrap } .tdb-top .sp{ flex:1 }
+  .tdb-sec{ display:flex; flex-direction:column; gap:12px } .tdb-sec + .tdb-sec{ padding-top:6px }
+  .tdb-sh{ display:flex; align-items:center; gap:8px; flex-wrap:wrap } .tdb-sh .sp{ flex:1 } .tdb-sh b{ font-size:15px; display:block } .tdb-sh small{ display:block; font-size:12px; color:var(--muted); margin-top:2px }
+  .tdb-k{ display:grid; grid-template-columns:repeat(auto-fill, minmax(170px, 1fr)); gap:12px }
+  .tdb-c.k{ gap:6px; padding:14px 16px } .tdb-c.k .tdb-h b{ font-size:12.5px; font-weight:600; color:var(--ink-2) } .tdb-c.k .tdb-h small{ display:none } .tdb-c.k .tdb-kpi b{ font-size:30px }
+  .tdb-c.w2{ grid-column:span 2 } .tdb-cs{ font-size:7px; fill:var(--muted) }
+  .tdb-h > div{ flex:1; min-width:0 } .tdb-ab{ display:flex; gap:2px; flex:none } .tdb-ab .ibtn{ opacity:.55 } .tdb-c:hover .tdb-ab .ibtn{ opacity:1 }
+  .tdb-c.k{ position:relative } .tdb-c.k .tdb-h b{ white-space:nowrap } .tdb-c.k .tdb-ab{ position:absolute; top:6px; right:6px; border-radius:9px; background:var(--surface); opacity:0; transition:opacity .12s } .tdb-c.k:hover .tdb-ab, .tdb-c.k:focus-within .tdb-ab{ opacity:1 }
+  .tdb-sec.tmp{ padding:14px; border-radius:16px; background:color-mix(in oklab, var(--primary) 4%, var(--surface-2)) }
+  @media (max-width:760px){ .tg-wrap{ max-height:none } .tg-q{ min-width:0; flex:1 1 100% } .tg-scope{ margin-left:0 } .tdb-g{ grid-template-columns:minmax(0,1fr) } .tdb-c.w2{ grid-column:auto } .tdb-k{ grid-template-columns:repeat(2, minmax(0,1fr)) } }
 </style>
 <script>
 /* ══ (1.99.1) KIẾN TRACKING — sản phẩm đi qua nhiều bước (Soạn → Kiểm tra → Duyệt cuối), tự chuyển người, thấy theo PIC, giờ làm ghi ở việc Kiến Task liên kết (nối 2 chiều).
@@ -36448,7 +36479,7 @@ async function viewTrack(arg, v) {
       if (!B.isConnected) return; }
     if (p[0] === 'b' && p[1]) return trkBoardView(B, v, p[1], p[2]);
     if (p[0] === 'mine') return trkMineView(B, v);
-    if (p[0] === 'pay') return trkPayView(B, v);
+    if (p[0] === 'dash') return trkDashView(B, v, p[1]);
     return trkHomeView(B, v);
   };
   v._onArg = a => show(a);
@@ -36474,7 +36505,7 @@ function trkHomeView(B, v) {
     const F = {}; bs.forEach(b => { (F[b.folder || 'Bảng khác'] = F[b.folder || 'Bảng khác'] || []).push(b); });
     B.innerHTML = (canAny('track.tab.mine') ? '<div class="trk-hero" role="button" tabindex="0" onclick="go(\'track/mine\')"><i class="bi bi-inbox"></i><div><b>' + (mine ? mine + ' dòng đang chờ bạn' : 'Không có dòng nào chờ bạn') + '</b><span>' + (late ? late + ' dòng quá hạn trong các bảng bạn thấy' : 'Mọi bảng đều đúng hạn') + '</span></div><span class="sp"></span><i class="bi bi-chevron-right" style="font-size:16px"></i></div>' : '') +
       (bs.length ? Object.keys(F).sort((a, b) => (a === 'Bảng khác') - (b === 'Bảng khác') || a.localeCompare(b)).map(f => '<div class="trk-fold"><h3><i class="bi bi-folder2"></i>' + esc(f) + '</h3><div class="trk-bds">' + F[f].map(b => { const n = b.n || {};
-        return '<a class="trk-bd" style="--c:' + esc(b.color) + '" href="' + esc(routeUrl('track/b/' + b.id)) + '" onclick="event.preventDefault();go(\'track/b/' + b.id + '\')"><div><b>' + esc(b.name) + '</b><small style="display:block">' + esc(b.steps.map(s => s.t).join(' → ')) + '</small></div>' +
+        return '<a class="trk-bd" href="' + esc(routeUrl('track/b/' + b.id)) + '" onclick="event.preventDefault();go(\'track/b/' + b.id + '\')"><div><b>' + esc(b.name) + '</b><small style="display:block">' + esc(b.steps.map(s => s.t).join(' → ')) + '</small></div>' +
           '<div class="n"><span class="w"><b>' + (n.mine || 0) + '</b>Chờ bạn</span><span><b>' + (n.open || 0) + '</b>Đang chạy</span><span class="l"><b>' + (n.late || 0) + '</b>Quá hạn</span><span><b>' + (n.done || 0) + '</b>Xong</span></div></a>'; }).join('') + '</div></div>').join('')
         : '<div class="trk-card trk-empty"><i class="bi bi-clipboard-data"></i><div><b>Chưa có bảng nào</b><br>' + (TRK.b.caps.create ? 'Tạo bảng đầu tiên từ mẫu Học liệu hoặc Sách Scan.' : 'Bạn sẽ thấy bảng khi được giao một dòng hoặc được thêm vào bảng.') + '</div>' + (TRK.b.caps.create ? '<button class="btn pri sm" onclick="trkBoardNew()"><i class="bi bi-plus-lg"></i>Tạo bảng</button>' : '') + '</div>');
   };
@@ -36495,17 +36526,21 @@ function trkFoot(L, M, f) {
 function trkMeta(id) { return TRK.meta[id] = TRK.meta[id] || lsGet(trkK('X' + id), null) || {}; }
 function trkSave(id) { const L = (TRK.rows[id] || []).filter(x => !x._pend); lsSet(trkK('R' + id), L); lsSet(trkK('X' + id), trkMeta(id)); }
 function trkSigOf(L) { let h = 0; L.map(r => String(r.id)).sort().join(',').split('').forEach(c => { h = (h * 31 + c.charCodeAt(0)) | 0; }); return L.length + ':' + (h >>> 0).toString(36); }
+/** (1.99.3) bộ đếm “đã tải bao nhiêu dòng xong” lệch với dòng xong đang có trên máy (bản lưu bị thay) → tải lại dòng xong từ đầu (trùng thì bỏ) */
+function trkDoneFix(M, L) { const nd = L.filter(x => x.state === 'done' || x.state === 'cancel').length, want = M.n ? (Number(M.n.done) || 0) + (Number(M.n.cancel) || 0) : 0;
+  if (nd < (M.doneOff || 0) || (!M.doneMore && nd < want)) { M.doneOff = 0; M.doneMore = want > nd ? 1 : 0; } }
 async function trkLoadRows(id, full) {
   const M = trkMeta(id), have = TRK.rows[id];
   if (!full && have && M.at) {
     const r = await rpc('trackRows', { board: id, since: M.at }, { quiet: true }), L = have.slice();
     r.rows.forEach(nr => { const i = L.findIndex(x => x.id === nr.id); if (i >= 0) L[i] = nr; else L.unshift(nr); });
     const busy = OB.q.some(x => /^track/.test(x.fn)), mine = trkSigOf(L.filter(x => !x._pend && x.state !== 'done' && x.state !== 'cancel'));
-    if (busy || mine === r.sig) { Object.assign(M, { at: r.at, n: r.n, sig: r.sig }); TRK.rows[id] = trkOverlay(id, L); trkSave(id); return TRK.rows[id]; }
+    if (busy || mine === r.sig) { Object.assign(M, { at: r.at, n: r.n, sig: r.sig }); trkDoneFix(M, L); TRK.rows[id] = trkOverlay(id, L); trkSave(id); return TRK.rows[id]; }
   }
   const first = await rpc('trackRows', { board: id, lim: 300 }, { quiet: true });
   let L = first.rows.concat((have || []).filter(x => (x.state === 'done' || x.state === 'cancel') && !first.rows.some(y => y.id === x.id)));      // giữ dòng xong đã tải (vẫn đúng: since lần sau sẽ cập nhật)
   Object.assign(M, { at: first.at, n: first.n, sig: first.sig, doneOff: M.doneOff || 0, doneMore: M.doneOff ? M.doneMore : (first.n.done + first.n.cancel > 0 ? 1 : 0), paging: first.more ? 1 : 0 });
+  trkDoneFix(M, L);
   TRK.rows[id] = trkOverlay(id, L); trkSave(id);
   if (first.more) (async () => { let off = first.rows.length, more = 1;
     try { while (more) { const r = await rpc('trackRows', { board: id, off: off, lim: 500 }, { quiet: true }); off += r.rows.length; more = r.more && r.rows.length;
@@ -36548,25 +36583,44 @@ function trkCount(b, rows) {
     if (st !== 'hold') c.step[r.step] = (c.step[r.step] || 0) + 1; if (((r.pic || {})[r.step] || []).includes(me)) c.mine++; if (r.due && String(r.due).slice(0, 10) < t) c.late++; });
   return c;
 }
-/* ══ (1.99.2) BẢNG KIỂU DATABASE — như chế độ bảng của Google Sheet:
+/* ══ (1.99.3) BẢNG KIỂU DATABASE — như chế độ bảng của Google Sheet:
    · tiêu đề bảng LUÔN hiện (kể cả bảng trống), dính trên cùng khi cuộn · bấm ô để sửa tại chỗ (Enter lưu + xuống dòng dưới, Tab sang ô kế, Esc huỷ)
+   · ĐỘ RỘNG CỘT CỐ ĐỊNH (table-layout fixed): mặc định vừa tên cột, bấm / sửa ô không làm cột đổi cỡ; kéo mép phải tiêu đề để dãn → nhớ trên máy
+     (trưởng bảng: lưu luôn vào bảng cho mọi người) · nháy đúp mép cột = về độ rộng vừa tên cột
    · trưởng bảng: nút + cuối tiêu đề thêm cột; ⋯ ở từng cột đổi tên / loại / lựa chọn / ẩn / xoá · dòng “+ Thêm dòng” gõ tên là có dòng mới
-   · NHÓM theo một cột (Danh mục, Môn, Bước, Người phụ trách…) thay cho Topic cha / Topic con · sắp xếp bằng cách bấm tên cột
-   · loại cột: Chữ · Số · Danh mục (thẻ màu) · Đánh dấu · Ngày · Link ══ */
-const TRK_FT = { text: ['Chữ', 'bi-fonts'], num: ['Số', 'bi-123'], select: ['Danh mục', 'bi-tag'], check: ['Đánh dấu', 'bi-check2-square'], date: ['Ngày', 'bi-calendar3'], link: ['Link', 'bi-link-45deg'] };
+   · NHÓM theo một cột (Danh mục, Môn, Bước, Người phụ trách…) · sắp xếp bằng cách bấm tên cột
+   · loại cột: Chữ · Số · Tiến độ % · Danh mục · Nhiều nhãn · Đánh dấu · Ngày · Ngày giờ · Người · Link; cột hệ thống chỉ đọc: Ngày tạo · Cập nhật lúc · Ngày hoàn thành · Người tạo
+   · cột NGƯỜI gắn với một bước = người phụ trách bước đó (đổi ở ô là đổi PIC); không gắn bước (VD QC) → dòng hoàn thành thì người chấm công theo giờ
+     nhận một việc ở Kiến Task để ghi giờ (Track.gs › trkColTasks_) ══ */
+const TRK_FT = { text: ['Chữ', 'bi-fonts'], num: ['Số', 'bi-123'], percent: ['Tiến độ %', 'bi-percent'], select: ['Danh mục', 'bi-tag'], multi: ['Nhiều nhãn', 'bi-tags'], check: ['Đánh dấu', 'bi-check2-square'],
+                 date: ['Ngày', 'bi-calendar3'], datetime: ['Ngày giờ', 'bi-calendar2-week'], person: ['Người', 'bi-person'], link: ['Link', 'bi-link-45deg'] };
 const TRK_CORE_T = { name: 'Tên', grp: 'Danh mục', subject: 'Môn', grade: 'Khối', element: 'Loại', qty: 'Số trang', hard: 'Sách khó', link: 'Link', note: 'Ghi chú' };
-function trkTypesFor(k) { if (k === 'hard') return ['check']; if (k === 'qty') return ['num']; if (k === 'link') return ['link']; if (k === 'name' || k === 'note') return ['text']; if (!/^x_/.test(k)) return ['text', 'select']; return Object.keys(TRK_FT); }
-/** lựa chọn của cột danh mục = lựa chọn đã đặt + giá trị đang có trong dữ liệu */
-function trkOpts(b, f) { const o = (f.opts || []).slice(); (TRK.rows[b.id] || []).forEach(r => { const v = trkVal(r, f.k); if (v != null && v !== '' && typeof v !== 'boolean' && !o.includes(String(v))) o.push(String(v)); }); return o; }
+const TRK_SYS_T = { createdAt: 'Ngày tạo', updatedAt: 'Cập nhật lúc', doneAt: 'Ngày hoàn thành', createdBy: 'Người tạo' };
+const TRK_SYS_TY = { createdAt: 'datetime', updatedAt: 'datetime', doneAt: 'datetime', createdBy: 'person' };
+function trkTypesFor(k) { if (TRK_SYS_TY[k]) return [TRK_SYS_TY[k]]; if (k === 'hard') return ['check']; if (k === 'qty') return ['num']; if (k === 'link') return ['link']; if (k === 'name' || k === 'note') return ['text']; if (!/^x_/.test(k)) return ['text', 'select']; return Object.keys(TRK_FT); }
+/** giá trị ô theo cột: cột Người gắn bước đọc PIC bước đó · Người tạo đọc createdBy */
+function trkFv(r, f) { if (f.k === 'createdBy') return r.createdBy ? [r.createdBy] : []; if (f.type === 'person' && f.step) return ((r.pic || {})[f.step] || []).slice(); const v = trkVal(r, f.k);
+  if (f.type === 'person' || f.type === 'multi') return v == null || v === '' ? [] : Array.isArray(v) ? v : String(v).split(',').map(x => x.trim()).filter(Boolean); return v; }
+/** lựa chọn của cột danh mục / nhiều nhãn = lựa chọn đã đặt + giá trị đang có trong dữ liệu */
+function trkOpts(b, f) { const o = (f.opts || []).slice(); (TRK.rows[b.id] || []).forEach(r => { [].concat(trkFv(r, f)).forEach(v => { if (v != null && v !== '' && typeof v !== 'boolean' && !o.includes(String(v))) o.push(String(v)); }); }); return o; }
 function trkHue(s) { let h = 7; String(s).split('').forEach(c => { h = (h * 31 + c.charCodeAt(0)) | 0; }); return Math.abs(h) % 360; }
 function trkLinkT(u) { try { const x = new URL(u); return /google\.com/.test(x.host) ? (/document/.test(u) ? 'Docs' : /spreadsheets/.test(u) ? 'Sheets' : /presentation/.test(u) ? 'Slides' : 'Drive') : x.host.replace(/^www\./, ''); } catch (e) { return 'Link'; } }
+/** “09/12/2026 14:05” (giờ máy) · chỉ ngày thì “09/12/2026” */
+function trkDT(v, dateOnly) { const s = String(v || ''); if (!s) return ''; if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s.slice(8, 10) + '/' + s.slice(5, 7) + '/' + s.slice(0, 4);
+  const d = new Date(s); if (isNaN(d)) return s; return pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + '/' + d.getFullYear() + (dateOnly ? '' : ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes())); }
+function trkTag(v) { return '<span class="tg-tag" style="--h:' + trkHue(v) + '">' + esc(String(v)) + '</span>'; }
+function trkPpl(L) { L = L || []; if (!L.length) return ''; return '<span class="tg-pp">' + L.slice(0, 3).map(trkAv).join('') + '<em>' + esc(trkUser(L[0]).n) + (L.length > 1 ? ' +' + (L.length - 1) : '') + '</em></span>'; }
 function trkCell(r, f) {
-  const v = trkVal(r, f.k);
+  const v = trkFv(r, f);
   if (f.type === 'check') return v && v !== 'false' ? '<i class="bi bi-check-square-fill tg-ck on"></i>' : '<i class="bi bi-square tg-ck"></i>';
+  if (f.type === 'person') return trkPpl(v);
+  if (f.type === 'multi') return v.map(trkTag).join(' ');
   if (v == null || v === '') return '';
-  if (f.type === 'select') return '<span class="tg-tag" style="--h:' + trkHue(v) + '">' + esc(String(v)) + '</span>';
+  if (f.type === 'select') return trkTag(v);
+  if (f.type === 'percent') { const n = Math.max(0, Math.min(100, Number(v) || 0)); return '<span class="tg-pc"><i><b style="width:' + n + '%"></b></i>' + n + '%</span>'; }
   if (f.type === 'link') return /^https?:\/\//.test(v) ? '<a href="' + esc(v) + '" target="_blank" rel="noopener" class="tg-a" onclick="event.stopPropagation()"><i class="bi bi-box-arrow-up-right"></i>' + esc(trkLinkT(v)) + '</a>' : esc(v);
-  if (f.type === 'date') return /^\d{4}-\d{2}-\d{2}/.test(String(v)) ? esc(trkDd(v) + '/' + String(v).slice(0, 4)) : esc(v);
+  if (f.type === 'date') return esc(trkDT(String(v).slice(0, 10)));
+  if (f.type === 'datetime') return '<span class="tg-n">' + esc(trkDT(v)) + '</span>';
   if (f.type === 'num') return '<span class="tg-n">' + esc(String(v)) + '</span>';
   return esc(String(v));
 }
@@ -36574,14 +36628,26 @@ function trkCell(r, f) {
 function trkGv(b, r, k) {
   if (k === 'step') return r.state === 'done' ? 'Hoàn thành' : r.state === 'cancel' ? 'Đã huỷ' : (b.steps[trkStepIx(b, r)] || {}).t || '';
   if (k === 'pic') { const L = (r.pic || {})[r.step] || []; return L.length ? trkUser(L[0]).n : ''; }
-  const f = b.fields.find(x => x.k === k), v = trkVal(r, k); if (f && f.type === 'check') return v && v !== 'false' ? 'Đã đánh dấu' : 'Chưa đánh dấu';
+  if (k === 'due') return r.due || '';
+  const f = b.fields.find(x => x.k === k); if (!f) return '';
+  const v = trkFv(r, f); if (f.type === 'check') return v && v !== 'false' ? 'Đã đánh dấu' : 'Chưa đánh dấu';
+  if (f.type === 'person') return v.length ? trkUser(v[0]).n : '';
+  if (f.type === 'multi') return v[0] || '';
   return v == null ? '' : String(v);
 }
-function trkGroupOpts(b) { return [['', 'Không nhóm'], ['step', 'Bước'], ['pic', 'Người phụ trách']].concat(b.fields.filter(f => !f.hide && (f.type === 'select' || f.type === 'check' || ['subject', 'grade', 'grp', 'element'].includes(f.k))).map(f => [f.k, f.t])); }
+function trkGroupOpts(b) { return [['', 'Không nhóm'], ['step', 'Bước'], ['pic', 'Người phụ trách']].concat(b.fields.filter(f => !f.hide && (/^(select|multi|check|person)$/.test(f.type) || ['subject', 'grade', 'grp', 'element'].includes(f.k))).map(f => [f.k, f.t])); }
 function trkColsSave(b, label) {
   trkRepaint();
   return rpc('trackBoardSave', { id: b.id, fields: b.fields }, { quiet: true }).then(nb => { const i = TRK.b.boards.findIndex(x => x.id === b.id); if (i >= 0) TRK.b.boards[i] = Object.assign({}, TRK.b.boards[i], { fields: nb.fields }); trkRepaint(); if (label) toast(label, 'ok', 1500); })
     .catch(e => { fail(e); trkBoot(true).then(trkRepaint).catch(() => {}); });
+}
+/** ĐỘ RỘNG CỘT: đã kéo (trên máy) → đã lưu ở bảng → vừa tên cột theo loại */
+const TRK_FIXW = { _key: 92, _step: 150, _pic: 170, _due: 96, _act: 86 };
+const TRK_MINW = { name: 220, note: 200, text: 150, num: 90, percent: 120, select: 130, multi: 170, check: 96, date: 112, datetime: 150, person: 160, link: 120 };
+function trkTw(t) { const c = trkTw.c = trkTw.c || document.createElement('canvas').getContext('2d'); c.font = '700 12px ' + (getComputedStyle(document.body).fontFamily || 'sans-serif'); return Math.ceil(c.measureText(String(t)).width); }
+function trkColW(b, key, f) {
+  const M = trkMeta(b.id), w = (M.w || {})[key]; if (w) return w; if (f && f.w) return f.w; if (!f) return TRK_FIXW[key] || 120;
+  return Math.min(380, Math.max(TRK_MINW[f.k] || TRK_MINW[f.type] || 130, trkTw(f.t) + 20 + 18 + 28 + 18 + (f.step ? 18 : 0)));      // chữ + đệm + biểu tượng loại + nút ⋯ + chỗ mũi tên sắp xếp + biểu tượng gắn bước — tên cột không bị cắt
 }
 
 async function trkBoardView(B, v, id, rowId) {
@@ -36589,46 +36655,47 @@ async function trkBoardView(B, v, id, rowId) {
   if (!b) { setTitle('Kiến Tracking', 'bi-clipboard-data', [{ t: 'Kiến Tracking', r: 'track' }], v); B.innerHTML = '<div class="trk-card trk-empty"><i class="bi bi-eye-slash"></i><div>Không thấy bảng này, hoặc bạn chưa được thêm vào bảng.</div><button class="btn sm" onclick="go(\'track\')">Về tổng quan</button></div>'; return; }
   setTitle(b.name, 'bi-table', [{ t: 'Kiến Tracking', r: 'track' }], v);
   const canAdd = !!(TRK.b.caps.rowCreate || b.boss);
-  topBtns(v, (canAdd ? '<button class="ibtn" title="Thêm nhiều dòng một lúc" onclick="trkBulk(\'' + b.id + '\')"><i class="bi bi-ui-checks-grid"></i></button><button class="ibtn" title="Nhập từ Google Sheet" onclick="trkImport(\'' + b.id + '\')"><i class="bi bi-box-arrow-in-down"></i></button>' : '') +
+  topBtns(v, (TRK.b.caps.dash ? '<button class="ibtn" title="Dashboard của bảng" onclick="go(\'track/dash/' + b.id + '\')"><i class="bi bi-bar-chart-line"></i></button>' : '') +
+    (canAdd ? '<button class="ibtn" title="Thêm nhiều dòng một lúc" onclick="trkBulk(\'' + b.id + '\')"><i class="bi bi-ui-checks-grid"></i></button><button class="ibtn" title="Nhập từ Google Sheet" onclick="trkImport(\'' + b.id + '\')"><i class="bi bi-box-arrow-in-down"></i></button>' : '') +
     (b.boss ? '<button class="ibtn" title="Cài đặt bảng (quy trình, thành viên, Kiến Task, Drive)" onclick="trkBoardEdit(\'' + b.id + '\')"><i class="bi bi-gear"></i></button>' : ''));
   if (TRK.bid !== id) { TRK.bid = id; TRK.f = 'all'; TRK.q = ''; TRK.show = 200; }
-  const M = trkMeta(id); if (M.grp === undefined) M.grp = b.fields.some(f => f.k === 'grp' && !f.hide) ? 'grp' : ''; M.fold = M.fold || {};
+  const M = trkMeta(id); if (M.grp === undefined) M.grp = b.fields.some(f => f.k === 'grp' && !f.hide) ? 'grp' : ''; M.fold = M.fold || {}; M.w = M.w || {};
   const paint = () => {
     const bb = trkBoard(id); if (!bb || !B.isConnected) return; const rows = TRK.rows[id];
-    const act = document.activeElement; if (!TRK.force && act && act.classList && act.classList.contains('tg-in') && B.contains(act)) { TRK.later = 1; return; }      // đang gõ trong ô → vẽ lại sau khi gõ xong
+    const act = document.activeElement; if (!TRK.force && ((act && act.classList && act.classList.contains('tg-in') && B.contains(act)) || TRK.pop)) { TRK.later = 1; return; }      // đang gõ trong ô / đang chọn → vẽ lại sau
     TRK.force = 0; TRK.later = 0;
-    const tab = M.tab === 'dash' ? 'dash' : 'grid', me = S.me.email, t = trkToday(), q = TRK.q.trim().toLowerCase(), f = TRK.f;
+    const me = S.me.email, t = trkToday(), q = TRK.q.trim().toLowerCase(), f = TRK.f;
     const c = rows ? trkCount(bb, rows) : { step: {}, ret: 0, hold: 0, done: 0, mine: 0, late: 0 }, nn = M.n || {}; c.done = Math.max(c.done, nn.done || 0);
     const all = Math.max(rows ? rows.filter(r => r.state !== 'cancel').length : 0, (nn.open || 0) + (nn.done || 0));
     const fc = (k, lab, n, cls) => '<button type="button" class="tg-fc ' + (cls || '') + '" data-f="' + k + '" aria-pressed="' + (f === k) + '"><b>' + n + '</b>' + esc(lab) + '</button>';
-    const head = '<div class="tg-hd"><div class="tg-ti"><span class="trk-dot" style="--c:' + esc(bb.color) + '"></span><h2>' + esc(bb.name) + '</h2>' + (bb.desc ? '<span class="tg-desc">' + esc(bb.desc) + '</span>' : '') + '</div>' +
-      '<div class="seg tg-tab" role="tablist"><button type="button" class="seg-b" data-tab="grid" aria-pressed="' + (tab === 'grid') + '"><i class="bi bi-table"></i> Bảng</button><button type="button" class="seg-b" data-tab="dash" aria-pressed="' + (tab === 'dash') + '"><i class="bi bi-bar-chart"></i> Dashboard</button></div></div>' +
+    const head = '<div class="tg-hd"><div class="tg-ti"><h2>' + esc(bb.name) + '</h2>' + (bb.desc ? '<span class="tg-desc">' + esc(bb.desc) + '</span>' : '') + '</div></div>' +
       '<div class="tg-flow">' + fc('all', 'Tất cả', all) + '<span class="tg-sep"></span>' +
         bb.steps.map(s => fc('s:' + s.id, s.t, c.step[s.id] || 0)).join('<i class="bi bi-chevron-right tg-ar"></i>') + '<span class="tg-sep"></span>' +
         (c.ret ? fc('ret', 'Bị trả lại', c.ret, 'ret') : '') + (c.hold ? fc('hold', 'Tạm duyệt', c.hold, 'hold') : '') + fc('done', 'Hoàn thành', c.done, 'done') +
         (bb.all ? '' : '<span class="tg-scope" title="Bảng đang để mỗi người chỉ thấy dòng mình là PIC"><i class="bi bi-eye"></i>Dòng bạn phụ trách</span>') + '</div>';
-    if (tab === 'dash') { B.innerHTML = head + '<div id="trkDash"></div>'; trkDashPaint(bb, $('#trkDash', B)); return; }
-    const F = bb.fields.filter(x => !x.hide), hidden = bb.fields.filter(x => x.hide).length, boss = !!bb.boss;
+    const F = bb.fields.filter(x => !x.hide), hidden = bb.fields.filter(x => x.hide).length, boss = !!bb.boss, asg = boss || !!TRK.b.caps.assign;
     let L = (rows || []).filter(r => { const st = r.state || 'open';
       if (f === 'mine' && !(((r.pic || {})[r.step] || []).includes(me) && st !== 'done' && st !== 'cancel')) return false;
       if (f === 'late' && !(r.due && String(r.due).slice(0, 10) < t && st !== 'done' && st !== 'cancel')) return false;
       if (f === 'ret' && st !== 'returned') return false; if (f === 'hold' && st !== 'hold') return false; if (f === 'done' && st !== 'done') return false;
       if (/^s:/.test(f) && !(r.step === f.slice(2) && st !== 'done' && st !== 'cancel' && st !== 'hold')) return false;
       if (st === 'cancel') return false;
-      if (q && ![r.key, r.subject, r.grp, r.name, r.element, r.note].concat(Object.values(r.vals || {})).concat(Object.values(r.pic || {}).flat().map(e => trkUser(e).n)).join(' ').toLowerCase().includes(q)) return false;
+      if (q && ![r.key, r.subject, r.grp, r.name, r.element, r.note].concat(Object.values(r.vals || {}).flat()).concat(Object.values(r.pic || {}).flat().map(e => trkUser(e).n)).join(' ').toLowerCase().includes(q)) return false;
       return true; });
-    if (M.sort && M.sort.k) { const sk = M.sort.k, d = M.sort.d || 1, num = (bb.fields.find(x => x.k === sk) || {}).type === 'num';
-      L = L.slice().sort((x, y) => { const a = sk === 'due' ? x.due || '9' : trkGv(bb, x, sk), z = sk === 'due' ? y.due || '9' : trkGv(bb, y, sk); return (num ? (Number(a) || 0) - (Number(z) || 0) : String(a).localeCompare(String(z), 'vi', { numeric: true })) * d; }); }
-    const ncol = 1 + F.length + 3 + (bb.taskLink ? 1 : 0) + 1 + (boss ? 1 : 0);
-    const th = x => { const so = M.sort && M.sort.k === x.k ? (M.sort.d > 0 ? ' bi-sort-down-alt' : ' bi-sort-up') : '';
-      return '<th data-col="' + esc(x.k) + '"' + (x.w ? ' style="width:' + x.w + 'px;min-width:' + x.w + 'px"' : '') + '><span class="tg-th"><i class="bi ' + TRK_FT[x.type][1] + '"></i><span data-sort title="Bấm để sắp xếp">' + esc(x.t) + '</span>' + (so ? '<i class="bi' + so + ' tg-so"></i>' : '') +
-        (boss ? '<button type="button" class="tg-cm" data-colm="' + esc(x.k) + '" title="Sửa cột ' + esc(x.t) + '" aria-label="Sửa cột ' + esc(x.t) + '"><i class="bi bi-three-dots"></i></button>' : '') + '</span></th>'; };
-    const rowH = r => { const st = r.state || 'open', i = trkStepIx(bb, r), last = i === bb.steps.length - 1, cur = (((r.pic || {})[r.step]) || []), ed = r.can && r.can.edit && !r._new;
+    if (M.sort && M.sort.k) { const sk = M.sort.k, d = M.sort.d || 1, ty = (bb.fields.find(x => x.k === sk) || {}).type, num = ty === 'num' || ty === 'percent';
+      L = L.slice().sort((x, y) => { const a = trkGv(bb, x, sk) || (sk === 'due' ? '9' : ''), z = trkGv(bb, y, sk) || (sk === 'due' ? '9' : ''); return (num ? (Number(a) || 0) - (Number(z) || 0) : String(a).localeCompare(String(z), 'vi', { numeric: true })) * d; }); }
+    const ncol = 1 + F.length + 3 + 1 + 1;
+    const so = k => M.sort && M.sort.k === k ? '<i class="bi ' + (M.sort.d > 0 ? 'bi-sort-down-alt' : 'bi-sort-up') + ' tg-so"></i>' : '';
+    const rz = k => '<span class="tg-rz" data-rz="' + esc(k) + '" title="Kéo để đổi độ rộng · nháy đúp để vừa tên cột"></span>';
+    const th = x => '<th data-col="' + esc(x.k) + '"><span class="tg-th"><i class="bi ' + TRK_FT[x.type][1] + '"></i><span class="tg-tt" data-sort title="Bấm để sắp xếp">' + esc(x.t) + '</span>' + so(x.k) + (x.step ? '<i class="bi bi-diagram-2 tg-stp" title="Người phụ trách bước ' + esc((bb.steps.find(s => s.id === x.step) || {}).t || '') + '"></i>' : '') +
+      (boss ? '<button type="button" class="tg-cm" data-colm="' + esc(x.k) + '" title="Sửa cột ' + esc(x.t) + '" aria-label="Sửa cột ' + esc(x.t) + '"><i class="bi bi-three-dots"></i></button>' : '') + '</span>' + rz(x.k) + '</th>';
+    const edOk = (r, x) => !r._new && !TRK_SYS_T[x.k] && (x.type === 'person' && x.step ? asg && r.state !== 'done' && r.state !== 'cancel' : !!(r.can && r.can.edit));
+    const rowH = r => { const st = r.state || 'open', i = trkStepIx(bb, r), last = i === bb.steps.length - 1, cur = (((r.pic || {})[r.step]) || []);
       return '<tr data-id="' + esc(r.id) + '" class="' + (r._pend ? 'pend ' : '') + (st === 'done' ? 'done' : '') + '"><td class="tg-key" data-open title="Mở chi tiết dòng"><span>' + esc(r.key) + '</span>' + (r.returns ? '<em title="Số lần bị trả lại">↩' + r.returns + '</em>' : '') + '<i class="bi bi-arrows-angle-expand"></i></td>' +
-        F.map(x => '<td data-k="' + esc(x.k) + '" class="t-' + x.type + (ed ? ' ed' : '') + (x.k === 'name' ? ' tg-nm' : '') + '">' + trkCell(r, x) + '</td>').join('') +
-        '<td data-open class="tg-fx">' + trkPill(bb, r) + '</td><td class="tg-fx" data-open>' + (st === 'done' || st === 'cancel' ? '' : trkAvs(cur, 1)) + '</td><td class="tg-fx">' + trkDue(r) + '</td>' +
-        (bb.taskLink ? '<td class="tg-fx trk-hrs">' + (trkHsum(r.mins) ? trkHm(trkHsum(r.mins)) : '') + '</td>' : '') +
-        '<td class="tg-act">' + (r.can && r.can.act && st !== 'done' && st !== 'cancel' && !r._pend ? '<button class="btn ' + (cur.includes(me) ? 'pri ' : '') + 'sm trk-go" data-act="submit">' + (last ? 'Duyệt' : 'Nộp') + '</button>' : '') + '</td>' + (boss ? '<td class="tg-pad"></td>' : '') + '</tr>'; };
+        F.map(x => { const rv = trkVal(r, x.k), tt = /^(text|link|num)$/.test(x.type) && rv != null && String(rv).length > 18 ? ' title="' + esc(String(rv)) + '"' : '';
+          return '<td data-k="' + esc(x.k) + '" class="t-' + x.type + (edOk(r, x) ? ' ed' : '') + (x.k === 'name' ? ' tg-nm' : '') + '"' + tt + '>' + trkCell(r, x) + '</td>'; }).join('') +
+        '<td data-open class="tg-fx">' + trkPill(bb, r) + '</td><td class="tg-fx" data-open>' + (st === 'done' || st === 'cancel' ? '' : trkPpl(cur) || '<span class="muted">Chưa giao</span>') + '</td><td class="tg-fx">' + trkDue(r) + '</td>' +
+        '<td class="tg-act">' + (r.can && r.can.act && st !== 'done' && st !== 'cancel' && !r._pend ? '<button class="btn ' + (cur.includes(me) ? 'pri ' : '') + 'sm trk-go" data-act="submit">' + (last ? 'Duyệt' : 'Nộp') + '</button>' : '') + '</td><td class="tg-pad"></td></tr>'; };
     const addH = gv => canAdd ? '<tr class="tg-new"><td colspan="' + ncol + '"><button type="button" class="tg-addr" data-addrow="' + esc(gv == null ? '' : gv) + '"><i class="bi bi-plus-lg"></i>Thêm dòng</button></td></tr>' : '';
     const emptyH = msg => '<tr><td colspan="' + ncol + '" class="tg-empty">' + msg + '</td></tr>';
     let body = '';
@@ -36636,14 +36703,15 @@ async function trkBoardView(B, v, id, rowId) {
     const noneMsg = () => M.doneBusy || M.paging ? 'Đang tải dòng…' : rows.length || nn.all ? 'Không có dòng nào khớp bộ lọc.' : 'Bảng chưa có dòng' + (canAdd ? ' — gõ tên ở “Thêm dòng” bên dưới, hoặc nhập từ Google Sheet cũ.' : '.');
     if (!rows) body = emptyH('<i class="bi bi-arrow-repeat spin-i"></i> Đang tải dòng của bảng');
     else if (G) {
-      const gf = bb.fields.find(x => x.k === G), order = G === 'step' ? bb.steps.map(s => s.t).concat(['Hoàn thành']) : gf && gf.type === 'select' ? trkOpts(bb, gf) : null, by = {};
+      const gf = bb.fields.find(x => x.k === G), order = G === 'step' ? bb.steps.map(s => s.t).concat(['Hoàn thành']) : gf && /^(select|multi)$/.test(gf.type) ? trkOpts(bb, gf) : null, by = {}, pg = G === 'step' || G === 'pic' || (gf && (gf.type === 'person' || TRK_SYS_T[gf.k]));
       show.forEach(r => { const g = trkGv(bb, r, G); (by[g] = by[g] || []).push(r); });
       const keys = Object.keys(by).sort((x, y) => (x === '') - (y === '') || (order ? ((order.indexOf(x) + 1 || 999) - (order.indexOf(y) + 1 || 999)) : 0) || x.localeCompare(y, 'vi', { numeric: true }));
       body = keys.map(g => { const fold = !!M.fold[G + '|' + g];
-        return '<tr class="tg-g" data-g="' + esc(g) + '"><td colspan="' + ncol + '"><button type="button" class="tg-gb" data-fold="' + esc(g) + '"><i class="bi bi-chevron-' + (fold ? 'right' : 'down') + '"></i>' + (g ? '<span class="tg-tag" style="--h:' + trkHue(g) + '">' + esc(g) + '</span>' : '<span class="muted">(Trống)</span>') + '<small>' + by[g].length + ' dòng</small></button></td></tr>' +
-          (fold ? '' : by[g].map(rowH).join('') + (G !== 'step' && G !== 'pic' ? addH(g) : '')); }).join('');
-      body = keys.length ? body + (G === 'step' || G === 'pic' ? addH('') : '') : emptyH(noneMsg()) + addH('');
+        return '<tr class="tg-g" data-g="' + esc(g) + '"><td colspan="' + ncol + '"><button type="button" class="tg-gb" data-fold="' + esc(g) + '"><i class="bi bi-chevron-' + (fold ? 'right' : 'down') + '"></i>' + (g ? trkTag(g) : '<span class="muted">(Trống)</span>') + '<small>' + by[g].length + ' dòng</small></button></td></tr>' +
+          (fold ? '' : by[g].map(rowH).join('') + (pg ? '' : addH(g))); }).join('');
+      body = keys.length ? body + (pg ? addH('') : '') : emptyH(noneMsg()) + addH('');
     } else body = (show.length ? show.map(rowH).join('') : emptyH(noneMsg())) + addH('');
+    const cols = [['_key']].concat(F.map(x => [x.k, x])).concat([['_step'], ['_pic'], ['_due'], ['_act']]), W = cols.map(x => trkColW(bb, x[0], x[1])), tw = W.reduce((a, x) => a + x, 0) + 44;
     const ow = $('.tg-wrap', B), scroll = ow ? ow.scrollTop : 0, sx = ow ? ow.scrollLeft : 0;
     B.innerHTML = head +
       '<div class="tg-bar"><label class="tg-q"><i class="bi bi-search"></i><input id="trkQ" type="search" placeholder="Tìm trong bảng" value="' + esc(TRK.q) + '"></label>' +
@@ -36653,14 +36721,28 @@ async function trkBoardView(B, v, id, rowId) {
         '<span class="sp"></span>' + (!bb.taskLink && boss ? '<button type="button" class="tg-warn" onclick="trkBoardEdit(\'' + bb.id + '\')" title="Mỗi bước của một dòng sẽ là một việc ở bảng Kiến Task được chọn; giờ ghi ở đó"><i class="bi bi-link-45deg"></i>Chưa nối Kiến Task</button>' : '') +
         (boss && hidden ? '<button type="button" class="btn ghost sm" data-addcol title="Hiện lại cột đã ẩn"><i class="bi bi-eye-slash"></i>' + hidden + ' cột ẩn</button>' : '') +
         '<span class="tg-cnt">' + L.length + ' / ' + all + ' dòng</span></div>' +
-      '<div class="trk-card tg-card"><div class="tg-wrap"><table class="tgd"><thead><tr><th class="tg-key">Mã</th>' + F.map(th).join('') + '<th class="tg-fx">Bước</th><th class="tg-fx">Người phụ trách</th><th class="tg-fx" data-col="due"><span class="tg-th"><span data-sort title="Bấm để sắp xếp">Hạn</span>' + (M.sort && M.sort.k === 'due' ? '<i class="bi ' + (M.sort.d > 0 ? 'bi-sort-down-alt' : 'bi-sort-up') + ' tg-so"></i>' : '') + '</span></th>' +
-        (bb.taskLink ? '<th class="tg-fx" title="Tổng giờ đã ghi ở các việc Kiến Task của dòng">Giờ</th>' : '') + '<th class="tg-act"></th>' + (boss ? '<th class="tg-pad"><button type="button" class="tg-addc" data-addcol title="Thêm cột" aria-label="Thêm cột"><i class="bi bi-plus-lg"></i></button></th>' : '') + '</tr></thead><tbody>' + body + '</tbody></table></div>' + (rows ? trkFoot(L, M, f) : '') + '</div>';
-    const tw = $('.tg-wrap', B); if (tw) { tw.scrollTop = scroll; tw.scrollLeft = sx; }
+      '<div class="trk-card tg-card"><div class="tg-wrap"><table class="tgd" style="min-width:' + tw + 'px"><colgroup>' + cols.map((x, i) => '<col data-c="' + esc(x[0]) + '" style="width:' + W[i] + 'px">').join('') + '<col></colgroup>' +
+        '<thead><tr><th class="tg-key" data-col="_key">Mã' + rz('_key') + '</th>' + F.map(th).join('') +
+        '<th class="tg-fx" data-col="_step">Bước' + rz('_step') + '</th><th class="tg-fx" data-col="_pic">Người phụ trách' + rz('_pic') + '</th><th class="tg-fx" data-col="due"><span class="tg-th"><span class="tg-tt" data-sort title="Bấm để sắp xếp">Hạn</span>' + so('due') + '</span>' + rz('_due') + '</th>' +
+        '<th class="tg-act" data-col="_act">' + rz('_act') + '</th><th class="tg-pad">' + (boss ? '<button type="button" class="tg-addc" data-addcol title="Thêm cột" aria-label="Thêm cột"><i class="bi bi-plus-lg"></i></button>' : '') + '</th></tr></thead><tbody>' + body + '</tbody></table></div>' + (rows ? trkFoot(L, M, f) : '') + '</div>';
+    const tw2 = $('.tg-wrap', B); if (tw2) { tw2.scrollTop = scroll; tw2.scrollLeft = sx; }
     const sn = $('[data-more]', B); if (sn && 'IntersectionObserver' in window) { const io = new IntersectionObserver(es => { if (es.some(x => x.isIntersecting)) { io.disconnect(); TRK.show += 200; paint(); } }, { rootMargin: '300px' }); io.observe(sn); }
     if (TRK.newAt != null) { const n = $('[data-addrow="' + CSS.escape(TRK.newAt) + '"]', B); TRK.newAt = null; if (n) trkNewRowIn(bb, n); }
   };
+  /* KÉO DÃN CỘT — đổi ngay độ rộng <col>, thả tay thì nhớ (máy này; trưởng bảng lưu luôn vào bảng) */
+  B.onpointerdown = e => {
+    const h = e.target.closest('[data-rz]'); if (!h) return; e.preventDefault(); e.stopPropagation();
+    const k = h.dataset.rz, col = $('col[data-c="' + CSS.escape(k) + '"]', B), tb = $('.tgd', B); if (!col || !tb) return;
+    const x0 = e.clientX, w0 = parseFloat(col.style.width) || 120, t0 = parseFloat(tb.style.minWidth) || tb.offsetWidth; let w = w0;
+    h.setPointerCapture(e.pointerId); h.classList.add('on'); document.body.classList.add('tg-rzing');
+    h.onpointermove = ev => { w = Math.max(60, Math.min(640, Math.round(w0 + ev.clientX - x0))); col.style.width = w + 'px'; tb.style.minWidth = (t0 + w - w0) + 'px'; };
+    h.onpointerup = h.onpointercancel = () => { h.onpointermove = h.onpointerup = h.onpointercancel = null; h.classList.remove('on'); document.body.classList.remove('tg-rzing'); TRK.rzAt = Date.now(); if (Math.abs(w - w0) < 2) return;
+      M.w[k] = w; trkSave(id); const bb = trkBoard(id), fx = bb && bb.boss && bb.fields.find(x => x.k === k);
+      if (fx) { fx.w = w; clearTimeout(TRK.wT); TRK.wT = setTimeout(() => rpc('trackBoardSave', { id: bb.id, fields: bb.fields }, { quiet: true }).catch(() => {}), 800); } };
+  };
+  B.ondblclick = e => { const h = e.target.closest('[data-rz]'); if (!h) return; const k = h.dataset.rz; delete M.w[k]; const bb = trkBoard(id), fx = bb && bb.boss && bb.fields.find(x => x.k === k); trkSave(id); if (fx) { fx.w = 0; trkColsSave(bb); } else paint(); };      // nháy đúp mép cột = về độ rộng vừa tên cột
   B.onclick = e => {
-    const tb = e.target.closest('[data-tab]'); if (tb) { M.tab = tb.dataset.tab; trkSave(id); return paint(); }
+    if (e.target.closest('[data-rz]') || Date.now() - (TRK.rzAt || 0) < 250) return;
     const k = e.target.closest('[data-f]'); if (k) { TRK.f = TRK.f === k.dataset.f ? 'all' : k.dataset.f; TRK.show = 200;
       if (TRK.f === 'done' && trkMeta(id).doneMore && !(TRK.rows[id] || []).some(r => r.state === 'done')) trkLoadDone(id); return paint(); }
     if (e.target.closest('[data-more]')) { TRK.show += 200; return paint(); }
@@ -36687,32 +36769,73 @@ async function trkBoardView(B, v, id, rowId) {
   try { await trkLoadRows(id); paint(); } catch (e) { if (!TRK.rows[id]) B.innerHTML = '<div class="trk-card trk-empty"><i class="bi bi-lock"></i><div>' + esc(e.message) + '</div></div>'; else fail(e); }
   if (rowId && TRK.open.id === rowId && TRK.open.m && !TRK.open.m.closed) TRK.open.paint && TRK.open.paint();
 }
-/** SỬA Ô TẠI CHỖ — Enter lưu + sửa ô cùng cột ở dòng dưới · Tab sang ô kế · Esc huỷ · bấm ra ngoài = lưu */
+/** SỬA Ô TẠI CHỖ — ô giữ nguyên độ rộng cột · Enter lưu + sửa ô cùng cột ở dòng dưới · Tab sang ô kế · Esc huỷ · bấm ra ngoài = lưu
+    Danh mục / Nhiều nhãn / Người: bảng chọn nổi (gõ để lọc, ↑↓ Enter, gõ giá trị mới là tạo) */
 function trkEdit(b, r, f, td) {
   if (f.type === 'check') { const v = trkVal(r, f.k); return trkCellSave(b, r, f, !(v && v !== 'false')); }
+  if (/^(select|multi|person)$/.test(f.type)) return trkPick(b, r, f, td);
   if (td.querySelector('.tg-in')) return;
-  const v = trkVal(r, f.k), w = td.offsetWidth; td.classList.add('editing'); td.style.minWidth = Math.max(w, f.k === 'name' ? 220 : 130) + 'px';
-  const dl = f.type === 'select' ? 'trkDl' + Date.now() : '';
-  td.innerHTML = (f.k === 'note' ? '<textarea class="tg-in" rows="2">' + esc(v || '') + '</textarea>' : '<input class="tg-in" ' + (dl ? 'list="' + dl + '" placeholder="Chọn hoặc gõ mới"' : '') + ' type="' + (f.type === 'num' ? 'number' : f.type === 'date' ? 'date' : f.type === 'link' ? 'url' : 'text') + '" value="' + esc(v == null ? '' : String(v)) + '">') +
-    (dl ? '<datalist id="' + dl + '">' + trkOpts(b, f).map(o => '<option value="' + esc(o) + '">').join('') + '</datalist>' : '');
-  const inp = td.querySelector('.tg-in'); inp.focus(); try { if (f.type !== 'date') inp.select(); } catch (e) {}
+  const v = trkVal(r, f.k); td.classList.add('editing');
+  const ty = f.type === 'num' || f.type === 'percent' ? 'number' : f.type === 'date' ? 'date' : f.type === 'datetime' ? 'datetime-local' : f.type === 'link' ? 'url' : 'text';
+  const val = v == null ? '' : f.type === 'datetime' ? String(v).slice(0, 16) : f.type === 'date' ? String(v).slice(0, 10) : String(v);
+  td.innerHTML = f.k === 'note' ? '<textarea class="tg-in" rows="2">' + esc(val) + '</textarea>' : '<input class="tg-in" type="' + ty + '"' + (f.type === 'percent' ? ' min="0" max="100" step="5"' : '') + ' value="' + esc(val) + '">';
+  const inp = td.querySelector('.tg-in'); inp.focus(); try { if (ty === 'text' || ty === 'url' || ty === 'number') inp.select(); } catch (e) {}
   let fin = false;
-  const end = (save, move) => { if (fin) return; fin = true; const nv = f.type === 'num' ? (inp.value === '' ? '' : Number(inp.value)) : inp.value.trim();
-    td.classList.remove('editing'); td.style.minWidth = ''; td.innerHTML = trkCell(r, f);      // gỡ ô nhập trước rồi mới lưu (lưu sẽ vẽ lại bảng)
+  const end = (save, move) => { if (fin) return; fin = true; const nv = ty === 'number' ? (inp.value === '' ? '' : Number(inp.value)) : inp.value.trim();
+    td.classList.remove('editing'); td.innerHTML = trkCell(r, f);      // gỡ ô nhập trước rồi mới lưu (lưu sẽ vẽ lại bảng)
     if (save) trkCellSave(b, r, f, nv); else if (TRK.later) trkRepaint();
-    if (!move) return; const tr = td.closest('tr'), rid = tr && tr.dataset.id; let nx = null;
-    if (move === 'down') { let x = tr.nextElementSibling; while (x && !(x.matches('tr[data-id]') && x.querySelector('td.ed[data-k="' + f.k + '"]'))) x = x.nextElementSibling; nx = x ? [x.dataset.id, f.k] : null; }
-    else { const C = $$('td.ed[data-k]', tr).map(x => x.dataset.k), i = C.indexOf(f.k), k2 = C[i + (move === 'prev' ? -1 : 1)]; nx = k2 ? [rid, k2] : null; }
-    if (nx) setTimeout(() => { const t2 = document.querySelector('tr[data-id="' + CSS.escape(nx[0]) + '"] td.ed[data-k="' + nx[1] + '"]'); if (t2) t2.click(); }, 30); };
+    if (move) trkMoveTo(td, f, move); };
   inp.onkeydown = e => { if (e.isComposing) return; if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); end(false); } else if (e.key === 'Enter' && !(f.k === 'note' && e.shiftKey)) { e.preventDefault(); end(true, 'down'); } else if (e.key === 'Tab') { e.preventDefault(); end(true, e.shiftKey ? 'prev' : 'next'); } };
   inp.onblur = () => setTimeout(() => end(true), 150);
 }
+/** sang ô kế (Enter: cùng cột dòng dưới · Tab: ô sửa được kế bên) */
+function trkMoveTo(td, f, move) {
+  const tr = td.closest('tr'), rid = tr && tr.dataset.id; if (!tr) return; let nx = null;
+  if (move === 'down') { let x = tr.nextElementSibling; while (x && !(x.matches('tr[data-id]') && x.querySelector('td.ed[data-k="' + f.k + '"]'))) x = x.nextElementSibling; nx = x ? [x.dataset.id, f.k] : null; }
+  else { const C = $$('td.ed[data-k]', tr).map(x => x.dataset.k), i = C.indexOf(f.k), k2 = C[i + (move === 'prev' ? -1 : 1)]; nx = k2 ? [rid, k2] : null; }
+  if (nx) setTimeout(() => { const t2 = document.querySelector('tr[data-id="' + CSS.escape(nx[0]) + '"] td.ed[data-k="' + nx[1] + '"]'); if (t2) t2.click(); }, 30);
+}
+/** BẢNG CHỌN NỔI cho ô Danh mục / Nhiều nhãn / Người — nằm đè dưới ô, không đẩy cột */
+function trkPick(b, r, f, td) {
+  if (TRK.pop) TRK.pop.close(true);
+  const multi = f.type !== 'select', per = f.type === 'person', last = per && f.step && b.steps[b.steps.length - 1].id === f.step;
+  const U = per ? (TRK.b.users || []).filter(u => !last || u.ap) : null, cur = [].concat(trkFv(r, f) || []).filter(x => x !== '' && x != null).map(String);
+  let sel = cur.slice(), q = '', hi = 0;
+  const all = () => per ? U.map(u => ({ v: u.e, h: trkAv(u.e) + '<span>' + esc(u.n) + '</span>', s: fold(u.n + ' ' + u.e) })) : trkOpts(b, f).map(o => ({ v: o, h: trkTag(o), s: fold(o) }));
+  const el = document.createElement('div'); el.className = 'tg-pop'; el.innerHTML = '<input class="tg-pq" placeholder="' + (per ? 'Tìm người' : multi ? 'Tìm hoặc tạo nhãn' : 'Tìm hoặc tạo lựa chọn') + '" aria-label="Tìm"><div class="tg-pl" role="listbox"></div>' + (multi ? '<div class="tg-pf"><span>' + (per && f.step ? 'Người phụ trách bước ' + esc((b.steps.find(s => s.id === f.step) || {}).t || '') : 'Chọn được nhiều') + '</span><button type="button" class="btn pri sm" data-pok>Xong</button></div>' : '');
+  document.body.appendChild(el); td.classList.add('editing');
+  const place = () => { if (!td.isConnected) return close(true); const R = td.getBoundingClientRect(), w = Math.max(R.width, 240), x = Math.min(R.left, innerWidth - w - 8), below = innerHeight - R.bottom > 300; el.style.width = w + 'px'; el.style.left = Math.max(8, x) + 'px'; if (below) { el.style.top = (R.bottom + 4) + 'px'; el.style.bottom = ''; } else { el.style.top = ''; el.style.bottom = (innerHeight - R.top + 4) + 'px'; } };
+  const list = () => { const qq = fold(q.trim()), A = all().filter(o => !qq || o.s.includes(qq)), mk = !per && q.trim() && !all().some(o => o.s === qq) ? [{ v: q.trim(), h: '<i class="bi bi-plus-lg"></i><span>Tạo “' + esc(q.trim()) + '”</span>', nw: 1 }] : [];
+    const L = (multi || !cur.length || qq ? [] : [{ v: '', h: '<span class="muted">— Để trống</span>' }]).concat(A, mk); hi = Math.min(hi, Math.max(0, L.length - 1));
+    $('.tg-pl', el).innerHTML = L.length ? L.map((o, i) => '<button type="button" class="tg-po' + (i === hi ? ' hi' : '') + '" data-pv="' + esc(o.v) + '" role="option" aria-selected="' + sel.includes(o.v) + '">' + (multi && !o.nw ? '<i class="bi ' + (sel.includes(o.v) ? 'bi-check-square-fill' : 'bi-square') + ' tg-pb"></i>' : '') + o.h + (!multi && sel.includes(o.v) ? '<i class="bi bi-check2 tg-pk"></i>' : '') + '</button>').join('') : '<div class="tg-pn">' + (per ? 'Không thấy người này trong Kiến Tracking' : 'Gõ để tạo lựa chọn đầu tiên') + '</div>';
+    return L; };
+  let L = list(); place();
+  const inp = $('.tg-pq', el); inp.focus();
+  let done = false;
+  function close(skip) { if (done) return; done = true; el.remove(); td.classList.remove('editing'); TRK.pop = null; removeEventListener('pointerdown', out, true); removeEventListener('resize', place); document.removeEventListener('scroll', onScroll, true);
+    if (!skip && JSON.stringify(sel) !== JSON.stringify(cur)) trkCellSave(b, r, f, f.type === 'select' ? (sel[0] || '') : sel); else if (TRK.later) trkRepaint(); }
+  const pick = v => { if (!multi) { sel = v ? [v] : []; close(); return; } sel = sel.includes(v) ? sel.filter(x => x !== v) : sel.concat(v); if (per && f.step && sel.length > 5) sel = sel.slice(-5); q = ''; inp.value = ''; L = list(); inp.focus(); };
+  const out = e => { if (!el.contains(e.target)) close(); };
+  const onScroll = e => { if (!el.contains(e.target)) place(); };
+  TRK.pop = { close: close };
+  setTimeout(() => addEventListener('pointerdown', out, true), 0); addEventListener('resize', place); document.addEventListener('scroll', onScroll, true);
+  el.addEventListener('click', e => { const o = e.target.closest('[data-pv]'); if (o) return pick(o.dataset.pv); if (e.target.closest('[data-pok]')) close(); });
+  inp.oninput = () => { q = inp.value; hi = 0; L = list(); };
+  inp.onkeydown = e => { if (e.isComposing) return;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); hi = Math.max(0, Math.min(L.length - 1, hi + (e.key === 'ArrowDown' ? 1 : -1))); L = list(); const h = $('.tg-po.hi', el); if (h) h.scrollIntoView({ block: 'nearest' }); }
+    else if (e.key === 'Enter') { e.preventDefault(); if (L[hi]) pick(L[hi].v); else if (multi) close(); }
+    else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(true); }
+    else if (e.key === 'Tab') { e.preventDefault(); close(); trkMoveTo(td, f, e.shiftKey ? 'prev' : 'next'); }
+    else if (e.key === 'Backspace' && !inp.value && multi && sel.length) { sel = sel.slice(0, -1); L = list(); } };
+}
 function trkCellSave(b, r, f, nv) {
-  const old = trkVal(r, f.k); if (f.type === 'check' ? !!(old && old !== 'false') === nv : String(old == null ? '' : old) === String(nv)) { trkRepaint(); return; }
-  const p = { id: r.id }; if (/^x_/.test(f.k)) p.vals = { [f.k]: nv }; else p[f.k] = f.k === 'hard' ? (nv ? 1 : 0) : nv;
+  const old = trkFv(r, f), same = f.type === 'check' ? !!(old && old !== 'false') === nv : JSON.stringify(Array.isArray(old) ? old : String(old == null ? '' : old)) === JSON.stringify(Array.isArray(nv) ? nv : String(nv)); if (same) { trkRepaint(); return; }
+  const p = { id: r.id };
+  if (f.type === 'person' && f.step) { p.pic = Object.assign({}, r.pic || {}, { [f.step]: nv }); Object.keys(p.pic).forEach(k => { if (!p.pic[k] || !p.pic[k].length) delete p.pic[k]; }); }      // cột Người gắn bước = PIC bước đó
+  else if (/^x_/.test(f.k)) p.vals = { [f.k]: nv }; else p[f.k] = f.k === 'hard' ? (nv ? 1 : 0) : nv;
   trkMerge(r, JSON.parse(JSON.stringify(p))); trkRepaint();
-  if (f.type === 'select' && nv && b.boss && !(f.opts || []).includes(String(nv))) { f.opts = (f.opts || []).concat(String(nv)); trkColsSave(b); }      // giá trị mới → thành lựa chọn của cột
-  queueRpc('trackRowSave', p, { label: 'Sửa ' + f.t + ' · ' + (r.name || r.key) }).then(nr => { trkPut(nr); trkRepaint(); }).catch(e => { fail(e); trkLoadRows(b.id).then(trkRepaint).catch(() => {}); });
+  const nw = (f.type === 'select' ? [nv] : f.type === 'multi' ? nv : []).filter(x => x && !(f.opts || []).includes(String(x))); if (nw.length && b.boss) { f.opts = (f.opts || []).concat(nw.map(String)); trkColsSave(b); }      // giá trị mới → thành lựa chọn của cột
+  queueRpc('trackRowSave', p, { label: 'Sửa ' + f.t + ' · ' + (r.name || r.key) }).then(nr => { trkPut(nr); trkBump(b.id); trkRepaint(); }).catch(e => { fail(e); trkLoadRows(b.id).then(trkRepaint).catch(() => {}); });
 }
 /** THÊM DÒNG NGAY TRONG BẢNG: gõ tên + Enter là có dòng (vẽ ngay, gửi ngầm), ô vẫn mở để gõ dòng kế; nhóm đang mở → dòng mới thuộc nhóm đó */
 function trkNewRowIn(b, btn) {
@@ -36723,211 +36846,302 @@ function trkNewRowIn(b, btn) {
     if (e.key !== 'Enter') return; e.preventDefault(); const name = inp.value.trim(); if (!name) return;
     const pic = {}; if (!b.boss) pic[b.steps[0].id] = [S.me.email];
     const p = { boardId: b.id, newId: trkNid(), name: name, pic: pic, dues: {} };
-    if (gf && gv) { if (/^x_/.test(G)) p.vals = { [G]: gf.type === 'check' ? gv === 'Đã đánh dấu' : gv }; else if (G !== 'name') p[G] = gv; }
+    if (gf && gv && !TRK_SYS_T[G] && gf.type !== 'person') { if (/^x_/.test(G)) p.vals = { [G]: gf.type === 'check' ? gv === 'Đã đánh dấu' : gf.type === 'multi' ? [gv] : gv }; else if (G !== 'name') p[G] = gv; }
     const L = TRK.rows[b.id] = TRK.rows[b.id] || [], g = trkGhost(b, p); g._new = 1; L.push(g); TRK.newAt = gv; TRK.force = 1; trkRepaint();
     queueRpc('trackRowSave', p, { label: 'Thêm dòng ' + name }).then(nr => { const k = L.indexOf(g); if (k >= 0) L[k] = nr; else trkPut(nr); trkBump(b.id); trkRepaint(); }).catch(e => { const k = L.indexOf(g); if (k >= 0) L.splice(k, 1); trkRepaint(); fail(e); }); };
 }
-/** CỘT: thêm (k = '') hoặc sửa — tên · loại · lựa chọn · nhóm / sắp xếp theo cột · ẩn · xoá */
+/** CỘT: thêm (k = '') hoặc sửa — tên · loại · lựa chọn · (Người) gắn bước · nhóm / sắp xếp theo cột · ẩn · xoá */
+const TRK_PH = ['Ô của cột là người phụ trách bước này: đổi ở ô là đổi PIC, việc Kiến Task của bước đổi theo.', 'Khi dòng hoàn thành, mỗi người ở cột này mà chấm công theo giờ nhận một việc ở Kiến Task để tự ghi giờ phần việc của mình.'];
 function trkColEdit(bid, k) {
   const b = trkBoard(bid); if (!b || !b.boss) return; const isNew = !k, M = trkMeta(bid);
-  const f0 = isNew ? { k: '', t: '', type: 'text', opts: [] } : JSON.parse(JSON.stringify(b.fields.find(f => f.k === k) || {})); if (!isNew && !f0.k) return;
-  const unused = Object.keys(TRK_CORE_T).filter(c => !b.fields.some(f => f.k === c)), hid = b.fields.filter(f => f.hide);
-  let type = f0.type || 'text';
-  const types = () => (isNew ? Object.keys(TRK_FT) : trkTypesFor(f0.k));
-  const optH = () => type === 'select' ? '<div class="fg"><label class="flabel" for="tcO">Các lựa chọn · mỗi dòng một mục</label><textarea class="inp" id="tcO" rows="5" style="height:auto;padding:8px 10px" placeholder="VD:&#10;Dễ&#10;Vừa&#10;Khó">' + esc((isNew ? f0.opts : trkOpts(b, f0)).join('\n')) + '</textarea><div class="trk-hint">Ô của cột này hiện thành thẻ màu và nhóm được; gõ giá trị mới ở ô cũng tự thêm vào đây.</div></div>' : '';
+  const f0 = isNew ? { k: '', t: '', type: 'text', opts: [], step: '' } : JSON.parse(JSON.stringify(b.fields.find(f => f.k === k) || {})); if (!isNew && !f0.k) return;
+  const unused = Object.keys(TRK_CORE_T).concat(Object.keys(TRK_SYS_T)).filter(c => !b.fields.some(f => f.k === c)), hid = b.fields.filter(f => f.hide);
+  let type = f0.type || 'text', step = f0.step || '';
+  const sys = !!TRK_SYS_T[f0.k], types = () => (isNew ? Object.keys(TRK_FT) : trkTypesFor(f0.k));
+  const taken = s => b.fields.some(f => f.k !== f0.k && f.type === 'person' && f.step === s);
+  const extraH = () => (type === 'select' || type === 'multi') ? '<div class="fg"><label class="flabel" for="tcO">Các lựa chọn · mỗi dòng một mục</label><textarea class="inp" id="tcO" rows="5" style="height:auto;padding:8px 10px" placeholder="VD:&#10;Dễ&#10;Vừa&#10;Khó">' + esc((isNew ? f0.opts : trkOpts(b, f0)).join('\n')) + '</textarea><div class="trk-hint">Ô của cột hiện thành thẻ màu, nhóm được; gõ giá trị mới ở ô cũng tự thêm vào đây.</div></div>'
+    : type === 'person' && !sys ? '<div class="fg"><label class="flabel" for="tcS">Gắn với bước</label><select class="inp" id="tcS"><option value="">Không gắn — chỉ ghi người (VD QC, người scan)</option>' + b.steps.map(s => '<option value="' + esc(s.id) + '"' + (s.id === step ? ' selected' : '') + (taken(s.id) ? ' disabled' : '') + '>Người phụ trách bước ' + esc(s.t) + (taken(s.id) ? ' · đã có cột' : '') + '</option>').join('') + '</select><div class="trk-hint" id="tcSh">' + TRK_PH[step ? 0 : 1] + '</div></div>'
+    : sys ? '<div class="trk-hint">Cột hệ thống: app tự ghi, chỉ xem' + (type === 'datetime' ? ' — hiện đủ ngày và giờ.' : '.') + '</div>' : '';
   const m = modal({ title: isNew ? 'Thêm cột' : 'Cột · ' + f0.t, icon: isNew ? 'bi-layout-three-columns' : TRK_FT[type][1], body: '<div class="stack">' +
-      '<div class="fg"><label class="flabel" for="tcN">Tên cột</label><input class="inp" id="tcN" maxlength="30" value="' + esc(f0.t) + '"' + (isNew ? ' autofocus placeholder="VD: Mức độ, Ngày nộp, Người soạn đề"' : '') + '></div>' +
-      '<div class="fg"><span class="flabel">Loại dữ liệu</span><div class="tg-types" id="tcT">' + types().map(x => '<button type="button" data-ty="' + x + '" aria-pressed="' + (x === type) + '"><i class="bi ' + TRK_FT[x][1] + '"></i>' + TRK_FT[x][0] + '</button>').join('') + '</div>' + (!isNew && types().length === 1 ? '<div class="trk-hint">Cột có sẵn này giữ một loại cố định.</div>' : '') + '</div>' +
-      '<div id="tcOx">' + optH() + '</div>' +
+      '<div class="fg"><label class="flabel" for="tcN">Tên cột</label><input class="inp" id="tcN" maxlength="30" value="' + esc(f0.t) + '"' + (isNew ? ' autofocus placeholder="VD: QC, Mức độ, Ngày nộp, Tiến độ"' : '') + '></div>' +
+      '<div class="fg"><span class="flabel">Loại dữ liệu</span><div class="tg-types" id="tcT">' + types().map(x => '<button type="button" data-ty="' + x + '" aria-pressed="' + (x === type) + '"><i class="bi ' + TRK_FT[x][1] + '"></i>' + TRK_FT[x][0] + '</button>').join('') + '</div>' + (!isNew && types().length === 1 && !sys ? '<div class="trk-hint">Cột có sẵn này giữ một loại cố định.</div>' : '') + '</div>' +
+      '<div id="tcOx">' + extraH() + '</div>' +
       (!isNew ? '<div class="tg-qa"><button type="button" class="btn ghost sm" data-q="grp"><i class="bi bi-collection"></i>Nhóm theo cột này</button><button type="button" class="btn ghost sm" data-q="asc"><i class="bi bi-sort-down-alt"></i>A → Z</button><button type="button" class="btn ghost sm" data-q="desc"><i class="bi bi-sort-up"></i>Z → A</button>' +
         '<span class="sp"></span><button type="button" class="btn ghost sm" data-q="hide"><i class="bi bi-eye-slash"></i>Ẩn cột</button>' + (f0.k !== 'name' ? '<button type="button" class="btn ghost sm tg-del" data-q="del"><i class="bi bi-trash"></i>Xoá cột</button>' : '') + '</div>' : '') +
-      (isNew && (unused.length || hid.length) ? '<div class="fg"><span class="flabel">Hoặc dùng cột có sẵn</span><div class="row">' + hid.map(f => '<button type="button" class="rchip" data-show="' + esc(f.k) + '" style="--rc:var(--primary)"><i class="bi bi-eye"></i> ' + esc(f.t) + '</button>').join('') + unused.map(c => '<button type="button" class="rchip" data-core="' + c + '" style="--rc:var(--primary)">+ ' + esc(TRK_CORE_T[c]) + '</button>').join('') + '</div></div>' : '') + '</div>',
+      (isNew && (unused.length || hid.length) ? '<div class="fg"><span class="flabel">Hoặc dùng cột có sẵn</span><div class="row">' + hid.map(f => '<button type="button" class="rchip" data-show="' + esc(f.k) + '" style="--rc:var(--primary)"><i class="bi bi-eye"></i> ' + esc(f.t) + '</button>').join('') + unused.map(c => '<button type="button" class="rchip" data-core="' + c + '" style="--rc:var(--primary)">+ ' + esc(TRK_CORE_T[c] || TRK_SYS_T[c]) + '</button>').join('') + '</div></div>' : '') + '</div>',
     foot: [{ t: 'Huỷ', cls: 'ghost' }, { t: isNew ? 'Thêm cột' : 'Lưu', cls: 'pri', i: 'bi-check2', fn: mm => {
       const t = $('#tcN', mm.el).value.trim(); if (!t) { toast('Cần tên cột', 'warn'); $('#tcN', mm.el).focus(); return false; }
-      const opts = type === 'select' ? ($('#tcO', mm.el) || { value: '' }).value.split('\n').map(x => x.trim()).filter(Boolean) : [];
-      if (isNew) { let n = 1; while (b.fields.some(f => f.k === 'x_c' + n)) n++; b.fields.push({ k: 'x_c' + n, t: t, type: type, opts: opts }); }
-      else { const f = b.fields.find(x => x.k === f0.k); Object.assign(f, { t: t, type: type, opts: opts }); }
+      const opts = type === 'select' || type === 'multi' ? ($('#tcO', mm.el) || { value: '' }).value.split('\n').map(x => x.trim()).filter(Boolean) : [], st = type === 'person' && !sys ? step : '';
+      if (isNew) { let n = 1; while (b.fields.some(f => f.k === 'x_c' + n)) n++; b.fields.push({ k: 'x_c' + n, t: t, type: type, opts: opts, step: st }); }
+      else { const f = b.fields.find(x => x.k === f0.k); if (f.t !== t) { f.w = 0; if (M.w) delete M.w[f.k]; trkSave(bid); } Object.assign(f, { t: t, type: type, opts: opts, step: st }); }      // đổi tên → độ rộng vừa tên mới
       trkColsSave(b, isNew ? 'Đã thêm cột ' + t : 'Đã lưu cột ' + t);
     } }] });
+  m.el.addEventListener('change', e => { if (e.target.id === 'tcS') { step = e.target.value; const h = $('#tcSh', m.el); if (h) h.textContent = TRK_PH[step ? 0 : 1]; } });
   m.el.addEventListener('click', async e => {
-    const ty = e.target.closest('[data-ty]'); if (ty) { type = ty.dataset.ty; $$('[data-ty]', m.el).forEach(x => x.setAttribute('aria-pressed', x === ty)); $('#tcOx', m.el).innerHTML = optH(); return; }
+    const ty = e.target.closest('[data-ty]'); if (ty) { type = ty.dataset.ty; $$('[data-ty]', m.el).forEach(x => x.setAttribute('aria-pressed', x === ty)); $('#tcOx', m.el).innerHTML = extraH(); return; }
     const sh = e.target.closest('[data-show]'); if (sh) { const f = b.fields.find(x => x.k === sh.dataset.show); if (f) f.hide = 0; m.close(); return trkColsSave(b, 'Đã hiện lại cột ' + f.t); }
-    const co = e.target.closest('[data-core]'); if (co) { const c = co.dataset.core; b.fields.push({ k: c, t: TRK_CORE_T[c], type: trkTypesFor(c)[0], opts: [] }); m.close(); return trkColsSave(b, 'Đã thêm cột ' + TRK_CORE_T[c]); }
+    const co = e.target.closest('[data-core]'); if (co) { const c = co.dataset.core, t = TRK_CORE_T[c] || TRK_SYS_T[c]; b.fields.push({ k: c, t: t, type: trkTypesFor(c)[0], opts: [] }); m.close(); return trkColsSave(b, 'Đã thêm cột ' + t); }
     const qa = e.target.closest('[data-q]'); if (!qa) return; const a = qa.dataset.q;
     if (a === 'grp') { M.grp = f0.k; trkSave(bid); m.close(); return trkRepaint(); }
     if (a === 'asc' || a === 'desc') { M.sort = { k: f0.k, d: a === 'asc' ? 1 : -1 }; trkSave(bid); m.close(); return trkRepaint(); }
     if (a === 'hide') { b.fields.find(x => x.k === f0.k).hide = 1; m.close(); return trkColsSave(b, 'Đã ẩn cột ' + f0.t + ' — bấm “cột ẩn” để hiện lại'); }
-    if (a === 'del') { if (!await ask('Xoá cột “' + f0.t + '”? Dữ liệu đã nhập vẫn giữ trong Sheet.', { ok: 'Xoá cột', danger: 1 })) return;
+    if (a === 'del') { if (!await ask('Xoá cột “' + f0.t + '”? Dữ liệu đã nhập vẫn giữ trong Sheet' + (f0.step ? '; người phụ trách bước vẫn giữ.' : '.'), { ok: 'Xoá cột', danger: 1 })) return;
       b.fields = b.fields.filter(x => x.k !== f0.k); if (M.grp === f0.k) M.grp = ''; m.close(); return trkColsSave(b, 'Đã xoá cột ' + f0.t); }
   });
 }
 
-/* ══ (1.99.2) DASHBOARD BẰNG CÂU HỎI — CHÍNH XÁC vì AI KHÔNG BAO GIỜ TỰ ĐẾM:
-   câu hỏi → CÁCH TÍNH (biểu đồ gì, nhóm theo cột nào, đếm / cộng / giờ, lọc gì) → app tự tính trên dữ liệu thật của bảng.
-   1) bộ hiểu câu tại chỗ (trkParse) — tức thì, không tốn lượt AI, hiểu: “theo <cột>”, người phụ trách, bước, trạng thái, tháng / tuần,
-      quá hạn, đã xong, bị trả lại, giá trị danh mục nằm trong câu (“chỉ môn Toán”), tổng / trung bình cột số, giờ làm, kiểu biểu đồ;
-   2) câu khó → AI (trackDashAsk) chỉ trả JSON cách tính, rồi trkFix soát lại: khoá cột phải có thật, giá trị lọc phải khớp dữ liệu;
-   3) mỗi biểu đồ ghi rõ “cách tính” + số dòng đã tính để người xem tự kiểm. Trưởng bảng lưu biểu đồ thành dashboard của bảng. ══ */
-const TRK_DCOL = ['#2338B0', '#0EA5E9', '#10B981', '#F59E0B', '#EF4444', '#8B5CF6', '#EC4899', '#14B8A6', '#64748B', '#84CC16'];
-const TRK_DX = { step: 'Bước', state: 'Trạng thái', pic: 'Người phụ trách', due: 'Hạn', doneAt: 'Ngày hoàn thành', createdAt: 'Ngày tạo', returns: 'Số lần bị trả lại', hours: 'Giờ làm' };
+/* ══ (1.99.3) DASHBOARD — TAB RIÊNG trên thanh bên (track/dash[/<bảng>]) · CHÍNH XÁC vì AI KHÔNG BAO GIỜ TỰ ĐẾM:
+   câu hỏi → AI THIẾT KẾ dashboard (Track.gs › trkDashPrompt_: kpi đầu, biểu đồ hợp dữ liệu, bộ lọc đúng chữ) → app tự tính trên dữ liệu thật của bảng.
+   · câu hỏi đơn, rõ (“quá hạn theo người phụ trách”) → bộ hiểu câu tại chỗ (trkParse) vẽ NGAY, không tốn lượt AI; câu “dashboard / tổng quan / báo cáo” hoặc khó → AI
+   · trkFix soát cách tính: khoá cột phải có thật, giá trị lọc phải khớp dữ liệu (không dấu, không hoa thường) — sai thì bỏ, không đoán
+   · mỗi biểu đồ ghi rõ “cách tính” + số dòng đã tính · trưởng bảng lưu bản AI làm dashboard của bảng (thay cả hoặc thêm từng biểu đồ) ══ */
+const TRK_DCOL = ['#2F5BD3', '#14A3C7', '#12A37F', '#E7A23B', '#E2574C', '#8A63D2', '#D6589B', '#2BB3A3', '#6B7A90', '#89B83A'];
+const TRK_DX = { step: 'Bước', state: 'Trạng thái', pic: 'Người phụ trách', due: 'Hạn', doneAt: 'Ngày hoàn thành', createdAt: 'Ngày tạo', updatedAt: 'Cập nhật lúc', returns: 'Số lần bị trả lại' };
 function trkNorm(s) { return String(s == null ? '' : s).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'd').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(); }
-function trkDKeys(b) { const o = {}; b.fields.forEach(f => { o[f.k] = { t: f.t, type: f.type }; }); Object.keys(TRK_DX).forEach(k => { o[k] = { t: TRK_DX[k], type: /^(due|doneAt|createdAt)$/.test(k) ? 'date' : k === 'returns' || k === 'hours' ? 'num' : 'select' }; }); return o; }
-/** nhãn của một dòng theo khoá (k[:month|:week]) — mảng vì một dòng có thể nhiều người phụ trách */
+function trkDKeys(b) { const o = {}; b.fields.forEach(f => { o[f.k] = { t: f.t, type: f.type }; }); Object.keys(TRK_DX).forEach(k => { if (!o[k]) o[k] = { t: TRK_DX[k], type: /^(due)$/.test(k) ? 'date' : /^(doneAt|createdAt|updatedAt)$/.test(k) ? 'datetime' : k === 'returns' ? 'num' : k === 'pic' ? 'person' : 'select' }; }); return o; }
+/** nhãn của một dòng theo khoá (k[:month|:week]) — mảng vì một dòng có thể nhiều người / nhiều nhãn */
 function trkDim(b, r, key) {
   const [k, u] = String(key || '').split(':'); let v;
   if (k === 'step') v = trkGv(b, r, 'step');
   else if (k === 'state') v = TRK_ST[r.state || 'open'];
   else if (k === 'pic') { const L = (r.pic || {})[r.step] || []; return r.state === 'done' || r.state === 'cancel' ? ['(Đã xong)'] : L.length ? L.map(e => trkUser(e).n) : ['Chưa giao']; }
-  else if (k === 'hours') v = Math.round(trkHsum(r.mins) / 6) / 10;
-  else if (k === 'due' || k === 'doneAt' || k === 'createdAt' || k === 'returns') v = r[k];
-  else { const f = b.fields.find(x => x.k === k); v = trkVal(r, k); if (f && f.type === 'check') v = v && v !== 'false' ? 'Có' : 'Không'; }
-  if (u === 'month' || u === 'week') { const d = String(v || '').slice(0, 10); if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return ['(Chưa có ngày)'];
-    if (u === 'month') return [d.slice(0, 7)]; const x = new Date(d + 'T12:00:00'); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return [x.getFullYear() + '-' + pad(x.getMonth() + 1) + '-' + pad(x.getDate())]; }
+  else if (k === 'due' || k === 'doneAt' || k === 'createdAt' || k === 'updatedAt' || k === 'returns') v = r[k];
+  else { const f = b.fields.find(x => x.k === k); if (!f) v = trkVal(r, k);
+    else { const x = trkFv(r, f); if (f.type === 'person') return x.length ? x.map(e => trkUser(e).n) : ['(Trống)']; if (f.type === 'multi') return x.length ? x.map(String) : ['(Trống)']; v = f.type === 'check' ? (x && x !== 'false' ? 'Có' : 'Không') : x; } }
+  if (u === 'month' || u === 'week' || u === 'day') { const d = trkYmd(v); if (!d) return ['(Chưa có ngày)'];
+    if (u === 'month') return [d.slice(0, 7)]; if (u === 'day') return [d]; const x = new Date(d + 'T12:00:00'); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return [x.getFullYear() + '-' + pad(x.getMonth() + 1) + '-' + pad(x.getDate())]; }
   return [v == null || v === '' ? '(Trống)' : String(v)];
 }
-function trkDLab(key, l) { const u = String(key || '').split(':')[1]; if (u === 'month' && /^\d{4}-\d{2}$/.test(l)) return 'T' + Number(l.slice(5)) + '/' + l.slice(2, 4); if (u === 'week' && /^\d{4}-\d{2}-\d{2}$/.test(l)) return 'Tuần ' + l.slice(8) + '/' + l.slice(5, 7); return l; }
+/** ngày (giờ máy) của một giá trị ngày / ngày giờ → yyyy-MM-dd */
+function trkYmd(v) { const s = String(v || ''); if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s; if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(s)) return s.slice(0, 10); const d = new Date(s); return isNaN(d) || !s ? '' : d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+function trkDLab(key, l) { const u = String(key || '').split(':')[1]; if (u === 'month' && /^\d{4}-\d{2}$/.test(l)) return 'T' + Number(l.slice(5)) + '/' + l.slice(2, 4); if ((u === 'week' || u === 'day') && /^\d{4}-\d{2}-\d{2}$/.test(l)) return (u === 'week' ? 'Tuần ' : '') + l.slice(8) + '/' + l.slice(5, 7); return l; }
+const TRK_EMPTY = ['trong', 'chua giao', 'chua co ngay'];
 function trkPass(b, r, F) {
-  return (F || []).every(f => { if (f.op === 'late') return !!(r.due && String(r.due).slice(0, 10) < trkToday() && r.state !== 'done' && r.state !== 'cancel');
+  const t = trkToday();
+  return (F || []).every(f => { if (f.op === 'late') return !!(r.due && String(r.due).slice(0, 10) < t && r.state !== 'done' && r.state !== 'cancel');
+    if (f.op === 'last' || f.op === 'next') { const d = trkYmd(trkDim(b, r, f.k)[0] === '(Trống)' ? '' : (f.k === 'due' || TRK_DX[f.k] ? r[f.k] : trkFv(r, b.fields.find(x => x.k === f.k) || { k: f.k }))), n = Math.max(0, Number(f.v) || 0); if (!d) return false;
+      return f.op === 'last' ? d >= trkAdd(-n) && d <= t : d >= t && d <= trkAdd(n); }
     const L = trkDim(b, r, f.k).map(trkNorm), V = [].concat(f.v).map(trkNorm), hit = L.some(x => V.includes(x));
-    if (f.op === 'empty') return L.every(x => x === 'trong' || x === 'chua giao' || x === 'chua co ngay'); if (f.op === 'notempty') return !L.every(x => x === 'trong' || x === 'chua giao' || x === 'chua co ngay');
+    if (f.op === 'empty') return L.every(x => TRK_EMPTY.includes(x)); if (f.op === 'notempty') return !L.every(x => TRK_EMPTY.includes(x));
     if (f.op === '>' || f.op === '<') { const n = Number(trkDim(b, r, f.k)[0]), w = Number(f.v); return !isNaN(n) && (f.op === '>' ? n > w : n < w); }
     return f.op === '!=' ? !hit : hit; });
 }
 /** TÍNH một biểu đồ trên các dòng đã tải: { labels, series:[{name,data}], n (số dòng đã tính), kpi } */
 function trkCalc(b, c, rows) {
   const F = c.filter || [], wantCancel = F.some(f => f.k === 'state' && [].concat(f.v).some(v => trkNorm(v) === 'da huy'));
-  const R = rows.filter(r => !r._new && (wantCancel || r.state !== 'cancel') && trkPass(b, r, F)), m = String(c.metric || 'count'), mk = m.split(':')[1];
-  const val = r => m === 'hours' ? trkHsum(r.mins) / 60 : /^(sum|avg)/.test(m) ? Number(mk === 'hours' ? trkHsum(r.mins) / 60 : mk === 'returns' ? r.returns : trkVal(r, mk)) || 0 : 1;
+  const m = String(c.metric || 'count'), mk = m.split(':')[1], raw = r => mk === 'returns' ? r.returns : trkVal(r, mk);
+  const R = rows.filter(r => !r._new && (wantCancel || r.state !== 'cancel') && trkPass(b, r, F) && (!/^avg/.test(m) || (raw(r) !== '' && raw(r) != null)));      // trung bình: chỉ dòng có giá trị
+  const val = r => /^(sum|avg)/.test(m) ? Number(mk === 'returns' ? r.returns : trkVal(r, mk)) || 0 : 1;
   if (c.type === 'kpi' || !c.by) { const s = R.reduce((a, r) => a + val(r), 0); return { kpi: /^avg/.test(m) ? (R.length ? s / R.length : 0) : s, n: R.length }; }
   const G = {}, cnt = {}, S2 = {};
-  const byWho = m === 'hours' && c.by === 'pic';      // giờ theo người = giờ chính người đó ghi (r.mins theo email), không theo người đang phụ trách bước
-  R.forEach(r => { if (byWho) { const L2 = c.by2 ? trkDim(b, r, c.by2) : ['']; Object.keys(r.mins || {}).forEach(e => { const l = trkUser(e).n, v = (Number(r.mins[e]) || 0) / 60; if (!v) return; L2.forEach(l2 => { G[l] = G[l] || {}; G[l][l2] = (G[l][l2] || 0) + v; cnt[l + '\u0001' + l2] = (cnt[l + '\u0001' + l2] || 0) + 1; S2[l2] = 1; }); }); return; }
-    const v = val(r); trkDim(b, r, c.by).forEach(l => { const L2 = c.by2 ? trkDim(b, r, c.by2) : ['']; L2.forEach(l2 => { G[l] = G[l] || {}; G[l][l2] = (G[l][l2] || 0) + v; cnt[l + '\u0001' + l2] = (cnt[l + '\u0001' + l2] || 0) + 1; S2[l2] = 1; }); }); });
-  let labels = Object.keys(G); const k0 = String(c.by).split(':')[0], date = /:(month|week)$/.test(c.by) || /^(due|doneAt|createdAt)$/.test(k0);
-  const tot = l => Object.values(G[l]).reduce((a, x) => a + x, 0), ord = k0 === 'step' ? b.steps.map(s => s.t).concat(['Hoàn thành', 'Đã huỷ']) : k0 === 'state' ? Object.values(TRK_ST) : null;
-  labels.sort((x, y) => date ? x.localeCompare(y) : ord ? ((ord.indexOf(x) + 1 || 99) - (ord.indexOf(y) + 1 || 99)) : tot(y) - tot(x) || x.localeCompare(y, 'vi'));
-  if (c.top && labels.length > c.top && !date) { const rest = labels.slice(c.top); labels = labels.slice(0, c.top); if (c.type === 'pie') { G['Khác'] = {}; rest.forEach(l => Object.keys(G[l]).forEach(l2 => { G['Khác'][l2] = (G['Khác'][l2] || 0) + G[l][l2]; cnt['Khác\u0001' + l2] = (cnt['Khác\u0001' + l2] || 0) + cnt[l + '\u0001' + l2]; })); labels.push('Khác'); } }
-  const s2 = Object.keys(S2).sort();
-  const series = s2.map(l2 => ({ name: l2 || (TRK_DX.hours && m === 'hours' ? 'Giờ' : 'Số dòng'), data: labels.map(l => { const x = (G[l] || {})[l2] || 0; return /^avg/.test(m) ? (cnt[l + '\u0001' + l2] ? x / cnt[l + '\u0001' + l2] : 0) : x; }) }));
+  R.forEach(r => { const v = val(r); trkDim(b, r, c.by).forEach(l => { const L2 = c.by2 ? trkDim(b, r, c.by2) : ['']; L2.forEach(l2 => { G[l] = G[l] || {}; G[l][l2] = (G[l][l2] || 0) + v; cnt[l + '\u0001' + l2] = (cnt[l + '\u0001' + l2] || 0) + 1; S2[l2] = 1; }); }); });
+  let labels = Object.keys(G); const k0 = String(c.by).split(':')[0], date = /:(month|week|day)$/.test(c.by) || /^(due|doneAt|createdAt|updatedAt)$/.test(k0);
+  const tot = l => Object.values(G[l]).reduce((a, x) => a + x, 0), f0 = b.fields.find(x => x.k === k0);
+  const ord = k0 === 'step' ? b.steps.map(s => s.t).concat(['Hoàn thành', 'Đã huỷ']) : k0 === 'state' ? Object.values(TRK_ST) : f0 && /^(select|multi)$/.test(f0.type) && c.sort === 'label' ? trkOpts(b, f0) : null;
+  const emp = l => /^\((Trống|Chưa có ngày)\)$|^Chưa giao$/.test(l) ? 1 : 0;
+  labels.sort((x, y) => emp(x) - emp(y) || (date ? x.localeCompare(y) : ord ? ((ord.indexOf(x) + 1 || 99) - (ord.indexOf(y) + 1 || 99)) : c.sort === 'label' ? x.localeCompare(y, 'vi', { numeric: true }) : tot(y) - tot(x) || x.localeCompare(y, 'vi')));
+  if (labels.length > 1) labels = labels.filter(l => l !== '(Đã xong)' || labels.length < 2);
+  const top = c.top || (c.type === 'pie' ? 6 : c.type === 'hbar' ? 12 : 0);
+  if (top && labels.length > top && !date) { const rest = labels.slice(top); labels = labels.slice(0, top); if (c.type === 'pie') { G['Khác'] = {}; rest.forEach(l => Object.keys(G[l]).forEach(l2 => { G['Khác'][l2] = (G['Khác'][l2] || 0) + G[l][l2]; cnt['Khác\u0001' + l2] = (cnt['Khác\u0001' + l2] || 0) + cnt[l + '\u0001' + l2]; })); labels.push('Khác'); } }
+  const k2 = String(c.by2 || '').split(':')[0], o2 = k2 === 'step' ? b.steps.map(s => s.t).concat(['Hoàn thành', 'Đã huỷ']) : k2 === 'state' ? Object.values(TRK_ST) : null;
+  const s2 = Object.keys(S2).sort((x, y) => o2 ? ((o2.indexOf(x) + 1 || 99) - (o2.indexOf(y) + 1 || 99)) : x.localeCompare(y, 'vi'));
+  const series = s2.map(l2 => ({ name: l2 || 'Số dòng', data: labels.map(l => { const x = (G[l] || {})[l2] || 0; return /^avg/.test(m) ? (cnt[l + '\u0001' + l2] ? x / cnt[l + '\u0001' + l2] : 0) : x; }) }));
   return { labels: labels.map(l => trkDLab(c.by, l)), series: series, n: R.length };
 }
 /** “cách tính” bằng lời, để người xem tự kiểm */
 function trkHow(b, c) {
-  const K = trkDKeys(b), nm = k => { const [a, u] = String(k).split(':'); return ((K[a] || {}).t || a) + (u === 'month' ? ' (theo tháng)' : u === 'week' ? ' (theo tuần)' : ''); };
+  const K = trkDKeys(b), nm = k => { const [a, u] = String(k).split(':'); return ((K[a] || {}).t || a) + (u === 'month' ? ' (theo tháng)' : u === 'week' ? ' (theo tuần)' : u === 'day' ? ' (theo ngày)' : ''); };
   const m = String(c.metric || 'count'), mk = m.split(':')[1];
-  const met = m === 'hours' ? 'Tổng giờ làm' : /^sum/.test(m) ? 'Tổng ' + nm(mk) : /^avg/.test(m) ? 'Trung bình ' + nm(mk) : 'Đếm dòng';
-  const fl = (c.filter || []).map(f => f.op === 'late' ? 'quá hạn' : f.op === 'empty' ? nm(f.k) + ' trống' : f.op === 'notempty' ? 'có ' + nm(f.k) : nm(f.k) + ' ' + (f.op === '!=' ? '≠ ' : f.op === '>' ? '> ' : f.op === '<' ? '< ' : '= ') + [].concat(f.v).join(' / '));
-  if (m === 'hours' && c.by === 'pic') return 'Tổng giờ từng người tự ghi' + (c.by2 ? ' · chia theo ' + nm(c.by2) : '') + (fl.length ? ' · chỉ ' + fl.join(', ') : '');
+  const met = /^sum/.test(m) ? 'Tổng ' + nm(mk) : /^avg/.test(m) ? 'Trung bình ' + nm(mk) : 'Đếm dòng';
+  const fl = (c.filter || []).map(f => f.op === 'late' ? 'quá hạn' : f.op === 'empty' ? nm(f.k) + ' trống' : f.op === 'notempty' ? 'có ' + nm(f.k) : f.op === 'last' ? nm(f.k) + ' trong ' + f.v + ' ngày qua' : f.op === 'next' ? nm(f.k) + ' trong ' + f.v + ' ngày tới' : nm(f.k) + ' ' + (f.op === '!=' ? '≠ ' : f.op === '>' ? '> ' : f.op === '<' ? '< ' : '= ') + [].concat(f.v).join(' / '));
   return met + (c.by ? ' · theo ' + nm(c.by) : '') + (c.by2 ? ' · chia theo ' + nm(c.by2) : '') + (fl.length ? ' · chỉ ' + fl.join(', ') : '');
 }
 /** SOÁT cách tính (AI hoặc bộ hiểu câu): khoá phải có thật, giá trị lọc khớp dữ liệu thật (không dấu, không hoa thường) — sai thì bỏ, không đoán */
 function trkFix(b, c, rows) {
   const K = trkDKeys(b), byName = {}; Object.keys(K).forEach(k => { byName[trkNorm(K[k].t)] = k; byName[trkNorm(k)] = k; });
-  const key = x => { const [a, u] = String(x || '').split(':'), k = K[a] ? a : byName[trkNorm(a)]; if (!k) return ''; return k + (u === 'month' || u === 'week' ? ':' + u : ''); };
-  const o = Object.assign({}, c); o.type = /^(kpi|bar|hbar|pie|line|table)$/.test(o.type) ? o.type : 'bar'; o.by = key(o.by); o.by2 = key(o.by2);
-  if (o.by && K[o.by.split(':')[0]].type === 'date' && !/:/.test(o.by)) o.by += ':month';
-  const m = String(o.metric || 'count'), mk = m.split(':')[1]; o.metric = m === 'hours' ? 'hours' : /^(sum|avg)$/.test(m.split(':')[0]) && key(mk) && K[key(mk)].type === 'num' ? m.split(':')[0] + ':' + key(mk) : 'count';
-  o.filter = [].concat(o.filter || []).map(f => { if (!f) return null; if (f.op === 'late') return { k: 'due', op: 'late', v: '' }; const k = key(f.k); if (!k) return null;
-    if (/^(empty|notempty)$/.test(f.op)) return { k: k, op: f.op, v: '' }; if (f.op === '>' || f.op === '<') return isNaN(Number(f.v)) ? null : { k: k, op: f.op, v: Number(f.v) };
-    const real = {}; rows.forEach(r => trkDim(b, r, k).forEach(l => { real[trkNorm(l)] = l; })); if (k === 'state') Object.values(TRK_ST).forEach(l => { real[trkNorm(l)] = l; }); if (k === 'step') b.steps.forEach(s => { real[trkNorm(s.t)] = s.t; });
-    const V = [].concat(f.v).map(v => { const n = trkNorm(v); return real[n] || Object.keys(real).filter(x => x && (x.includes(n) || n.includes(x)) && Math.min(x.length, n.length) >= 3).map(x => real[x])[0]; }).filter(Boolean);
-    return V.length ? { k: k, op: f.op === '!=' ? '!=' : '=', v: V.length > 1 ? V : V[0] } : null; }).filter(Boolean);
-  if (!o.by && o.type !== 'kpi') o.type = 'kpi'; if (o.type === 'kpi') { o.by = ''; o.by2 = ''; }
-  o.title = String(o.title || '').slice(0, 80) || trkHow(b, o); o.id = o.id || 'c' + Math.random().toString(36).slice(2, 8); return o;
+  const key = x => { const [a, u] = String(x || '').split(':'), k = K[a] ? a : byName[trkNorm(a)]; if (!k) return ''; return k + (/^(month|week|day)$/.test(u) ? ':' + u : ''); };
+  const o = Object.assign({}, c); o.type = /^(kpi|bar|hbar|stack|pie|line|table)$/.test(o.type) ? o.type : 'bar'; o.by = key(o.by); o.by2 = key(o.by2); if (o.by2 === o.by) o.by2 = '';
+  if (o.by && /^date/.test(K[o.by.split(':')[0]].type) && !/:/.test(o.by)) o.by += o.type === 'line' ? ':week' : ':month';
+  if (o.type === 'stack' && !o.by2) o.type = 'bar';
+  const m = String(o.metric || 'count'), mk = m.split(':')[1]; o.metric = /^(sum|avg)$/.test(m.split(':')[0]) && key(mk) && /^(num|percent)$/.test(K[key(mk)].type) ? m.split(':')[0] + ':' + key(mk) : 'count';
+  o.filter = [].concat(o.filter || []).map(f => { if (!f) return null; if (f.op === 'late') return { k: 'due', op: 'late', v: '' }; const k = key(f.k); if (!k) return null; const kk = k.split(':')[0];
+    if (/^(empty|notempty)$/.test(f.op)) return { k: kk, op: f.op, v: '' }; if (/^(>|<|last|next)$/.test(f.op)) return isNaN(Number(f.v)) ? null : { k: kk, op: f.op, v: Number(f.v) };
+    const real = {}; rows.forEach(r => trkDim(b, r, kk).forEach(l => { real[trkNorm(l)] = l; })); if (kk === 'state') Object.values(TRK_ST).forEach(l => { real[trkNorm(l)] = l; }); if (kk === 'step') b.steps.forEach(s => { real[trkNorm(s.t)] = s.t; });
+    const V = [].concat(f.v).map(v => { const n = trkNorm(String(v).replace(/\s*\(\d+\)\s*$/, '')); return real[n] || Object.keys(real).filter(x => x && (x.includes(n) || n.includes(x)) && Math.min(x.length, n.length) >= 3).map(x => real[x])[0]; }).filter(Boolean);
+    return V.length ? { k: kk, op: f.op === '!=' ? '!=' : '=', v: V.length > 1 ? V : V[0] } : null; }).filter(Boolean);
+  o.bad = (c.by && !o.by) || o.filter.length < [].concat(c.filter || []).filter(Boolean).length ? 1 : 0;      // cột / giá trị lọc không có thật → biểu đồ sai nghĩa, bỏ
+  if (!o.by && o.type !== 'kpi') o.type = 'kpi'; if (o.type === 'kpi') { o.by = ''; o.by2 = ''; o.size = 1; }
+  o.size = Number(o.size) === 2 ? 2 : 1; if (o.type === 'line' || o.type === 'table' || (o.type === 'stack' && o.size !== 1)) o.size = Number(c.size) === 1 && o.type !== 'line' ? 1 : 2;
+  o.sort = o.sort === 'label' || o.sort === 'value' ? o.sort : ''; o.top = Math.max(0, Math.min(30, Number(o.top) || 0));
+  o.title = String(o.title || '').slice(0, 60) || trkHow(b, o); o.id = o.id || 'c' + Math.random().toString(36).slice(2, 8); return o;
 }
+/** dấu của một cách tính — để không vẽ trùng một biểu đồ hai lần */
+function trkCsig(c) { return JSON.stringify([c.type, c.by, c.by2, c.metric, (c.filter || []).map(f => [f.k, f.op, [].concat(f.v).join('|')]).sort()]); }
 /** BỘ HIỂU CÂU TẠI CHỖ — trả về { charts, sure } ; sure = false thì gọi AI */
 function trkParse(b, q) {
   const n = ' ' + trkNorm(q) + ' ', K = trkDKeys(b), rows = TRK.rows[b.id] || [], has = w => n.includes(' ' + w + ' ') || n.includes(' ' + w);
-  const syn = [['pic', ['nguoi phu trach', 'phu trach', 'nguoi lam', 'pic', 'ctv', 'nhan vien', 'tung nguoi', 'moi nguoi', 'nguoi']], ['step', ['buoc', 'giai doan', 'cong doan', 'quy trinh']], ['state', ['trang thai', 'tinh trang']], ['hours', ['gio lam', 'so gio']], ['returns', ['so lan tra lai', 'lan tra lai']]];
+  const syn = [['pic', ['nguoi phu trach', 'phu trach', 'nguoi lam', 'pic', 'ctv', 'nhan vien', 'tung nguoi', 'moi nguoi', 'nguoi']], ['step', ['buoc', 'giai doan', 'cong doan', 'quy trinh']], ['state', ['trang thai', 'tinh trang']], ['returns', ['so lan tra lai', 'lan tra lai']]];
   const keyIn = s => { s = ' ' + s + ' '; let best = null;      // cột / từ đồng nghĩa xuất hiện SỚM NHẤT trong cụm (trùng chỗ thì cụm dài hơn)
     const hit = (k, w) => { const i = s.indexOf(' ' + w + ' '); if (i >= 0 && (!best || i < best.i || (i === best.i && w.length > best.n))) best = { k: k, i: i, n: w.length }; };
     Object.keys(K).filter(k => !TRK_DX[k]).forEach(k => { const w = trkNorm(K[k].t); if (w) hit(k, w); }); syn.forEach(x => x[1].forEach(w => hit(x[0], w))); return best ? best.k : ''; };
   const cut = x => String(x || '').split(/ (?:va|chia|chi|loc|trong|cua|o|voi) /)[0];
   const dateK = has('hoan thanh') || has('xong') || has('duyet') ? 'doneAt' : has('han') || has('deadline') ? 'due' : has('tao') || has('them') ? 'createdAt' : 'doneAt';
   let by = '', by2 = '', sure = false;
-  const mt = /\btheo (thang|tuan|ngay)\b/.exec(n); if (mt) { by = dateK + ':' + (mt[1] === 'tuan' ? 'week' : 'month'); sure = true; }
+  const mt = /\btheo (thang|tuan|ngay)\b/.exec(n); if (mt) { by = dateK + ':' + (mt[1] === 'tuan' ? 'week' : mt[1] === 'ngay' ? 'day' : 'month'); sure = true; }
   const T = n.split(/ (?:theo|cua tung|tung|moi|by) /).slice(1);
   if (T.length) { const k1 = keyIn(cut(T[0])); if (k1 && !by) { by = k1; sure = true; } else if (k1 && by && k1 !== by.split(':')[0]) by2 = k1; if (T[1]) { const k2 = keyIn(cut(T[1])); if (k2 && k2 !== by) by2 = k2; } }
-  if (by && !by2 && T.length) { const k0 = keyIn(cut(n.split(/ (?:theo|cua tung|tung|moi|by) /)[0])); if (k0 && k0 !== by.split(':')[0] && !TRK_DX[k0]) by2 = k0; }      // “<cột A> theo <cột B>” → chia A theo B
+  if (by && !by2 && T.length) { const k0 = keyIn(cut(n.split(/ (?:theo|cua tung|tung|moi|by) /)[0])); if (k0 && k0 !== by.split(':')[0] && !TRK_DX[k0] && !/^(num|percent|date|datetime)$/.test((K[k0] || {}).type)) by2 = k0; }      // “<cột A> theo <cột B>” → chia A theo B
+  if (by && !by2 && T[0]) { const vb = / va (.+)$/.exec(T[0]); if (vb) { const k2 = keyIn(cut(vb[1])); if (k2 && k2 !== by.split(':')[0]) by2 = k2; } }      // “theo A và B”
   const chia = /\b(?:chia theo|tach theo|tach) (.+)$/.exec(n); if (chia && by) { const k2 = keyIn(cut(chia[1])); if (k2 && k2 !== by.split(':')[0]) by2 = k2; }
-  // kiểu biểu đồ + phép tính
-  let type = has('ti le') || has('ty le') || has('phan tram') || has('co cau') || has('tron') ? 'pie' : by && /:(month|week)$/.test(by) || has('xu huong') || has('duong') ? 'line' : has('bang') && !has('bang nay') ? 'table' : '';
-  let metric = 'count'; if (has('gio lam') || has('so gio') || has('bao nhieu gio')) { metric = 'hours'; sure = true; }
-  const nums = Object.keys(K).filter(k => K[k].type === 'num' && k !== 'hours'); const ag = /\b(tong|trung binh) (.+)$/.exec(n);
+  let type = has('ti le') || has('ty le') || has('phan tram') || has('co cau') || has('tron') ? 'pie' : by && /:(month|week|day)$/.test(by) || has('xu huong') || has('duong') ? 'line' : has('bang') && !has('bang nay') ? 'table' : '';
+  let metric = 'count'; const nums = Object.keys(K).filter(k => /^(num|percent)$/.test(K[k].type)); const ag = /\b(tong|trung binh) (?!quan\b|so\b|cong\b)(.+)$/.exec(n);
   if (ag) { const k = keyIn(ag[2]); if (k && nums.includes(k)) { metric = (ag[1] === 'tong' ? 'sum:' : 'avg:') + k; sure = true; } }
-  // lọc
   const F = []; if (has('qua han') || has('tre han') || has('tre deadline')) { F.push({ k: 'due', op: 'late' }); sure = true; }
   if (/\b(da xong|da hoan thanh|hoan thanh)\b/.test(n) && by !== 'state' && by2 !== 'state') { F.push({ k: 'state', op: '=', v: 'Hoàn thành' }); sure = true; }
   if (/\b(chua xong|dang lam|con lai|ton dong|dang cho)\b/.test(n)) { F.push({ k: 'state', op: '!=', v: 'Hoàn thành' }); sure = true; }
   if (/\bbi tra lai\b/.test(n) && by !== 'returns') { F.push({ k: 'returns', op: '>', v: 0 }); sure = true; }
-  b.fields.filter(f => f.type === 'select' || ['subject', 'grade', 'grp', 'element'].includes(f.k)).forEach(f => { if (f.k === by.split(':')[0] || f.k === by2) return; const V = trkOpts(b, f).filter(o => trkNorm(o).length >= 2 && n.includes(' ' + trkNorm(o) + ' ')); if (V.length) { F.push({ k: f.k, op: '=', v: V.length > 1 ? V : V[0] }); sure = true; } });
+  const ld = /\b(\d{1,3}) ngay (qua|gan day|truoc)\b/.exec(n) || (/\btuan nay\b/.test(n) ? [0, 7] : /\bthang nay\b/.test(n) ? [0, 30] : null); if (ld) { F.push({ k: dateK, op: 'last', v: Number(ld[1]) }); sure = true; }
+  b.fields.filter(f => /^(select|multi)$/.test(f.type) || ['subject', 'grade', 'grp', 'element'].includes(f.k)).forEach(f => { if (f.k === by.split(':')[0] || f.k === by2) return; const V = trkOpts(b, f).filter(o => trkNorm(o).length >= 2 && n.includes(' ' + trkNorm(o) + ' ')); if (V.length) { F.push({ k: f.k, op: '=', v: V.length > 1 ? V : V[0] }); sure = true; } });
   (TRK.b.users || []).forEach(u => { const w = trkNorm(u.n); if (w.length >= 4 && n.includes(' ' + w + ' ') && by !== 'pic') { F.push({ k: 'pic', op: '=', v: u.n }); sure = true; } });
   b.steps.forEach(s => { const w = trkNorm(s.t); if (by !== 'step' && (n.includes(' dang ' + w + ' ') || n.includes(' o buoc ' + w + ' ') || n.includes(' cho ' + w + ' '))) { F.push({ k: 'step', op: '=', v: s.t }); sure = true; } });
   if (!by && !type && (has('bao nhieu') || has('tong so') || has('co may') || has('dem'))) { type = 'kpi'; sure = sure || has('bao nhieu') || has('tong so'); }
-  if (by && !type) { const L = new Set(rows.map(r => trkDim(b, r, by)[0])); type = L.size > 6 || by === 'pic' ? 'hbar' : 'bar'; }
+  if (by && by2 && !type) type = 'stack';
+  if (by && !type) { const Lb = new Set(rows.map(r => trkDim(b, r, by)[0])); type = Lb.size > 6 || by === 'pic' || (K[by.split(':')[0]] || {}).type === 'person' ? 'hbar' : 'bar'; }
+  if (type === 'pie' && by) { const Lb = new Set(rows.map(r => trkDim(b, r, by)[0])); if (Lb.size > 6) type = 'hbar'; }
   if (!by && type !== 'kpi') { if (!F.length && metric === 'count') return { charts: [], sure: false }; type = 'kpi'; }
-  const c = trkFix(b, { type: type, by: by, by2: by2, metric: metric, filter: F, top: type === 'pie' ? 8 : 0, q: q, title: q.length <= 60 ? q.charAt(0).toUpperCase() + q.slice(1) : '' }, rows);
+  const c = trkFix(b, { type: type, by: by, by2: by2, metric: metric, filter: F, sort: by === 'step' || by2 ? 'label' : 'value', q: q, title: q.length <= 60 ? q.charAt(0).toUpperCase() + q.slice(1) : '' }, rows);
   return { charts: [c], sure: sure && (!!by || c.type === 'kpi') };
 }
 /* ── VẼ ── */
 function trkFmt(x) { const v = Math.round(x * 10) / 10; return v.toLocaleString('vi-VN'); }
 function trkChartHtml(b, c, rows) {
-  const R = trkCalc(b, c, rows), U = c.metric === 'hours' || /:hours$/.test(c.metric) ? ' giờ' : '';
+  const R = trkCalc(b, c, rows), U = /^(sum|avg):/.test(c.metric) && (trkDKeys(b)[c.metric.split(':')[1]] || {}).type === 'percent' ? '%' : '';
   if (R.kpi != null) return '<div class="tdb-kpi"><b>' + trkFmt(R.kpi) + U + '</b><small>' + (c.metric === 'count' ? 'dòng' : '') + '</small></div>';
   if (!R.labels.length) return '<div class="tdb-none">Không có dòng nào khớp cách tính này.</div>';
   const S2 = R.series, multi = S2.length > 1, leg = multi ? '<div class="tdb-leg">' + S2.map((s, i) => '<span><i style="background:' + TRK_DCOL[i % 10] + '"></i>' + esc(s.name) + '</span>').join('') + '</div>' : '';
   const tot = R.labels.map((l, i) => S2.reduce((a, s) => a + s.data[i], 0)), max = Math.max(1e-9, ...tot);
   if (c.type === 'table') return '<div class="tdb-tw"><table class="tdb-tb"><thead><tr><th></th>' + S2.map(s => '<th>' + esc(s.name) + '</th>').join('') + (multi ? '<th>Tổng</th>' : '') + '</tr></thead><tbody>' + R.labels.map((l, i) => '<tr><td>' + esc(l) + '</td>' + S2.map(s => '<td>' + trkFmt(s.data[i]) + '</td>').join('') + (multi ? '<td><b>' + trkFmt(tot[i]) + '</b></td>' : '') + '</tr>').join('') + '</tbody></table></div>';
-  if (c.type === 'pie') { const sum = tot.reduce((a, x) => a + x, 0) || 1; let a0 = -Math.PI / 2; const arc = (v, i) => { const a = v / sum * Math.PI * 2, a1 = a0 + a, r = 42, ri = 26, big = a > Math.PI ? 1 : 0, p = (an, rr) => (50 + rr * Math.cos(an)).toFixed(2) + ' ' + (50 + rr * Math.sin(an)).toFixed(2);
-      const d = a >= Math.PI * 2 - 1e-6 ? 'M50 8a42 42 0 1 1 -0.01 0ZM50 24a26 26 0 1 0 0.01 0Z' : 'M' + p(a0, r) + 'A' + r + ' ' + r + ' 0 ' + big + ' 1 ' + p(a1, r) + 'L' + p(a1, ri) + 'A' + ri + ' ' + ri + ' 0 ' + big + ' 0 ' + p(a0, ri) + 'Z'; a0 = a1;
-      return '<path d="' + d + '" fill="' + TRK_DCOL[i % 10] + '"><title>' + esc(R.labels[i]) + ': ' + trkFmt(v) + U + '</title></path>'; };
-    return '<div class="tdb-pie"><svg viewBox="0 0 100 100" role="img">' + tot.map(arc).join('') + '<text x="50" y="53" text-anchor="middle" class="tdb-ct">' + trkFmt(sum) + '</text></svg><div class="tdb-pl">' + R.labels.map((l, i) => '<span><i style="background:' + TRK_DCOL[i % 10] + '"></i>' + esc(l) + '<b>' + trkFmt(tot[i]) + U + ' · ' + Math.round(tot[i] / sum * 100) + '%</b></span>').join('') + '</div></div>'; }
+  if (c.type === 'pie') { const sum = tot.reduce((a, x) => a + x, 0) || 1; let a0 = -Math.PI / 2; const arc = (v, i) => { const a = v / sum * Math.PI * 2, a1 = a0 + a, r = 42, ri = 28, big = a > Math.PI ? 1 : 0, p = (an, rr) => (50 + rr * Math.cos(an)).toFixed(2) + ' ' + (50 + rr * Math.sin(an)).toFixed(2);
+      const d = a >= Math.PI * 2 - 1e-6 ? 'M50 8a42 42 0 1 1 -0.01 0ZM50 22a28 28 0 1 0 0.01 0Z' : 'M' + p(a0, r) + 'A' + r + ' ' + r + ' 0 ' + big + ' 1 ' + p(a1, r) + 'L' + p(a1, ri) + 'A' + ri + ' ' + ri + ' 0 ' + big + ' 0 ' + p(a0, ri) + 'Z'; a0 = a1;
+      return '<path d="' + d + '" fill="' + TRK_DCOL[i % 10] + '" stroke="var(--surface)" stroke-width="1"><title>' + esc(R.labels[i]) + ': ' + trkFmt(v) + '</title></path>'; };
+    return '<div class="tdb-pie"><svg viewBox="0 0 100 100" role="img">' + tot.map(arc).join('') + '<text x="50" y="49" text-anchor="middle" class="tdb-ct">' + trkFmt(sum) + '</text><text x="50" y="60" text-anchor="middle" class="tdb-cs">dòng</text></svg><div class="tdb-pl">' + R.labels.map((l, i) => '<span><i style="background:' + TRK_DCOL[i % 10] + '"></i><em>' + esc(l) + '</em><b>' + trkFmt(tot[i]) + '<small>' + Math.round(tot[i] / sum * 100) + '%</small></b></span>').join('') + '</div></div>'; }
   if (c.type === 'line' && R.labels.length < 2) c = Object.assign({}, c, { type: 'bar' });      // một mốc thì đường không có nghĩa → cột
-  if (c.type === 'line') { const W = 600, H = 200, px = i => 30 + (R.labels.length < 2 ? (W - 50) / 2 : i * (W - 50) / (R.labels.length - 1)), py = v => H - 24 - v / max * (H - 44);
-    return '<div class="tdb-line"><svg viewBox="0 0 ' + W + ' ' + H + '">' + [0, .5, 1].map(g => '<line x1="30" x2="' + (W - 20) + '" y1="' + py(max * g) + '" y2="' + py(max * g) + '" class="tdb-gl"/><text x="26" y="' + (py(max * g) + 4) + '" text-anchor="end" class="tdb-ax">' + trkFmt(max * g) + '</text>').join('') +
-      S2.map((s, k) => '<polyline fill="none" stroke="' + TRK_DCOL[k % 10] + '" stroke-width="2.5" stroke-linejoin="round" points="' + s.data.map((v, i) => px(i) + ',' + py(v)).join(' ') + '"/>' + s.data.map((v, i) => '<circle cx="' + px(i) + '" cy="' + py(v) + '" r="3.5" fill="' + TRK_DCOL[k % 10] + '"><title>' + esc(R.labels[i]) + ': ' + trkFmt(v) + U + '</title></circle>').join('')).join('') +
+  if (c.type === 'line') { const W = 640, H = 210, px = i => 34 + i * (W - 54) / (R.labels.length - 1), py = v => H - 26 - v / max * (H - 48);
+    return '<div class="tdb-line"><svg viewBox="0 0 ' + W + ' ' + H + '">' + [0, .5, 1].map(g => '<line x1="34" x2="' + (W - 20) + '" y1="' + py(max * g) + '" y2="' + py(max * g) + '" class="tdb-gl"/><text x="28" y="' + (py(max * g) + 4) + '" text-anchor="end" class="tdb-ax">' + trkFmt(max * g) + '</text>').join('') +
+      S2.map((s, k) => (S2.length === 1 ? '<polygon fill="' + TRK_DCOL[0] + '" opacity=".1" points="' + px(0) + ',' + py(0) + ' ' + s.data.map((v, i) => px(i) + ',' + py(v)).join(' ') + ' ' + px(s.data.length - 1) + ',' + py(0) + '"/>' : '') +
+        '<polyline fill="none" stroke="' + TRK_DCOL[k % 10] + '" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" points="' + s.data.map((v, i) => px(i) + ',' + py(v)).join(' ') + '"/>' + s.data.map((v, i) => '<circle cx="' + px(i) + '" cy="' + py(v) + '" r="3.5" fill="var(--surface)" stroke="' + TRK_DCOL[k % 10] + '" stroke-width="2"><title>' + esc(R.labels[i]) + ': ' + trkFmt(v) + '</title></circle>').join('')).join('') +
       R.labels.map((l, i) => (R.labels.length <= 12 || i % Math.ceil(R.labels.length / 12) === 0) ? '<text x="' + px(i) + '" y="' + (H - 6) + '" text-anchor="middle" class="tdb-ax">' + esc(l) + '</text>' : '').join('') + '</svg></div>' + leg; }
-  if (c.type === 'bar') return '<div class="tdb-vb">' + R.labels.map((l, i) => '<div class="tdb-vc" title="' + esc(l + ': ' + trkFmt(tot[i]) + U) + '"><b>' + trkFmt(tot[i]) + '</b><div class="tdb-vs">' + S2.map((s, k) => '<i style="height:' + (s.data[i] / max * 100).toFixed(1) + '%;background:' + TRK_DCOL[(multi ? k : i) % 10] + '"></i>').reverse().join('') + '</div><small>' + esc(l) + '</small></div>').join('') + '</div>' + leg;
-  return '<div class="tdb-hb">' + R.labels.map((l, i) => '<div class="tdb-hr"><span class="tdb-hl" title="' + esc(l) + '">' + esc(l) + '</span><div class="tdb-ht">' + S2.map((s, k) => '<i style="width:' + (s.data[i] / max * 100).toFixed(1) + '%;background:' + TRK_DCOL[(multi ? k : 0) % 10] + '" title="' + esc(s.name + ': ' + trkFmt(s.data[i])) + '"></i>').join('') + '</div><b>' + trkFmt(tot[i]) + U + '</b></div>').join('') + '</div>' + leg;
+  if (c.type === 'bar' || c.type === 'stack') return '<div class="tdb-vb">' + R.labels.map((l, i) => '<div class="tdb-vc" title="' + esc(l + ': ' + trkFmt(tot[i])) + '"><b>' + trkFmt(tot[i]) + '</b><div class="tdb-vs" style="height:' + (tot[i] / max * 100).toFixed(1) + '%">' + S2.map((s, k) => '<i style="flex:' + s.data[i] + ' 0 0;background:' + TRK_DCOL[(multi ? k : 0) % 10] + '"></i>').reverse().join('') + '</div><small>' + esc(l) + '</small></div>').join('') + '</div>' + leg;
+  return '<div class="tdb-hb">' + R.labels.map((l, i) => '<div class="tdb-hr"><span class="tdb-hl" title="' + esc(l) + '">' + esc(l) + '</span><div class="tdb-ht"><span style="width:' + (tot[i] / max * 100).toFixed(1) + '%">' + S2.map((s, k) => '<i style="flex:' + s.data[i] + ' 0 0;background:' + TRK_DCOL[(multi ? k : 0) % 10] + '" title="' + esc(s.name + ': ' + trkFmt(s.data[i])) + '"></i>').join('') + '</span></div><b>' + trkFmt(tot[i]) + '</b></div>').join('') + '</div>' + leg;
+}
+/** dashboard gợi ý khi bảng chưa lưu dashboard riêng */
+function trkStarter(b) {
+  const rows = TRK.rows[b.id] || [], sel = b.fields.find(f => !f.hide && /^(select|multi)$/.test(f.type) && f.k !== 'element') || b.fields.find(f => !f.hide && /^(select|multi)$/.test(f.type)), nsel = sel ? new Set(rows.map(r => trkDim(b, r, sel.k)[0])).size : 0;
+  return [{ id: 'k1', title: 'Tổng dòng', type: 'kpi', metric: 'count', filter: [] }, { id: 'k2', title: 'Đang làm', type: 'kpi', metric: 'count', filter: [{ k: 'state', op: '!=', v: 'Hoàn thành' }] },
+    { id: 'k3', title: 'Quá hạn', type: 'kpi', metric: 'count', filter: [{ k: 'due', op: 'late' }] }, { id: 'k4', title: 'Xong 30 ngày qua', type: 'kpi', metric: 'count', filter: [{ k: 'state', op: '=', v: 'Hoàn thành' }, { k: 'doneAt', op: 'last', v: 30 }] },
+    { id: 's1', title: 'Dòng theo bước', type: 'bar', by: 'step', metric: 'count', filter: [], sort: 'label' }, { id: 's2', title: 'Việc đang làm theo người phụ trách', type: 'hbar', by: 'pic', metric: 'count', filter: [{ k: 'state', op: '!=', v: 'Hoàn thành' }], top: 10 }]
+    .concat(sel ? [{ id: 's4', title: 'Tỉ lệ theo ' + sel.t.toLowerCase(), type: nsel > 6 ? 'hbar' : 'pie', by: sel.k, metric: 'count', filter: [], top: nsel > 6 ? 10 : 6 }, { id: 's5', title: sel.t + ' chia theo bước', type: 'stack', by: sel.k, by2: 'step', metric: 'count', filter: [], top: 10 }] : [])
+    .concat([{ id: 's3', title: 'Hoàn thành theo tuần', type: 'line', by: 'doneAt:week', metric: 'count', filter: [{ k: 'state', op: '=', v: 'Hoàn thành' }], size: 2 }]);
+}
+/** TAB DASHBOARD: chọn bảng · hỏi bằng câu (AI thiết kế) · dashboard đã lưu / gợi ý */
+async function trkDashView(B, v, bid) {
+  setTitle('Dashboard', 'bi-bar-chart-line', [{ t: 'Kiến Tracking', r: 'track' }], v); topBtns(v, '');
+  const bs = TRK.b.boards; if (!bs.length) { B.innerHTML = '<div class="trk-card trk-empty"><i class="bi bi-bar-chart-line"></i><div><b>Chưa có bảng nào</b><br>Dashboard tính trên dữ liệu các bảng theo dõi.</div></div>'; return; }
+  const b0 = trkBoard(bid) || trkBoard(TRK.dashB) || trkBoard(TRK.bid) || bs[0]; TRK.dashB = b0.id;
+  if (!bid) history.replaceState(history.state, '', routeUrl('track/dash/' + b0.id));
+  if (!TRK.rows[b0.id]) { const c = lsGet(trkK('R' + b0.id), null); if (c) TRK.rows[b0.id] = trkOverlay(b0.id, c); }
+  const el = document.createElement('div'); el.className = 'tdb'; B.replaceChildren(el);
+  const paint = () => { if (B.isConnected) trkDashPaint(trkBoard(b0.id) || b0, el); };
+  v._repaint = paint; paint();
+  try { await trkLoadRows(b0.id); paint(); } catch (e) { fail(e); }
+  if (TRK.dashQ) { const q = TRK.dashQ; TRK.dashQ = ''; trkDashAsk(trkBoard(b0.id), el, q); }
 }
 function trkDashPaint(b, el) {
   const D = TRK.dash = TRK.dash || {}, X = D[b.id] = D[b.id] || { tmp: null, q: '', busy: 0, msg: '' }, M = trkMeta(b.id), rows = TRK.rows[b.id] || [];
-  if (!X.full && !X.loading && (M.doneMore || M.paging)) { X.loading = 1; (async () => { try { let n = 0; while (trkMeta(b.id).paging && n++ < 40) await new Promise(r => setTimeout(r, 400)); n = 0; while (trkMeta(b.id).doneMore && n++ < 60) { const before = (TRK.rows[b.id] || []).length; await trkLoadDone(b.id); if ((TRK.rows[b.id] || []).length === before) break; } } finally { X.loading = 0; X.full = 1; trkRepaint(); } })(); }
-  if (!M.doneMore && !M.paging) X.full = 1;
-  const saved = b.dash || [], starter = [{ id: 's1', title: 'Số dòng theo bước', type: 'bar', by: 'step', metric: 'count', filter: [] }, { id: 's2', title: 'Việc đang làm theo người phụ trách', type: 'hbar', by: 'pic', metric: 'count', filter: [{ k: 'state', op: '!=', v: 'Hoàn thành' }] }, { id: 's3', title: 'Hoàn thành theo tuần', type: 'line', by: 'doneAt:week', metric: 'count', filter: [{ k: 'state', op: '=', v: 'Hoàn thành' }] }];
-  const sel = b.fields.find(f => f.type === 'select' && !f.hide); if (sel) starter.splice(1, 0, { id: 's4', title: 'Tỉ lệ theo ' + sel.t.toLowerCase(), type: 'pie', by: sel.k, metric: 'count', filter: [], top: 8 });
-  const sugg = ['Số dòng theo người phụ trách', 'Quá hạn theo người phụ trách', 'Hoàn thành theo tháng', 'Tỉ lệ theo trạng thái'].concat(sel ? ['Số dòng theo ' + sel.t.toLowerCase() + ' chia theo bước'] : []).concat(b.taskLink ? ['Giờ làm theo người phụ trách'] : []);
-  const card = (c, kind) => '<div class="tdb-c' + (c.type === 'kpi' ? ' k' : '') + (kind === 'tmp' ? ' tmp' : '') + '" data-cid="' + esc(c.id) + '"><div class="tdb-h"><div><b>' + esc(c.title) + '</b><small>' + esc(trkHow(b, c)) + '</small></div><span class="sp"></span>' +
-    (kind === 'tmp' && b.boss ? '<button type="button" class="btn sm" data-dsave><i class="bi bi-pin-angle"></i>Lưu</button>' : '') + (kind === 'saved' && b.boss ? '<button type="button" class="ibtn" data-ddel title="Bỏ khỏi dashboard" aria-label="Bỏ biểu đồ"><i class="bi bi-x-lg"></i></button>' : '') +
-    (kind === 'tmp' ? '<button type="button" class="ibtn" data-dx title="Đóng" aria-label="Đóng"><i class="bi bi-x-lg"></i></button>' : '') + '</div>' + trkChartHtml(b, c, rows) + '</div>';
-  const list = saved.length ? saved : starter;
-  el.innerHTML = '<div class="tdb-ask"><i class="bi bi-stars"></i><input id="tdQ" placeholder="Hỏi bằng câu — VD: số dòng quá hạn theo người phụ trách, chỉ môn Toán" value="' + esc(X.q) + '"><button type="button" class="btn pri sm" data-dgo' + (X.busy ? ' disabled' : '') + '>' + (X.busy ? '<span class="spin-s"></span> AI đang đọc câu hỏi' : '<i class="bi bi-bar-chart"></i>Vẽ') + '</button></div>' +
+  if (!X.loading && (M.doneMore || M.paging) && (X.tries || 0) < 3) { X.loading = 1; X.tries = (X.tries || 0) + 1;      // dashboard cần CẢ dòng đã xong → tải nốt (bảng chỉ tải khi xem tới)
+    (async () => { try { let n = 0; while (trkMeta(b.id).paging && n++ < 40) await new Promise(r => setTimeout(r, 400)); n = 0;
+      while (trkMeta(b.id).doneMore && n++ < 60) { const before = (TRK.rows[b.id] || []).length; await trkLoadDone(b.id); if ((TRK.rows[b.id] || []).length === before) break; } } catch (e) {} finally { X.loading = 0; trkRepaint(); } })(); }
+  X.full = !M.doneMore && !M.paging; if (X.full) X.tries = 0;
+  const saved = b.dash || [], list = saved.length ? saved : trkStarter(b), live = rows.filter(r => r.state !== 'cancel' && !r._new).length, boss = !!b.boss;
+  const sel = b.fields.find(f => !f.hide && /^(select|multi)$/.test(f.type));
+  const sugg = ['Dashboard tổng quan tiến độ', 'Quá hạn theo người phụ trách', 'Hoàn thành theo tuần', 'Tỉ lệ theo trạng thái'].concat(sel ? ['Số dòng theo ' + sel.t.toLowerCase() + ' chia theo bước'] : []).concat(b.fields.some(f => f.type === 'person' && !f.step) ? ['Số dòng theo ' + b.fields.find(f => f.type === 'person' && !f.step).t] : []);
+  const card = (c, kind) => '<div class="tdb-c' + (c.type === 'kpi' ? ' k' : '') + (c.size === 2 ? ' w2' : '') + '" data-cid="' + esc(c.id) + '" data-kind="' + kind + '"><div class="tdb-h"><div><b>' + esc(c.title) + '</b><small>' + esc(trkHow(b, c)) + '</small></div><span class="tdb-ab">' +
+    (kind === 'tmp' && boss ? '<button type="button" class="ibtn" data-dsave title="Thêm vào dashboard của bảng" aria-label="Thêm vào dashboard"><i class="bi bi-pin-angle"></i></button>' : '') + (kind === 'saved' && boss ? '<button type="button" class="ibtn" data-ddel title="Bỏ khỏi dashboard" aria-label="Bỏ biểu đồ"><i class="bi bi-x-lg"></i></button>' : '') +
+    (kind === 'tmp' ? '<button type="button" class="ibtn" data-dx title="Đóng" aria-label="Đóng"><i class="bi bi-x-lg"></i></button>' : '') + '</span></div>' + trkChartHtml(b, c, rows) + '</div>';
+  const grid = (L, kind) => { const K = L.filter(c => c.type === 'kpi'), C = L.filter(c => c.type !== 'kpi'); return (K.length ? '<div class="tdb-k">' + K.map(c => card(c, kind)).join('') + '</div>' : '') + (C.length ? '<div class="tdb-g">' + C.map(c => card(c, kind)).join('') + '</div>' : ''); };
+  const T = X.tmp;
+  el.innerHTML = '<div class="tdb-top"><label class="tg-sel"><i class="bi bi-table"></i><select id="tdB" aria-label="Bảng">' + TRK.b.boards.map(x => '<option value="' + esc(x.id) + '"' + (x.id === b.id ? ' selected' : '') + '>' + esc(x.name) + '</option>').join('') + '</select></label>' +
+      '<span class="tdb-note"><i class="bi bi-shield-check"></i>Tính trực tiếp trên ' + live + ' dòng' + (X.full ? '' : ' <span class="spin-s"></span> đang tải nốt dòng đã xong') + ' · AI chỉ thiết kế, không tự đếm</span><span class="sp"></span>' +
+      '<button type="button" class="btn ghost sm" onclick="go(\'track/b/' + esc(b.id) + '\')"><i class="bi bi-table"></i>Mở bảng</button></div>' +
+    '<div class="tdb-ask"><i class="bi bi-stars"></i><input id="tdQ" placeholder="Hỏi bằng câu — VD: dashboard tiến độ theo người phụ trách, chỉ môn Toán" value="' + esc(X.q) + '"><button type="button" class="btn pri sm" data-dgo' + (X.busy ? ' disabled' : '') + '>' + (X.busy ? '<span class="spin-s"></span> AI đang thiết kế' : '<i class="bi bi-bar-chart-line"></i>Vẽ') + '</button></div>' +
     '<div class="tdb-sg">' + sugg.map(s => '<button type="button" class="hx-chip" data-dq="' + esc(s) + '">' + esc(s) + '</button>').join('') + '</div>' +
     (X.msg ? '<div class="tdb-msg">' + X.msg + '</div>' : '') +
-    '<div class="tdb-note"><i class="bi bi-shield-check"></i>Số liệu tính trực tiếp trên ' + rows.filter(r => r.state !== 'cancel' && !r._new).length + ' dòng của bảng' + (X.full ? '' : ' <span class="spin-s"></span> đang tải nốt dòng đã xong để tính đủ') + ' — AI chỉ đọc câu hỏi, không tự đếm.' + (saved.length ? '' : ' Đây là dashboard gợi ý' + (b.boss ? '; vẽ biểu đồ rồi bấm Lưu để làm dashboard riêng của bảng.' : '.')) + '</div>' +
-    '<div class="tdb-g">' + (X.tmp || []).map(c => card(c, 'tmp')).join('') + list.map(c => card(c, saved.length ? 'saved' : 'def')).join('') + '</div>';
-  const go2 = async q => { q = String(q || '').trim(); if (!q) return; X.q = q; X.msg = ''; const P = trkParse(b, q);
-    if (P.sure && P.charts.length) { X.tmp = P.charts.concat(X.tmp || []).slice(0, 4); return trkDashPaint(b, el); }
-    X.busy = 1; trkDashPaint(b, el);
-    try { const r = await rpc('trackDashAsk', { board: b.id, q: q }); let o = null;
-      for (let i = 0; i < 80; i++) { await new Promise(z => setTimeout(z, i < 4 ? 1500 : 3000)); const x = await rpc('aiPoll', { ids: [r.id] }, { quiet: true }); o = (x.list || [])[0]; if (o && !/^(send|wait|proc)$/.test(o.status)) break; }
-      if (!o || o.status !== 'ok') throw new Error(o && o.err ? o.err : 'AI chưa trả lời kịp — thử lại sau');
-      const txt = String(o.reply || o.text || ''), js = (txt.match(/\{[\s\S]*\}/) || [''])[0]; let J = null; try { J = JSON.parse(js); } catch (e) {}
-      const C = (J && Array.isArray(J.charts) ? J.charts : []).slice(0, 4).map(c => trkFix(b, Object.assign({}, c, { q: q }), rows));
-      if (!C.length) throw new Error('AI không đọc ra được cách tính cho câu này — thử nói rõ “theo <tên cột>”');
-      X.tmp = C.concat(X.tmp || []).slice(0, 4);
-    } catch (e) { const P2 = P.charts.length ? P.charts : []; if (P2.length) { X.tmp = P2.concat(X.tmp || []).slice(0, 4); X.msg = '<i class="bi bi-info-circle"></i> ' + esc(e.message) + ' — đã vẽ theo cách app hiểu câu hỏi.'; } else X.msg = '<i class="bi bi-exclamation-triangle"></i> ' + esc(e.message); }
-    X.busy = 0; if (el.isConnected) trkDashPaint(b, el); };
+    (!live && !M.paging ? '<div class="trk-card trk-empty"><i class="bi bi-bar-chart-line"></i><div><b>Bảng chưa có dòng</b><br>Biểu đồ hiện khi bảng có dữ liệu. Vẫn hỏi được để thiết kế sẵn dashboard.</div></div>' : '') +
+    (T && T.charts.length ? '<section class="tdb-sec tmp"><div class="tdb-sh"><div><b>' + esc(T.title || 'Kết quả') + '</b><small>' + esc(T.via === 'ai' ? 'AI thiết kế từ câu “' + T.q + '”' : 'Vẽ ngay từ câu “' + T.q + '” (không cần AI)') + '</small></div><span class="sp"></span>' +
+        (T.via !== 'ai' ? '<button type="button" class="btn ghost sm" data-dai><i class="bi bi-stars"></i>Nhờ AI thiết kế</button>' : '') +
+        (boss ? '<button type="button" class="btn sm" data-dadd><i class="bi bi-plus-lg"></i>Thêm vào dashboard</button><button type="button" class="btn pri sm" data-drep><i class="bi bi-pin-angle"></i>Dùng làm dashboard</button>' : '') +
+        '<button type="button" class="ibtn" data-dclr title="Đóng kết quả" aria-label="Đóng kết quả"><i class="bi bi-x-lg"></i></button></div>' + grid(T.charts, 'tmp') + '</section>' : '') +
+    (live || saved.length ? '<section class="tdb-sec"><div class="tdb-sh"><div><b>' + (saved.length ? 'Dashboard của bảng' : 'Dashboard gợi ý') + '</b><small>' + (saved.length ? saved.length + ' biểu đồ · ' + (boss ? 'bấm × để bỏ' : 'trưởng bảng sắp xếp') : boss ? 'Hỏi bằng câu rồi bấm “Dùng làm dashboard” để có dashboard riêng của bảng' : 'Trưởng bảng lưu được dashboard riêng') + '</small></div></div>' + grid(list, saved.length ? 'saved' : 'def') + '</section>' : '');
   el.onclick = async e => {
-    if (e.target.closest('[data-dgo]')) return go2($('#tdQ', el).value);
-    const s = e.target.closest('[data-dq]'); if (s) return go2(s.dataset.dq);
+    if (e.target.closest('[data-dgo]')) return trkDashAsk(b, el, $('#tdQ', el).value);
+    const s = e.target.closest('[data-dq]'); if (s) return trkDashAsk(b, el, s.dataset.dq);
+    if (e.target.closest('[data-dai]')) return trkDashAsk(b, el, X.tmp.q, 1);
+    if (e.target.closest('[data-dclr]')) { X.tmp = null; X.msg = ''; return trkDashPaint(b, el); }
+    const save = async (L, msg) => { b.dash = L; trkDashPaint(b, el); try { const nb = await rpc('trackBoardSave', { id: b.id, dash: L }, { quiet: true }); b.dash = nb.dash; toast(msg, 'ok', 1600); } catch (er) { fail(er); } trkDashPaint(b, el); };
+    if (e.target.closest('[data-drep]')) { if (saved.length && !await ask('Thay dashboard hiện tại của bảng bằng bản này?', { ok: 'Thay' })) return; const L = X.tmp.charts; X.tmp = null; X.msg = ''; return save(L, 'Đã dùng làm dashboard của bảng'); }
+    if (e.target.closest('[data-dadd]')) { const have = new Set(saved.map(trkCsig)), L = saved.concat(X.tmp.charts.filter(c => !have.has(trkCsig(c)))); X.tmp = null; X.msg = ''; return save(L.slice(0, 24), 'Đã thêm vào dashboard'); }
     const cd = e.target.closest('[data-cid]'); if (!cd) return; const id = cd.dataset.cid;
-    if (e.target.closest('[data-dx]')) { X.tmp = (X.tmp || []).filter(c => c.id !== id); return trkDashPaint(b, el); }
-    if (e.target.closest('[data-dsave]')) { const c = (X.tmp || []).find(x => x.id === id); if (!c) return; X.tmp = X.tmp.filter(x => x.id !== id); b.dash = [c].concat(saved); trkDashPaint(b, el);
-      try { const nb = await rpc('trackBoardSave', { id: b.id, dash: b.dash }, { quiet: true }); b.dash = nb.dash; toast('Đã lưu vào dashboard của bảng', 'ok', 1500); } catch (er) { fail(er); } return trkDashPaint(b, el); }
-    if (e.target.closest('[data-ddel]')) { b.dash = saved.filter(x => x.id !== id); trkDashPaint(b, el); try { const nb = await rpc('trackBoardSave', { id: b.id, dash: b.dash }, { quiet: true }); b.dash = nb.dash; } catch (er) { fail(er); } return trkDashPaint(b, el); }
+    if (e.target.closest('[data-dx]')) { X.tmp.charts = X.tmp.charts.filter(c => c.id !== id); if (!X.tmp.charts.length) X.tmp = null; return trkDashPaint(b, el); }
+    if (e.target.closest('[data-dsave]')) { const c = X.tmp.charts.find(x => x.id === id); if (!c) return; X.tmp.charts = X.tmp.charts.filter(x => x.id !== id); if (!X.tmp.charts.length) X.tmp = null; if (saved.some(x => trkCsig(x) === trkCsig(c))) return toast('Dashboard đã có biểu đồ này', 'info'); return save(saved.concat(c), 'Đã thêm vào dashboard'); }
+    if (e.target.closest('[data-ddel]')) return save(saved.filter(x => x.id !== id), 'Đã bỏ biểu đồ');
   };
-  const qi = $('#tdQ', el); qi.onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); go2(qi.value); } };
+  el.onchange = e => { if (e.target.id === 'tdB') go('track/dash/' + e.target.value); };
+  const qi = $('#tdQ', el); qi.onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); trkDashAsk(b, el, qi.value); } };
+}
+/** HỎI: câu đơn + rõ → vẽ ngay tại máy · “dashboard / tổng quan / báo cáo / phân tích”, câu khó, hoặc bấm “Nhờ AI” → AI thiết kế cả dashboard */
+async function trkDashAsk(b, el, q, forceAi) {
+  q = String(q || '').trim(); if (!q || !b) return; const X = TRK.dash[b.id], rows = TRK.rows[b.id] || []; if (X.busy) return;
+  X.q = q; X.msg = ''; const P = trkParse(b, q), big = /\b(dashboard|tong quan|bao cao|phan tich|toan canh|tien do chung)\b/.test(trkNorm(q));
+  if (!forceAi && !big && P.sure && P.charts.length) { X.tmp = { title: '', q: q, via: 'loc', charts: P.charts }; return trkDashPaint(b, el); }
+  X.busy = 1; trkDashPaint(b, el);
+  try { const r = await rpc('trackDashAsk', { board: b.id, q: q }); let o = null;
+    for (let i = 0; i < 80; i++) { await new Promise(z => setTimeout(z, i < 4 ? 1500 : 3000)); const x = await rpc('aiPoll', { ids: [r.id] }, { quiet: true }); o = (x.list || [])[0]; if (o && !/^(send|wait|proc)$/.test(o.status)) break; }
+    if (!o || o.status !== 'ok') throw new Error(o && o.err ? o.err : 'AI chưa trả lời kịp — thử lại sau');
+    const txt = String(o.reply || o.text || ''), js = (txt.match(/\{[\s\S]*\}/) || [''])[0]; let J = null; try { J = JSON.parse(js); } catch (e) {}
+    const seen = new Set(), C = (J && Array.isArray(J.charts) ? J.charts : []).slice(0, 8).map(c => trkFix(b, Object.assign({}, c, { q: q }), rows)).filter(c => { if (c.bad) return false; const s = trkCsig(c); if (seen.has(s)) return false; seen.add(s); return true; });
+    if (!C.length) throw new Error(J && J.msg ? J.msg : 'AI không đọc ra được cách tính cho câu này — thử nói rõ “theo <tên cột>”');
+    X.tmp = { title: String(J.title || '').slice(0, 60), q: q, via: 'ai', charts: C };
+  } catch (e) { if (big) { X.tmp = { title: 'Dashboard gợi ý', q: q, via: 'loc', charts: trkStarter(b).map(c => trkFix(b, c, rows)) }; X.msg = '<i class="bi bi-info-circle"></i> ' + esc(e.message) + ' — tạm dùng dashboard gợi ý.'; }
+    else if (P.charts.length) { X.tmp = { title: '', q: q, via: 'loc', charts: P.charts }; X.msg = '<i class="bi bi-info-circle"></i> ' + esc(e.message) + ' — đã vẽ theo cách app hiểu câu hỏi.'; } else X.msg = '<i class="bi bi-exclamation-triangle"></i> ' + esc(e.message); }
+  X.busy = 0; if (el.isConnected) trkDashPaint(b, el);
+}
+/** (1.99.3) TRỢ LÝ NỔI ở Kiến Tracking (BotView.html › botHome / botSend): việc hay dùng của module + trả lời tại máy (không gọi AI) */
+function trkBotBoard() { const r = S.route || '', m = /^track\/(?:b|dash)\/([\w-]+)/.exec(r); return (m && trkBoard(m[1])) || (/^track\/dash/.test(r) && trkBoard(TRK.dashB)) || null; }
+/** trợ lý → mở Dashboard và vẽ câu hỏi (đang ở đúng dashboard thì vẽ luôn) */
+function trkDashOpenQ(bid, q) { const el = document.querySelector('.tdb'), b = trkBoard(bid); if (!b) return;
+  if (/^track\/dash/.test(S.route || '') && TRK.dashB === bid && el && el.isConnected) return trkDashAsk(b, el, q); TRK.dashQ = q; go('track/dash/' + bid); }
+function trkBotHome(add) {
+  if (!TRK.b) return false; const b = trkBotBoard(), mine = TRK.b.boards.reduce((a, x) => a + (x.n && x.n.mine || 0), 0), late = TRK.b.boards.reduce((a, x) => a + (x.n && x.n.late || 0), 0);
+  add('bi-inbox', 'Dòng đang chờ tôi', mine ? mine + ' dòng ở các bảng' : 'Không có dòng nào', 'data-botq="Dòng nào đang chờ tôi?"', mine ? 'pri' : '', mine || 0);
+  add('bi-alarm', 'Dòng quá hạn', late ? late + ' dòng trong các bảng bạn thấy' : 'Mọi bảng đều đúng hạn', 'data-botq="Dòng nào đang quá hạn?"');
+  if (b) add('bi-clipboard-data', 'Tóm tắt tiến độ ' + b.name, 'Mỗi bước bao nhiêu dòng, ai đang giữ nhiều', 'data-botq="Tóm tắt tiến độ bảng ' + esc(b.name) + '"');
+  if (TRK.b.caps.dash) add('bi-bar-chart-line', b ? 'Vẽ dashboard cho ' + b.name : 'Mở Dashboard', 'Hỏi bằng câu, AI thiết kế biểu đồ', 'data-botgo="track/dash' + (b ? '/' + esc(b.id) : '') + '"');
+  return true;
+}
+/** câu hỏi ở Kiến Tracking → câu trả lời tại máy { t, tr:[{ h, s, r:[{ n, s, go }] }], dq } · null = để AI trả lời */
+function trkBotAnswer(text) {
+  if (!TRK.b) return null; const n = ' ' + trkNorm(text) + ' ', b0 = trkBotBoard(), me = S.me.email, t = trkToday();
+  const item = r => { const b = trkBoard(r.boardId) || { steps: [{ id: r.step, t: r.stepT || '' }], name: r.board }; return { n: [r.key, r.name, r.element].filter(Boolean).join(' · '), s: [b.name, trkGv(b, r, 'step'), r.due ? 'hạn ' + trkDd(r.due) : ''].filter(Boolean).join(' · '), go: 'track/b/' + r.boardId + '/' + r.id }; };
+  const pool = () => { const L = []; Object.keys(TRK.rows).forEach(k => (TRK.rows[k] || []).forEach(r => L.push(r))); (TRK.mine && TRK.mine.wait || []).forEach(r => { if (!L.some(x => x.id === r.id)) L.push(r); }); return L.filter(r => r.state !== 'done' && r.state !== 'cancel'); };
+  if (/ (cho toi|cho minh|cua toi|cua minh|toi can lam|minh can lam|viec cua toi) /.test(n)) { const L = pool().filter(r => ((r.pic || {})[r.step] || []).includes(me)).sort((x, y) => String(x.due || '9').localeCompare(String(y.due || '9')));
+    return { t: L.length ? L.length + ' dòng đang chờ bạn' + (L.length > 12 ? ' — 12 dòng hạn gần nhất:' : ', hạn gần trước:') : 'Không có dòng nào đang chờ bạn trong các bảng đã mở. Hàng chờ đầy đủ ở “Hàng chờ của tôi”.', tr: L.length ? [{ h: 'Đang chờ bạn', r: L.slice(0, 12).map(item) }] : [], go: 'track/mine' }; }
+  if (/ (qua han|tre han|tre deadline) /.test(n) && !/ theo /.test(n)) { const L = pool().filter(r => r.due && String(r.due).slice(0, 10) < t && (!b0 || r.boardId === b0.id)).sort((x, y) => String(x.due).localeCompare(String(y.due)));
+    return { t: L.length ? L.length + ' dòng quá hạn' + (b0 ? ' ở ' + b0.name : '') + ':' : 'Không có dòng nào quá hạn' + (b0 ? ' ở ' + b0.name : '') + '.', tr: L.length ? [{ h: 'Quá hạn', r: L.slice(0, 12).map(item) }] : [] }; }
+  if (/ (tom tat|tien do|tinh hinh) /.test(n) && b0 && !/ theo /.test(n)) { const R = (TRK.rows[b0.id] || []).filter(r => r.state !== 'cancel'), c = trkCount(b0, R), who = {}; R.filter(r => r.state !== 'done').forEach(r => ((r.pic || {})[r.step] || []).forEach(e => { who[e] = (who[e] || 0) + 1; }));
+    const W = Object.keys(who).sort((x, y) => who[y] - who[x]).slice(0, 5);
+    return { t: b0.name + ': ' + R.length + ' dòng · ' + b0.steps.map(s => s.t + ' ' + (c.step[s.id] || 0)).join(' · ') + ' · Hoàn thành ' + c.done + (c.late ? ' · quá hạn ' + c.late : '') + (c.ret ? ' · bị trả lại ' + c.ret : '') + '.' + (W.length ? ' Đang giữ nhiều dòng nhất: ' + W.map(e => trkUser(e).n + ' (' + who[e] + ')').join(', ') + '.' : ''), tr: [], dq: TRK.b.caps.dash ? { b: b0.id, q: 'Dashboard tổng quan tiến độ' } : null }; }
+  if (TRK.b.caps.dash && / (bieu do|dashboard|thong ke|ti le|ty le|bao nhieu|theo nguoi|theo buoc|theo thang|theo tuan|dem) /.test(n)) { const bb = b0 || trkBoard(TRK.bid) || TRK.b.boards[0]; if (bb) return { t: 'Mình vẽ câu này ở Dashboard của ' + bb.name + ' — số liệu tính thẳng trên dữ liệu bảng.', tr: [], dq: { b: bb.id, q: text } }; }
+  return null;
 }
 
 function trkFind(id) { for (const k in TRK.rows) { const r = (TRK.rows[k] || []).find(x => x.id === id); if (r) return r; } const m = TRK.mine && TRK.mine.wait.concat(TRK.mine.next || [], TRK.mine.sent).find(x => x.id === id); return m || null; }
@@ -37204,34 +37418,6 @@ async function trkMineView(B, v) {
     const q = e.target.closest('.trk-qi'); if (!q) return; const a = e.target.closest('[data-act]'); if (a) { e.stopPropagation(); return trkAct(q.dataset.id, a.dataset.act); } trkRowOpen(q.dataset.id); };
   v._repaint = paint; TRK.mshow = 100; paint();
   try { TRK.mine = await rpc('trackMine', {}, { quiet: true }); lsSet(trkK('M'), TRK.mine); paint(); } catch (e) { if (!TRK.mine) B.innerHTML = '<div class="trk-card trk-empty"><i class="bi bi-plug"></i><div>' + esc(e.message) + '</div></div>'; }
-}
-
-/* ── GIỜ LÀM (đọc từ việc Kiến Task liên kết — chốt giờ ở Kiến Task › Hiệu suất) ── */
-function trkMonthAdd(m, d) { const y = Number(m.slice(0, 4)), mo = Number(m.slice(4)) - 1 + d, dt = new Date(y, mo, 1); return dt.getFullYear() + pad(dt.getMonth() + 1); }
-async function trkPayView(B, v) {
-  setTitle('Giờ làm', 'bi-clock-history', [{ t: 'Kiến Tracking', r: 'track' }], v);
-  if (!TRK.month) { const d = new Date(); TRK.month = d.getFullYear() + pad(d.getMonth() + 1); }
-  const open = {};
-  const load = async () => { const m = TRK.month; const r = await rpc('trackHours', { month: m }, { quiet: true }); if (m === TRK.month) { TRK.hrs = r; lsSet(trkK('H' + m), r); paint(); } };
-  const paint = () => { if (!B.isConnected) return; const P = TRK.hrs && TRK.hrs.month === TRK.month ? TRK.hrs : lsGet(trkK('H' + TRK.month), null), mo = TRK.month.slice(4) + '/' + TRK.month.slice(0, 4);
-    topBtns(v, P && P.canLock && canAny('tasks.tab.perf') ? '<button class="btn sm" onclick="go(\'tasks/perf\')"><i class="bi bi-lock"></i>Chốt giờ ở Kiến Task</button>' : '');
-    let h = '<div class="trk-bar"><div class="trk-mo"><button class="ibtn" data-mo="-1" aria-label="Tháng trước"><i class="bi bi-chevron-left"></i></button><b>Tháng ' + mo + '</b><button class="ibtn" data-mo="1" aria-label="Tháng sau"><i class="bi bi-chevron-right"></i></button></div></div>';
-    if (!P) { B.innerHTML = h + '<div class="trk-card trk-empty"><i class="bi bi-arrow-repeat spin-i"></i><div>Đang cộng giờ</div></div>'; return; }
-    const tot = P.people.reduce((a, x) => ({ m: a.m + x.mins, o: a.o + x.open }), { m: 0, o: 0 });
-    h += '<div class="trk-card">' + (P.people.length ? '<div class="trk-tw"><table class="trk-tb trk-pay"><thead><tr><th>Người</th><th class="n">Việc xong trong tháng</th><th class="n">Việc chưa xong</th><th>Chốt ở Kiến Task</th></tr></thead><tbody>' +
-      P.people.map(x => '<tr data-e="' + esc(x.email) + '"><td class="trk-nm">' + trkAv(x.email) + ' ' + esc(x.name) + '</td><td class="n"><b>' + trkHm(x.mins) + '</b></td><td class="n x">' + trkHm(x.open) + '</td>' +
-        '<td class="c-x"><span class="trk-lk ' + (x.locked && x.locked >= x.mins ? 'on"><i class="bi bi-lock-fill"></i>Đã chốt' : x.locked ? 'off"><i class="bi bi-lock"></i>Chốt ' + trkHm(x.locked) : 'off"><i class="bi bi-pencil"></i>Chưa chốt') + '</span></td></tr>' +
-        (open[x.email] ? x.lines.map(l => '<tr class="sub" data-t="' + esc(l.taskId) + '"><td><span class="trk-key">' + esc(l.key) + '</span> · ' + esc(l.board + ' · ' + l.row + ' · ' + l.step) + (l.locked ? ' <i class="bi bi-lock-fill" title="Đã chốt"></i>' : '') + '</td><td class="n">' + (l.done ? trkHm(l.mins) : '') + '</td><td class="n x">' + (l.done ? '' : trkHm(l.mins)) + '</td><td></td></tr>').join('') : '')).join('') +
-      '<tr class="tot"><td>Tổng ' + P.people.length + ' người</td><td class="n">' + trkHm(tot.m) + '</td><td class="n x">' + trkHm(tot.o) + '</td><td></td></tr></tbody></table></div>'
-      : '<div class="trk-empty"><i class="bi bi-clock-history"></i><div>Tháng này chưa có giờ nào.<br>Giờ được ghi ở các việc Kiến Task tạo từ Tracking (khi bấm Nộp, hoặc ghi trực tiếp bên Kiến Task).</div></div>') + '</div>' +
-      '<p class="trk-hint">Bấm một người để xem từng việc; bấm việc để mở ở Kiến Task. Giờ tính vào tháng việc hoàn thành, như Kiến Task › Hiệu suất; chốt giờ làm ở đó.</p>';
-    B.innerHTML = h; };
-  B.onclick = e => {
-    const mo = e.target.closest('[data-mo]'); if (mo) { TRK.month = trkMonthAdd(TRK.month, Number(mo.dataset.mo)); paint(); return load().catch(fail); }
-    const t = e.target.closest('tr[data-t]'); if (t) return go('tasks/t/' + t.dataset.t);
-    const tr = e.target.closest('tr[data-e]'); if (!tr) return; open[tr.dataset.e] = !open[tr.dataset.e]; paint();
-  };
-  v._repaint = paint; paint(); load().catch(e => { if (!TRK.hrs) B.innerHTML = '<div class="trk-card trk-empty"><i class="bi bi-plug"></i><div>' + esc(e.message) + '</div></div>'; });
 }
 </script>
 
