@@ -12,7 +12,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Kiến Trẻ">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <script>window.KT_EXEC = "https://script.google.com/macros/s/AKfycbxKXWv9Jg4KnV2ydW9tXWEsZsJIy1Ai07aHrY-cqF1i0t-RYl7xEcjsv2HuNtLC_7c/exec"; window.KT_API = "https://script.google.com/macros/s/AKfycbxKXWv9Jg4KnV2ydW9tXWEsZsJIy1Ai07aHrY-cqF1i0t-RYl7xEcjsv2HuNtLC_7c/exec"; window.KT_BUILD = "2026-12-09T18:40:02.873Z";</script>
+  <script>window.KT_EXEC = "https://script.google.com/macros/s/AKfycbxKXWv9Jg4KnV2ydW9tXWEsZsJIy1Ai07aHrY-cqF1i0t-RYl7xEcjsv2HuNtLC_7c/exec"; window.KT_API = "https://script.google.com/macros/s/AKfycbxKXWv9Jg4KnV2ydW9tXWEsZsJIy1Ai07aHrY-cqF1i0t-RYl7xEcjsv2HuNtLC_7c/exec"; window.KT_BUILD = "2026-12-09T18:59:24.335Z";</script>
   <script>
 /* Kiến Trẻ — APP CHẠY THẲNG TRÊN TÊN MIỀN (kientre-internal.click)
    Trang này là chính giao diện app (dựng từ src/ bằng tools/build-static.js), nằm trên GitHub Pages — không còn khung Apps Script:
@@ -36751,7 +36751,11 @@ function trkHue(s) { let h = 7; String(s).split('').forEach(c => { h = (h * 31 +
 /* (1.99.10) TRÌNH DỰNG MẪU BẰNG KHỐI TÊN CỘT (Thư mục con · Tên tệp): mỗi mẫu một hàng — nhãn · khối tên cột · nút “+ Cột” (bảng chọn nhỏ).
    Kéo khối đổi chỗ, × để bỏ; một dòng xem thử chung “📁 Thư mục bảng / Toán / Phiếu / 📄 tên tệp”; mã thô {…} gấp trong “Sửa dạng mã”. */
 const TRK_TPL_SYS = { board: 'Tên bảng', key: 'Mã dòng' };
-function trkTplToks(b) { return [{ tok: 'board', t: 'Tên bảng' }, { tok: 'key', t: 'Mã dòng' }].concat(b.fields.filter(f => !f.hide && !/^(person|check|multi|link)$/.test(f.type) && !/^(createdAt|updatedAt|doneAt|createdBy|note)$/.test(f.k)).map(f => ({ tok: f.t, t: f.t, k: f.k }))); }
+/* (1.99.12) khối lưu theo MÃ CỘT ({x_…} / {subject}) — đổi tên cột không hỏng mẫu; cột nhiều nhãn (VD Môn) cũng dùng được */
+function trkTplToks(b) { return [{ tok: 'board', t: 'Tên bảng' }, { tok: 'key', t: 'Mã dòng' }].concat(b.fields.filter(f => !f.hide && !/^(person|check|link)$/.test(f.type) && !/^(createdAt|updatedAt|doneAt|createdBy|note)$/.test(f.k)).map(f => ({ tok: f.k, t: f.t, k: f.k }))); }
+/** mẫu cũ ghi theo TÊN cột ({Môn}) → đổi sang mã cột ({x_mon}); khoá không còn cột (VD {subject} khi bảng không có) giữ nguyên để người dùng tự bỏ */
+function trkTplNorm(b, raw) { return String(raw || '').replace(/\{([^}]+)\}/g, (m, k) => { k = k.trim(); if (TRK_TPL_SYS[k] || b.fields.some(f => f.k === k)) return '{' + k + '}'; const f = trkTplField(b, k); return f ? '{' + f.k + '}' : m; }); }
+const TRK_TPL_OLD = '{board}_{subject}_{grp}_{name}_{element}';
 const trkFold = x => String(x || '').trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd');
 function trkTplField(b, tok) { return b.fields.find(f => f.k === tok) || b.fields.find(f => trkFold(f.t) === trkFold(tok)); }
 /** mẫu tên tệp mặc định — chỉ lấy cột bảng đang có (máy chủ bỏ qua khoá trống nên kết quả như cũ) */
@@ -37945,6 +37949,7 @@ function trkBoardNew() {
 }
 function trkBoardEdit(bid, focus) {
   const b = trkBoard(bid); if (!b) return; const dr = b.drive || {};
+  const tP0 = trkTplNorm(b, dr.path || ''), tN0 = trkTplNorm(b, !dr.name || dr.name === TRK_TPL_OLD ? trkTplDef(b) : dr.name);      // (1.99.12) mẫu theo mã cột · mẫu mặc định cũ chỉ giữ cột bảng đang có
   if (focus === 'task') setTimeout(() => { const t = document.getElementById('trkEt'); if (t) { t.scrollIntoView({ block: 'center' }); t.focus(); } }, 60);      // (1.99.9) bấm “Chưa nối Kiến Task” → tới thẳng ô chọn bảng
   let steps = b.steps.map(s => Object.assign({}, s)); const P = { _b: b, m: b.members.slice(), l: b.leads.slice(), r: JSON.parse(JSON.stringify(b.roles || {})) };
   /* (1.99.5) thêm thành viên như Kiến Task: gõ tên / email, chọn được cả người chưa có quyền Kiến Tracking (VD Gia sư) — thêm vào bảng là vào được đúng bảng này */
@@ -37989,10 +37994,11 @@ function trkBoardEdit(bid, focus) {
       '<h4 class="trk-h4">Google Drive</h4>' +
       '<div class="fg"><label class="flabel" for="trkEdf">Thư mục lưu tệp của bảng</label><input class="inp" id="trkEdf" value="' + esc(dr.folder || '') + '" placeholder="Dán link thư mục Drive"><div class="trk-dchk" id="trkDchk"></div></div>' +
       '<div class="trk-lay"><div class="trk-lay-h"><b>Cách xếp tệp của mỗi dòng</b><span class="muted">bấm + Cột để thêm · kéo khối đổi chỗ · × để bỏ</span></div>' +
-        trkTplEd(b, 'trkEdp', dr.path || '', '/', 'Thư mục con') + trkTplEd(b, 'trkEdn', dr.name || trkTplDef(b), '_', 'Tên tệp') +
+        trkTplEd(b, 'trkEdp', tP0, '/', 'Thư mục con') + trkTplEd(b, 'trkEdn', tN0, '_', 'Tên tệp') +
         '<div class="trk-tpl-pv" id="trkTplPv"></div>' +
-        '<details class="trk-tpl-raw"><summary>Sửa dạng mã</summary><div class="trk-fg"><div class="fg"><label class="flabel" for="trkEdp">Thư mục con</label><input class="inp" id="trkEdp" value="' + esc(dr.path || '') + '" spellcheck="false" placeholder="{Môn}/{Loại}"></div>' +
-          '<div class="fg"><label class="flabel" for="trkEdn">Tên tệp</label><input class="inp" id="trkEdn" value="' + esc(dr.name || trkTplDef(b)) + '" spellcheck="false"></div></div><span class="trk-hint">Mỗi {Tên cột} là một khối; thư mục con chưa có sẽ tự tạo lúc tải tệp lên.</span></details></div>' +
+        '<details class="trk-tpl-raw"><summary>Sửa dạng mã</summary><div class="trk-fg"><div class="fg"><label class="flabel" for="trkEdp">Thư mục con</label><input class="inp" id="trkEdp" value="' + esc(tP0) + '" spellcheck="false" placeholder="{x_mon}/{element}"></div>' +
+          '<div class="fg"><label class="flabel" for="trkEdn">Tên tệp</label><input class="inp" id="trkEdn" value="' + esc(tN0) + '" spellcheck="false"></div></div><span class="trk-hint">Mã cột không đổi khi đổi tên cột: ' + trkTplToks(b).map(t => '<code>{' + esc(t.tok) + '}</code> = ' + esc(t.t)).join(' · ') + '</span></details>' +
+        '<p class="trk-hint" style="margin:0"><i class="bi bi-info-circle"></i> Thư mục con chưa có sẽ tự tạo lúc tải tệp lên. Đổi mẫu chỉ áp dụng cho tệp tải lên <b>sau đó</b> — tệp đã tải giữ nguyên chỗ cũ.</p></div>' +
       '<div class="trk-fg"><div class="fg"><label class="flabel" for="trkEdt">Tệp mẫu cho dòng mới · không bắt buộc</label><input class="inp" id="trkEdt" value="' + esc(dr.tpl || '') + '" placeholder="Link tệp mẫu"></div><div class="fg"><label class="flabel" for="trkEdd">Tiền tố khi duyệt xong</label><input class="inp" id="trkEdd" value="' + esc(dr.done == null ? 'Hoàn thành_' : dr.done) + '"></div></div>' +
       '<label class="ck" style="display:flex;gap:8px;align-items:center;justify-content:flex-start;align-self:flex-start;margin:0;font-size:13px"><input type="checkbox" id="trkEdg"' + (dr.grant !== 0 ? ' checked' : '') + '>Quyền sửa tệp đi theo bước: cấp cho PIC bước mới, thu của bước cũ</label>' +
       '<h4 class="trk-h4">Link công khai · bàn giao tài liệu</h4><div id="trkPub">' + pubH() + '</div>' +
@@ -38036,6 +38042,7 @@ function trkBoardEdit(bid, focus) {
   const dchk = () => { const v = $('#trkEdf', m.el).value.trim(), box = $('#trkDchk', m.el); if (!box) return; TRK.dchk = null; trkTplPvPaint(b, m.el);
     if (!v) { box.innerHTML = '<span class="muted"><i class="bi bi-info-circle"></i> Chưa có thư mục — chưa tải tệp lên được</span>'; return; }
     box.innerHTML = '<span class="muted"><i class="bi bi-arrow-repeat spin-i"></i> Đang kiểm quyền thư mục…</span>';
+    setTimeout(() => { if (!TRK.dchk && $('#trkEdf', m.el) && $('#trkEdf', m.el).value.trim() === v && /Đang kiểm/.test(box.textContent)) box.innerHTML = '<span class="muted"><i class="bi bi-clock"></i> Chưa kiểm xong quyền thư mục — vẫn lưu được; lần tải tệp đầu sẽ báo nếu thiếu quyền</span>'; }, 20000);
     rpc('trackDriveCheck', { folder: v }, { quiet: true }).then(d => { if ($('#trkEdf', m.el).value.trim() !== v) return; TRK.dchk = d; trkTplPvPaint(b, m.el);
       box.innerHTML = !d.ok ? '<span class="bad"><i class="bi bi-x-circle-fill"></i> ' + esc(d.msg || 'Không mở được thư mục') + '</span>'
         : d.write === 1 ? '<span class="good"><i class="bi bi-check-circle-fill"></i> Thư mục “' + esc(d.name) + '” · tải tệp lên được' + (d.own ? ', tệp đứng tên ' + esc(d.me) : '') + '</span>'
