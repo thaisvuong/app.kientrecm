@@ -12,7 +12,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Kiến Trẻ">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <script>window.KT_EXEC = "https://script.google.com/macros/s/AKfycbxKXWv9Jg4KnV2ydW9tXWEsZsJIy1Ai07aHrY-cqF1i0t-RYl7xEcjsv2HuNtLC_7c/exec"; window.KT_API = "https://script.google.com/macros/s/AKfycbxKXWv9Jg4KnV2ydW9tXWEsZsJIy1Ai07aHrY-cqF1i0t-RYl7xEcjsv2HuNtLC_7c/exec"; window.KT_BUILD = "2026-12-10T17:53:23.988Z";</script>
+  <script>window.KT_EXEC = "https://script.google.com/macros/s/AKfycbxKXWv9Jg4KnV2ydW9tXWEsZsJIy1Ai07aHrY-cqF1i0t-RYl7xEcjsv2HuNtLC_7c/exec"; window.KT_API = "https://script.google.com/macros/s/AKfycbxKXWv9Jg4KnV2ydW9tXWEsZsJIy1Ai07aHrY-cqF1i0t-RYl7xEcjsv2HuNtLC_7c/exec"; window.KT_BUILD = "2026-12-10T20:25:41.129Z";</script>
   <script>
 /* Kiến Trẻ — APP CHẠY THẲNG TRÊN TÊN MIỀN (kientre-internal.click)
    Trang này là chính giao diện app (dựng từ src/ bằng tools/build-static.js), nằm trên GitHub Pages — không còn khung Apps Script:
@@ -36451,6 +36451,15 @@ function ktConnView(B) {
   .trk-foot{ display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:center; padding:10px; font-size:12.5px } .trk-foot:empty{ display:none }
   .trk-hrs{ white-space:nowrap; font-variant-numeric:tabular-nums; color:var(--ink-2); font-size:12.5px }
   .trk-pub{ display:flex; flex-direction:column; gap:10px; margin-top:8px } .trk-pub-l{ display:flex; gap:8px; align-items:center } .trk-pub-l .inp{ flex:1; min-width:0; font-size:12.5px; color:var(--muted) }
+  .trk-oa-w, .trk-oa-i{ display:flex; gap:10px; align-items:flex-start; padding:10px 12px; border-radius:10px; font-size:13px; line-height:1.5 }
+  .trk-oa-w{ background:color-mix(in srgb, var(--warn) 12%, transparent); color:var(--ink) } .trk-oa-w > .bi{ color:var(--warn); margin-top:2px }
+  .trk-oa-i{ background:var(--surface-2); color:var(--ink-2) } .trk-oa-i > .bi{ margin-top:2px }
+  .trk-oa-l{ display:flex; flex-direction:column; gap:8px }
+  .trk-oa-o{ display:flex; gap:10px; align-items:center; padding:10px 12px; border:1px solid var(--border); border-radius:10px; cursor:pointer; font-size:13px }
+  .trk-oa-o:has(input:checked){ border-color:var(--primary); background:color-mix(in srgb, var(--primary) 7%, transparent) }
+  .trk-oa-o > .bi{ font-size:18px; color:var(--primary) } .trk-oa-o span{ display:flex; flex-direction:column } .trk-oa-o small{ color:var(--muted); font-size:12px }
+  .trk-plk.on{ background:color-mix(in srgb, var(--ok) 12%, transparent); color:var(--ok); border-color:color-mix(in srgb, var(--ok) 40%, transparent) } .trk-plk-h{ color:var(--ok); margin:0 }
+  @media (max-width:560px){ .trk-pub-l{ flex-wrap:wrap } .trk-pub-l .inp{ flex-basis:100% } }
   .trk-pub-c{ display:flex; flex-wrap:wrap; gap:6px }
   .trk-lay{ display:flex; flex-direction:column; gap:8px; padding:12px; border:1px solid var(--border); border-radius:12px; background:var(--surface-2) }
   .trk-lay-h{ display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; font-size:13px } .trk-lay-h .muted{ font-size:12px }
@@ -36493,7 +36502,7 @@ function ktConnView(B) {
   .trk-kb-h .muted{ font-size:12px }
   .trk-kb-r{ display:grid; grid-template-columns:minmax(0,1fr) auto minmax(150px,200px); gap:10px; align-items:center }
   .trk-kb-l{ display:flex; flex-direction:column; font-size:13px; font-weight:600; min-width:0 }
-  .trk-kb-l small{ font-weight:400; font-size:11.5px }
+  .trk-kb-l small{ font-weight:400; font-size:11.5px } .trk-kb-l b{ font-weight:600 } .trk-kb-l b .bi{ color:var(--primary); margin-right:4px }
   .trk-kb-fix{ font-size:13px; padding:7px 10px; border-radius:8px; background:color-mix(in srgb, var(--ok) 12%, transparent); color:var(--ok); font-weight:600; white-space:nowrap }
   @media (max-width:560px){ .trk-kb-r{ grid-template-columns:1fr } .trk-kb-r > .bi-arrow-right{ display:none } }
   /* chấm công */
@@ -38097,25 +38106,46 @@ async function trkUpload(r, dirOnly) {
   inp.onchange = () => trkUploadFiles(r, Array.from(inp.files || []), '');
   inp.click();
 }
+/** (1.99.14) TẢI ĐÈ: ô đang có tệp / thư mục đã có tệp trùng tên → hỏi xử lý bản cũ. → { o: cách xử lý tệp trong ô, d: cách xử lý tệp trùng tên } · null = huỷ */
+function trkAskOld(ck, L) {
+  const old = ck.old, dups = ck.dups || [], ext = old && !old.drive && !dups.length;
+  const opt = [['backup', 'Cất vào thư mục Backup', 'bi-archive', 'Ngay trong thư mục của dòng, tên kèm ngày giờ, cần thì lấy lại'], ['trash', 'Xoá bản cũ', 'bi-trash3', 'Vào thùng rác Drive, khôi phục được trong 30 ngày']]
+    .concat(dups.length ? [] : [['keep', 'Để nguyên trong thư mục', 'bi-file-earmark', 'Chỉ đổi link trong ô sang tệp mới']]);
+  return new Promise(res => { let v = null;
+    const m = modal({ title: 'Tải lên ' + (L.length > 1 ? L.length + ' tệp' : '“' + L[0].name + '”'), icon: 'bi-cloud-arrow-up', onClose: () => res(v), body: '<div class="stack trk-oa">' +
+        (dups.length ? '<div class="trk-oa-w"><i class="bi bi-exclamation-triangle-fill"></i><span>Thư mục' + (ck.path ? ' <b>' + esc(ck.path) + '</b>' : ' của dòng') + ' đã có tệp trùng tên: <b>' + dups.map(esc).join(', ') + '</b>. Tệp mới sẽ <b>thay thế</b>, ô Link trỏ tới bản mới nhất.</span></div>' : '') +
+        (old ? '<div class="trk-oa-i"><i class="bi bi-arrow-left-right"></i><span>Ô đang có <b>' + esc(old.name) + '</b> → đổi sang tệp mới' + (old.drive ? '' : ' (link ngoài Drive, chỉ bỏ khỏi ô)') + '.</span></div>' : '') +
+        (ext ? '' : '<div class="flabel">Bản cũ xử lý thế nào?</div><div class="trk-oa-l" role="radiogroup">' + opt.map((o, i) => '<label class="trk-oa-o"><input type="radio" name="trkOa" value="' + o[0] + '"' + (i === 0 ? ' checked' : '') + '><i class="bi ' + o[2] + '"></i><span><b>' + o[1] + '</b><small>' + o[3] + '</small></span></label>').join('') + '</div>') + '</div>',
+      foot: [{ t: 'Huỷ', cls: 'ghost' }, { t: dups.length ? 'Tải lên & thay thế' : 'Tải lên', cls: 'pri', i: 'bi-cloud-arrow-up', fn: mm => { const c = ext ? 'keep' : ($('[name=trkOa]:checked', mm.el) || {}).value || 'backup';
+        v = { o: old ? c : '', d: dups.length && c !== 'keep' ? c : '', dups: dups }; } }] });
+  });
+}
 async function trkUploadFiles(r, L, col) {
   TRK.upl = TRK.upl || {};
   if (!L.length) return; const b = trkBoard(r.boardId);
   if (b && !b.hasDrive) { toast('Bảng chưa cài thư mục Drive — trưởng bảng vào Cài đặt bảng › Google Drive', 'warn', 4500); return; }
+  let act = { o: '', d: '', dups: [] };
+  try { TRK.upl[r.id] = { n: 'Đang kiểm thư mục…', k: col || '' }; TRK.force = 1; trkRepaint();
+    const ck = await rpc('trackUpCheck', { id: r.id, col: col || '', names: L.map(f => f.name) }, { quiet: true });
+    if ((ck.old && ck.old.name) || (ck.dups || []).length) { delete TRK.upl[r.id]; TRK.force = 1; trkRepaint(); const a = await trkAskOld(ck, L); if (!a) return; act = a; } }
+  catch (e) { delete TRK.upl[r.id]; TRK.force = 1; trkRepaint(); fail(e); return; }
   const lk = (b && b.fields.find(x => x.k === col && x.type === 'link')) || (b && b.fields.find(x => x.type === 'link' && !x.hide)), k = lk ? lk.k : '';
   const kb = n => n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
   const show = (f, i, pct) => { TRK.upl[r.id] = { n: 'Đang tải ' + f.name + (L.length > 1 ? ' (' + (i + 1) + '/' + L.length + ')' : '') + ' · ' + (pct == null ? kb(f.size) : Math.round(pct * 100) + '%'), k: k }; TRK.force = 1; trkRepaint(); if (TRK.open.paint) TRK.open.paint(); };
   for (let i = 0; i < L.length; i++) { const f = L[i]; show(f, i);
     try {
       /* (1.99.11) như Kiến Lib: gửi thẳng lên Google bằng phiên của TÀI KHOẢN CHỦ DRIVE (tệp đứng tên tài khoản chủ) — từng khúc 4 MB, mất mạng thì gửi tiếp */
-      let last = 0, d = await driveSend({ file: f, base: { id: r.id, col: col || '', name: f.name }, chunk: 4 * 1024 * 1024,
+      const ex = { oldAct: i === 0 ? act.o : '', dupAct: act.dups.indexOf(f.name) >= 0 ? act.d : '' };      // tệp đầu thay tệp trong ô; tệp trùng tên → bản cũ cất / xoá
+      let last = 0, d = await driveSend({ file: f, base: Object.assign({ id: r.id, col: col || '', name: f.name }, ex), chunk: 4 * 1024 * 1024,
         api: { begin: 'trackUpBegin', finish: 'trackUpFinish', relay: 'trackUpRelay' }, onProgress: x => { if (Date.now() - last > 300) { last = Date.now(); show(f, i, x); } } });
       if (d && d.needs === 'legacy') {      // chưa kết nối tài khoản chủ Drive → tải bằng tài khoản chạy app (≤ 25 MB)
         if (f.size > 25 * 1024 * 1024) { toast(f.name + ' lớn quá 25 MB — Admin kết nối Tài khoản chủ Drive để tải tệp lớn', 'warn', 5000); continue; }
         const data = await new Promise((ok, no) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result).split(',')[1] || ''); fr.onerror = () => no(new Error('Không đọc được tệp')); fr.readAsDataURL(f); });
-        d = await rpc('trackUpload', { id: r.id, name: f.name, mime: f.type, data: data, col: col || '' });
+        d = await rpc('trackUpload', Object.assign({ id: r.id, name: f.name, mime: f.type, data: data, col: col || '' }, ex));
       }
       if (!d || !d.row) throw new Error('Máy chủ chưa xác nhận tệp — mở thư mục trên Drive kiểm tra trước khi tải lại');
-      trkPut(d.row); toast('Đã tải ' + d.name + ' vào ' + (d.path || 'thư mục của dòng') + (d.owner ? ' · đứng tên ' + d.owner : ''), 'ok', 3000);
+      trkPut(d.row); const od = d.old || [], bad = od.some(x => /^chưa /.test(x));
+      toast('Đã tải ' + d.name + ' vào ' + (d.path || 'thư mục của dòng') + (d.owner ? ' · đứng tên ' + d.owner : '') + (od.length ? ' · ' + od.join(' · ') : ''), bad ? 'warn' : 'ok', od.length ? 5000 : 3000);
     } catch (e) { fail(e); } }
   delete TRK.upl[r.id]; TRK.force = 1; trkRepaint(); if (TRK.open.paint) TRK.open.paint();      // (1.99.10) vẽ lại bắt buộc — kể cả khi đang mở bảng chọn
 }
@@ -38190,13 +38220,13 @@ function trkKbH(pid, map) {
   const tb = (TRK.b.taskBoards || []).find(t => t.id === pid); if (!pid) return '';
   if (!tb || !(tb.cols || []).length) return '<p class="trk-hint"><i class="bi bi-info-circle"></i> Cách xếp cột giữ như đã lưu (bạn không phải trưởng bảng Kiến Task này nên không đổi được).</p>';
   const A = trkKbAuto(tb.cols), open = tb.cols.filter(c => !c.shut); map = map || {};
-  const sel = (k, lab, ic, why) => '<div class="trk-kb-r"><span class="trk-kb-l"><i class="bi ' + ic + '"></i> ' + lab + '<small class="muted">' + why + '</small></span><i class="bi bi-arrow-right muted"></i>' +
+  const sel = (k, lab, ic, why) => '<div class="trk-kb-r"><span class="trk-kb-l"><b><i class="bi ' + ic + '"></i> ' + lab + '</b><small class="muted">' + why + '</small></span><i class="bi bi-arrow-right muted"></i>' +
     '<select class="inp" data-kb="' + k + '"><option value="">Tự chọn: ' + esc(A[k].t) + '</option>' + open.map(c => '<option value="' + esc(c.id) + '"' + (map[k] === c.id ? ' selected' : '') + '>' + esc(c.t) + '</option>').join('') + '</select></div>';
   return '<div class="trk-kb"><div class="trk-kb-h"><b>Trạng thái ở Tracking → cột bên Kiến Task</b><span class="muted">tự chuyển cả hai chiều</span></div>' +
     sel('todo', 'Mới giao · Cần sửa', 'bi-inbox', 'việc mới của bước, hoặc bị trả lại (nhãn Cần sửa)') +
     sel('doing', 'Đang làm · Đang vướng', 'bi-play-circle', 'PIC báo trạng thái (vướng → nhãn Đang vướng)') +
     sel('review', 'Xong phần mình', 'bi-check2-circle', 'mọi PIC của bước đã xong, chờ nộp / duyệt') +
-    '<div class="trk-kb-r"><span class="trk-kb-l"><i class="bi bi-check-circle-fill"></i> Nộp / duyệt bước<small class="muted">dòng sang bước kế, việc mới mở cho PIC bước sau</small></span><i class="bi bi-arrow-right muted"></i><span class="trk-kb-fix">' + esc(A.done.t) + '</span></div>' +
+    '<div class="trk-kb-r"><span class="trk-kb-l"><b><i class="bi bi-check-circle-fill"></i> Nộp / duyệt bước</b><small class="muted">dòng sang bước kế, việc mới mở cho PIC bước sau</small></span><i class="bi bi-arrow-right muted"></i><span class="trk-kb-fix">' + esc(A.done.t) + '</span></div>' +
     '<p class="trk-hint" style="margin:0">Kéo việc bên Kiến Task cũng đổi trạng thái ở đây: sang <b>' + esc((open.find(c => c.id === map.review) || A.review).t) + '</b> = Xong phần mình, sang <b>' + esc((open.find(c => c.id === map.doing) || A.doing).t) + '</b> = Đang làm, về <b>' + esc((open.find(c => c.id === map.todo) || A.todo).t) + '</b> = chưa bắt đầu, sang <b>' + esc(A.done.t) + '</b> = nộp bước. Cột tự thêm khác thì không đổi gì.</p></div>';
 }
 function trkBoardNew() {
@@ -38237,13 +38267,15 @@ function trkBoardEdit(bid, focus) {
   const stepsH = () => steps.map((s, i) => '<div class="r"><input class="inp" data-st="' + i + '" value="' + esc(s.t) + '" aria-label="Tên bước ' + (i + 1) + '"><input class="inp" type="number" min="0" data-sd="' + i + '" value="' + (s.days || 0) + '" aria-label="Số ngày" title="Số ngày làm bước"><button type="button" class="ibtn" data-sx="' + i + '" title="Bỏ bước"' + (steps.length <= 2 ? ' disabled' : '') + '><i class="bi bi-x-lg"></i></button></div>').join('') + (steps.length < 6 ? '<button type="button" class="btn ghost sm" data-sadd style="align-self:flex-start"><i class="bi bi-plus-lg"></i>Thêm bước</button>' : '');
   /* (1.99.6) LINK CÔNG KHAI: người không có tài khoản xem bảng (chỉ xem) + mở thư mục Drive. Mã link tạo ngay trên máy → hiện link liền, lưu ngầm cùng nút Lưu */
   const mkTok = () => Array.from(crypto.getRandomValues(new Uint8Array(24)), x => 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789'[x % 56]).join('');
-  const pb0 = b.pub || {}, PB = { on: pb0.on ? 1 : 0, tok: pb0.tok || '', reset: 0, only: pb0.only || 'all', drv: pb0.drv === undefined ? 1 : pb0.drv ? 1 : 0,
+  const pb0 = b.pub || {}, PB = { on: pb0.on ? 1 : 0, lock: pb0.lock ? 1 : 0, tok: pb0.tok || '', reset: 0, only: pb0.only || 'all', drv: pb0.drv === undefined ? 1 : pb0.drv ? 1 : 0,
     cols: pb0.cols || b.fields.filter(f => !f.hide && f.type !== 'person' && f.k !== 'note').map(f => f.k) };
-  const pubSig = () => JSON.stringify([PB.on, PB.tok, PB.only, PB.drv, PB.cols, PB.reset]), pub0 = pubSig();      // (1.99.14) chỉ gửi link công khai khi đổi thật — trước đây lưu MỌI cài đặt (VD chọn bảng Kiến Task) từ bản bảng cũ trên máy là tắt / đổi mất link đang chạy
+  const pubSig = () => JSON.stringify([PB.on, PB.lock, PB.tok, PB.only, PB.drv, PB.cols, PB.reset]), pub0 = pubSig();      // (1.99.14) chỉ gửi link công khai khi đổi thật — trước đây lưu MỌI cài đặt (VD chọn bảng Kiến Task) từ bản bảng cũ trên máy là tắt / đổi mất link đang chạy
   const pubUrl = () => { if (!PB.tok) return ''; const bs = TRK.b.pubBase || ''; return /[\/?=]$/.test(bs) ? bs + PB.tok : bs + '?tb=' + PB.tok; };      // pubBase mới = https://kientre-internal.click/tb/ · cũ = link /exec
-  const pubH = () => '<label class="ck" style="display:flex;gap:8px;align-items:center;justify-content:flex-start;margin:0;font-size:13px"><input type="checkbox" id="trkPo"' + (PB.on ? ' checked' : '') + '>Bật link xem công khai — ai có link đều xem được, không cần tài khoản</label>' +
+  const pubH = () => '<label class="ck" style="display:flex;gap:8px;align-items:center;justify-content:flex-start;margin:0;font-size:13px"><input type="checkbox" id="trkPo"' + (PB.on ? ' checked' : '') + (PB.lock ? ' disabled title="Link đang khoá — mở khoá mới tắt được"' : '') + '>Bật link xem công khai — ai có link đều xem được, không cần tài khoản</label>' +
     (!PB.on ? '' : '<div class="trk-pub"><div class="trk-pub-l"><input class="inp" id="trkPu" readonly value="' + esc(pubUrl()) + '" aria-label="Link công khai"><button type="button" class="btn sm" data-pcp><i class="bi bi-copy"></i>Chép link</button>' +
-      '<button type="button" class="btn ghost sm" data-prs title="Link cũ hết hiệu lực ngay"><i class="bi bi-arrow-repeat"></i>Đổi link</button></div>' +
+      '<button type="button" class="btn sm trk-plk' + (PB.lock ? ' on' : '') + '" data-plk aria-pressed="' + !!PB.lock + '" title="' + (PB.lock ? 'Đang khoá: link cố định, không tắt / đổi được. Bấm để mở khoá' : 'Khoá link: giữ cố định để gửi giáo vụ một lần, không ai lỡ tay tắt hay đổi') + '"><i class="bi ' + (PB.lock ? 'bi-lock-fill' : 'bi-unlock') + '"></i>' + (PB.lock ? 'Đã khoá' : 'Khoá link') + '</button>' +
+      '<button type="button" class="btn ghost sm" data-prs' + (PB.lock ? ' disabled title="Mở khoá mới đổi được link"' : ' title="Link cũ hết hiệu lực ngay"') + '><i class="bi bi-arrow-repeat"></i>Đổi link</button></div>' +
+      (PB.lock ? '<p class="trk-hint trk-plk-h"><i class="bi bi-lock-fill"></i> Link đã khoá: luôn bật, không đổi — gửi giáo vụ một lần là dùng mãi. Vẫn chỉnh được cột / dòng hiện ra.</p>' : '') +
       '<div class="trk-fg"><div class="fg"><label class="flabel" for="trkPon">Dòng hiện ra</label><select class="inp" id="trkPon"><option value="all"' + (PB.only === 'all' ? ' selected' : '') + '>Mọi dòng (trừ dòng huỷ) + trạng thái</option><option value="done"' + (PB.only === 'done' ? ' selected' : '') + '>Chỉ dòng đã Hoàn thành</option></select></div>' +
       '<div class="fg"><span class="flabel">Thư mục Drive</span><label class="ck" style="display:flex;gap:8px;align-items:center;font-size:13px;min-height:34px"><input type="checkbox" id="trkPdv"' + (PB.drv ? ' checked' : '') + (dr.folder ? '' : ' disabled') + '>' + (dr.folder ? 'Có nút “Mở thư mục tài liệu”' : 'Chưa cài thư mục Drive cho bảng') + '</label></div></div>' +
       '<div class="fg"><span class="flabel">Cột hiện ra</span><div class="trk-pub-c">' + b.fields.filter(f => !f.hide).map(f => '<button type="button" class="trk-pc" data-pc="' + esc(f.k) + '" aria-pressed="' + PB.cols.includes(f.k) + '">' + esc(f.t) + '</button>').join('') + '</div></div>' +
@@ -38276,7 +38308,7 @@ function trkBoardEdit(bid, focus) {
       const kbRead = () => { const L = mm.el.querySelectorAll('[data-kb]'), o = {}; if (!L.length) return (b.taskLink && b.taskLink.pid === R('#trkEt').value && b.taskLink.map) || {}; L.forEach(x => { if (x.value) o[x.dataset.kb] = x.value; }); return o; };
       const pl = { id: b.id, name: R('#trkEn').value.trim() || b.name, folder: R('#trkEf').value, color: R('#trkEc').value, desc: R('#trkEd').value, view: R('#trkEv').value, members: memL(), leads: P.l, roles: steps.reduce((o, x) => { if ((P.r[x.id] || []).length) o[x.id] = P.r[x.id].slice(); return o; }, {}),
         steps: steps, taskLink: { pid: R('#trkEt').value, map: kbRead() }, drive: { folder: R('#trkEdf').value.trim(), path: R('#trkEdp').value.trim(), tpl: R('#trkEdt').value.trim(), name: R('#trkEdn').value.trim(), done: R('#trkEdd').value, grant: R('#trkEdg').checked ? 1 : 0 },
-        pub: { on: PB.on, tok: PB.tok, reset: PB.reset, only: PB.only, drv: PB.drv, cols: PB.cols } };
+        pub: { on: PB.on, lock: PB.lock, tok: PB.tok, reset: PB.reset, only: PB.only, drv: PB.drv, cols: PB.cols } };
       const pubCh = pubSig() !== pub0; if (!pubCh) delete pl.pub;
       /* (1.99.5) đổi ngay trên máy rồi lưu ngầm (hàng đợi giữ lệnh khi mạng chậm / tắt trang) — máy chủ trả bảng mới thì thay */
       const k = TRK.b.boards.findIndex(x => x.id === b.id), old = TRK.b.boards[k];
@@ -38292,7 +38324,8 @@ function trkBoardEdit(bid, focus) {
     if (t.matches('[data-sadd]')) { readAll(); let n = steps.length + 1; while (steps.some(s => s.id === 's' + n)) n++; steps.splice(steps.length - 1, 0, { id: 's' + n, t: 'Bước mới', days: 2 }); $('#trkEs', m.el).innerHTML = stepsH(); $('#trkMem', m.el).outerHTML = ppl(); }
     else if (t.matches('[data-sx]')) { readAll(); steps.splice(Number(t.dataset.sx), 1); $('#trkEs', m.el).innerHTML = stepsH(); $('#trkMem', m.el).outerHTML = ppl(); }
     else if (t.matches('[data-pcp]')) { const u = pubUrl(); (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(() => toast('Đã chép link — bấm Lưu để link chạy', 'ok', 2000), () => { const i = $('#trkPu', m.el); i.select(); toast('Bấm Ctrl/⌘ + C để chép', 'info'); }); }
-    else if (t.matches('[data-prs]')) { PB.tok = mkTok(); PB.reset = 1; $('#trkPub', m.el).innerHTML = pubH(); toast('Đã đổi link — bấm Lưu để link cũ hết hiệu lực', 'ok', 2500); }
+    else if (t.matches('[data-plk]')) { PB.lock = PB.lock ? 0 : 1; $('#trkPub', m.el).innerHTML = pubH(); toast(PB.lock ? 'Đã khoá link — bấm Lưu để giữ cố định' : 'Đã mở khoá — bấm Lưu; sau đó mới tắt / đổi được link', 'ok', 2200); }
+    else if (t.matches('[data-prs]')) { if (PB.lock) return; PB.tok = mkTok(); PB.reset = 1; $('#trkPub', m.el).innerHTML = pubH(); toast('Đã đổi link — bấm Lưu để link cũ hết hiệu lực', 'ok', 2500); }
     else if (t.matches('[data-pc]')) { const k = t.dataset.pc; PB.cols = PB.cols.includes(k) ? PB.cols.filter(x => x !== k) : b.fields.filter(f => f.k === k || PB.cols.includes(f.k)).map(f => f.k); t.setAttribute('aria-pressed', PB.cols.includes(k)); }
     else if (t.matches('[data-prm]')) { const e = t.dataset.prm; P.m = P.m.filter(x => x !== e); P.l = P.l.filter(x => x !== e); Object.keys(P.r).forEach(k => { P.r[k] = P.r[k].filter(x => x !== e); }); $('#trkMem', m.el).outerHTML = ppl(); }
     else if (t.matches('[data-role]')) { const e = t.dataset.e, k = t.dataset.role, on = !has(e, k);

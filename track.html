@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <link rel="preconnect" href="https://script.google.com">
+  <link rel="preconnect" href="https://script.googleusercontent.com">
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <meta name="theme-color" content="#FFFFFF">
+  <script>window.google = { script: { run: (function mk(ok, ko) { return new Proxy({}, { get: function (_, k) {
+    if (k === "withSuccessHandler") return function (f) { return mk(f, ko); }; if (k === "withFailureHandler") return function (f) { return mk(ok, f); };
+    return function () { var a = [].slice.call(arguments), n = 0, go = function () { n++; fetch("https://script.google.com/macros/s/AKfycbxKXWv9Jg4KnV2ydW9tXWEsZsJIy1Ai07aHrY-cqF1i0t-RYl7xEcjsv2HuNtLC_7c/exec", { method: "POST", redirect: "follow", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ fn: a[0], p: a[1] || {}, t: "" }) })
+      .then(function (r) { if (!r.ok) throw Object.assign(new Error("Máy chủ trả lỗi " + r.status + " — tải lại trang để thử lại"), { again: r.status >= 500 }); return r.text().then(function (x) { try { return JSON.parse(x); } catch (er) { throw Object.assign(new Error("bad json"), { again: 1 }); } }); })
+      .then(function (r) { if (ok) ok(r); }, function (e) { var net = e && (e.again || /fetch|network|load failed/i.test(e.message || ""));
+        if (net && n < 3 && a[0] !== "sharePrint" && a[0] !== "bookShareSubmit") { console.warn("máy chủ chậm / lỗi mạng → gửi lại lần " + (n + 1), a[0], e); return setTimeout(go, 1500 * n); }
+        if (ko) ko(net ? new Error("Máy chủ Google đang chậm hoặc mất mạng — bấm Thử lại") : e); }); }; go(); };
+  } }); })(null, null) } };</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Kiến Tracking</title>
+<!-- (1.99.14) LINK CÔNG KHAI KIẾN TRACKING trên tên miền: …/tb/<mã> (404.html → head.js chuyển sang đây). Không cần tài khoản.
+     Hiện ngay bản đã xem lần trước trên máy này, đồng thời hỏi máy chủ bản mới (trackPubOpen — lệnh công khai, máy chủ cất bản dựng 10 phút).
+     Giao diện (CSS + HTML + script tìm / tải CSV) do máy chủ trả về → trang /exec?tb= cũ và trang này luôn giống nhau. -->
+<style>
+body{margin:0;font:14px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#0E1B33;background:#F4F7FC}
+.ld{display:flex;flex-direction:column;align-items:center;gap:14px;margin:18vh auto 0;color:#64748B;font-size:13px}
+.ld i{width:28px;height:28px;border-radius:50%;border:3px solid #D5DCE8;border-top-color:#2338B0;animation:sp .8s linear infinite}
+.err{max-width:520px;margin:60px auto;text-align:center;padding:0 20px;color:#475569}.err button{margin-top:12px;height:36px;padding:0 16px;border-radius:9px;border:1px solid #D5DCE8;background:#fff;font:inherit;font-weight:600;cursor:pointer}
+.upd{position:fixed;right:14px;bottom:14px;padding:6px 12px;border-radius:999px;background:#0E1B33;color:#fff;font-size:12px;opacity:.85}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media (prefers-color-scheme:dark){body{background:#0B1220;color:#E2E8F0}}
+</style>
+</head>
+<body>
+<div id="app"><div class="ld"><i></i>Đang mở bảng…</div></div>
+<script>
+(function () {
+  var Q = new URLSearchParams(location.search), T = (Q.get('t') || (/^\/tb\/([A-Za-z0-9]+)/.exec(location.pathname) || [])[1] || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 40);
+  if (T) try { history.replaceState(null, '', '/tb/' + T); } catch (e) {}
+  var K = 'trkpub:' + T, app = document.getElementById('app'), shown = false;
+  function show(o) {
+    if (!o || !o.html) return;
+    var qi = document.getElementById('q'), qv = qi ? qi.value : '';
+    document.title = o.title || 'Kiến Tracking';
+    var st = document.getElementById('pcss'); if (!st) { st = document.createElement('style'); st.id = 'pcss'; document.head.appendChild(st); } if (o.css) st.textContent = o.css;
+    app.innerHTML = o.html; shown = true;
+    if (o.js && o.csv) try { (new Function('C', 'N', o.js + ';trkPubWire(C,N);'))(o.csv, o.title || 'Kiến Tracking'); } catch (e) { console.warn(e); }
+    var q2 = document.getElementById('q'); if (q2 && qv) { q2.value = qv; q2.dispatchEvent(new Event('input')); }
+  }
+  function fail(msg) { if (shown) return; app.innerHTML = '<div class="err"><p>' + String(msg || 'Không mở được bảng').replace(/[&<>]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]; }) + '</p><button type="button" onclick="location.reload()">Thử lại</button></div>'; }
+  if (!T) return fail('Link thiếu mã bảng — nhờ người gửi link gửi lại.');
+  try { var c = JSON.parse(localStorage.getItem(K) || 'null'); if (c && c.html) { show(c); document.body.insertAdjacentHTML('beforeend', '<div class="upd" id="upd">Đang cập nhật…</div>'); } } catch (e) {}
+  google.script.run.withSuccessHandler(function (r) {
+    var u = document.getElementById('upd'); if (u) u.remove();
+    var d = r && r.ok ? r.data : null;
+    if (!d) return fail((r && r.error) || 'Máy chủ không phản hồi — thử lại');
+    try { if (d.gone) localStorage.removeItem(K); else localStorage.setItem(K, JSON.stringify(d)); } catch (e) {}
+    show(d);
+  }).withFailureHandler(function (e) { var u = document.getElementById('upd'); if (u) u.remove(); fail(e && e.message); }).api('trackPubOpen', { t: T }, '');
+})();
+</script>
+</body>
+</html>
