@@ -12,7 +12,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Kiến Trẻ">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <script>window.KT_EXEC = "https://script.google.com/macros/s/AKfycbxKXWv9Jg4KnV2ydW9tXWEsZsJIy1Ai07aHrY-cqF1i0t-RYl7xEcjsv2HuNtLC_7c/exec"; window.KT_API = "https://script.google.com/macros/s/AKfycbxKXWv9Jg4KnV2ydW9tXWEsZsJIy1Ai07aHrY-cqF1i0t-RYl7xEcjsv2HuNtLC_7c/exec"; window.KT_BUILD = "2026-12-10T20:43:35.619Z";</script>
+  <script>window.KT_EXEC = "https://script.google.com/macros/s/AKfycbxKXWv9Jg4KnV2ydW9tXWEsZsJIy1Ai07aHrY-cqF1i0t-RYl7xEcjsv2HuNtLC_7c/exec"; window.KT_API = "https://script.google.com/macros/s/AKfycbxKXWv9Jg4KnV2ydW9tXWEsZsJIy1Ai07aHrY-cqF1i0t-RYl7xEcjsv2HuNtLC_7c/exec"; window.KT_BUILD = "2026-12-10T23:11:51.279Z";</script>
   <script>
 /* Kiến Trẻ — APP CHẠY THẲNG TRÊN TÊN MIỀN (kientre-internal.click)
    Trang này là chính giao diện app (dựng từ src/ bằng tools/build-static.js), nằm trên GitHub Pages — không còn khung Apps Script:
@@ -36461,6 +36461,7 @@ function ktConnView(B) {
   .trk-plk.on{ background:color-mix(in srgb, var(--ok) 12%, transparent); color:var(--ok); border-color:color-mix(in srgb, var(--ok) 40%, transparent) } .trk-plk-h{ color:var(--ok); margin:0 } .trk-poff{ color:var(--warn); margin:6px 0 0; word-break:break-all }
   @media (max-width:560px){ .trk-pub-l{ flex-wrap:wrap } .trk-pub-l .inp{ flex-basis:100% } }
   .trk-pub-c{ display:flex; flex-wrap:wrap; gap:6px }
+  .trk-pj{ margin:0 } .trk-pj.on{ color:var(--accent) } .trk-pj i{ margin-right:2px }
   .trk-lay{ display:flex; flex-direction:column; gap:8px; padding:12px; border:1px solid var(--border); border-radius:12px; background:var(--surface-2) }
   .trk-lay-h{ display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; font-size:13px } .trk-lay-h .muted{ font-size:12px }
   .trk-tpl{ display:grid; grid-template-columns:92px 1fr auto; align-items:center; gap:8px }
@@ -38267,19 +38268,30 @@ function trkBoardEdit(bid, focus) {
   const stepsH = () => steps.map((s, i) => '<div class="r"><input class="inp" data-st="' + i + '" value="' + esc(s.t) + '" aria-label="Tên bước ' + (i + 1) + '"><input class="inp" type="number" min="0" data-sd="' + i + '" value="' + (s.days || 0) + '" aria-label="Số ngày" title="Số ngày làm bước"><button type="button" class="ibtn" data-sx="' + i + '" title="Bỏ bước"' + (steps.length <= 2 ? ' disabled' : '') + '><i class="bi bi-x-lg"></i></button></div>').join('') + (steps.length < 6 ? '<button type="button" class="btn ghost sm" data-sadd style="align-self:flex-start"><i class="bi bi-plus-lg"></i>Thêm bước</button>' : '');
   /* (1.99.6) LINK CÔNG KHAI: người không có tài khoản xem bảng (chỉ xem) + mở thư mục Drive. Mã link tạo ngay trên máy → hiện link liền, lưu ngầm cùng nút Lưu */
   const mkTok = () => Array.from(crypto.getRandomValues(new Uint8Array(24)), x => 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789'[x % 56]).join('');
-  const pb0 = b.pub || {}, PB = { on: pb0.on ? 1 : 0, lock: pb0.lock ? 1 : 0, tok: pb0.tok || '', reset: 0, only: pb0.only || 'all', drv: pb0.drv === undefined ? 1 : pb0.drv ? 1 : 0,
+  const pb0 = b.pub || {}, PB = { on: pb0.on ? 1 : 0, lock: pb0.lock ? 1 : 0, tok: pb0.tok || '', reset: 0, join: 0, fv: pb0.fv === 0 ? 0 : 1, only: pb0.only || 'all', drv: pb0.drv === undefined ? 1 : pb0.drv ? 1 : 0,
     cols: pb0.cols || b.fields.filter(f => !f.hide && f.type !== 'person' && f.k !== 'note').map(f => f.k) };
-  const pubSig = () => JSON.stringify([PB.on, PB.lock, PB.tok, PB.only, PB.drv, PB.cols, PB.reset]), pub0 = pubSig();      // (1.99.14) chỉ gửi link công khai khi đổi thật — trước đây lưu MỌI cài đặt (VD chọn bảng Kiến Task) từ bản bảng cũ trên máy là tắt / đổi mất link đang chạy
-  const pubUrl = () => { if (!PB.tok) return ''; const bs = TRK.b.pubBase || ''; return /[\/?=]$/.test(bs) ? bs + PB.tok : bs + '?tb=' + PB.tok; };      // pubBase mới = https://kientre-internal.click/tb/ · cũ = link /exec
+  const pubSig = () => JSON.stringify([PB.on, PB.lock, PB.tok, PB.only, PB.drv, PB.fv, PB.cols, PB.reset, PB.join]), pub0 = pubSig();      // (1.99.14) chỉ gửi link công khai khi đổi thật — trước đây lưu MỌI cài đặt (VD chọn bảng Kiến Task) từ bản bảng cũ trên máy là tắt / đổi mất link đang chạy
+  const pubUrl = () => { if (!PB.tok) return ''; const bs = TRK.b.pubBase || ''; return /[\/?=]$/.test(bs) ? bs + PB.tok : bs + '?tb=' + PB.tok; };
+  /* (1.99.16) dán link công khai của bảng khác vào ô link → dùng chung link (máy chủ kiểm: link phải của bảng mình quản lý) */
+  const pubPaste = i => { if (PB.lock) return; const v = String(i.value || '').trim(), tk = (/(?:\/tb\/|[?&]tb=|[?&]t=)([A-Za-z0-9]{24,40})/.exec(v) || /^([A-Za-z0-9]{24,40})$/.exec(v) || [])[1];
+    if (!v || tk === PB.tok) { i.value = pubUrl(); return; }
+    if (!tk) { i.value = pubUrl(); return toast('Không nhận ra link — dán đúng link công khai dạng …/tb/<mã> của bảng kia', 'warn', 3500); }
+    PB.tok = tk; PB.join = tk !== pb0.tok ? 1 : 0; PB.reset = PB.join; $('#trkPub', m.el).innerHTML = pubH();
+    if (PB.join) toast('Bấm Lưu để bảng này dùng chung link — trang công khai sẽ có thêm tab cho bảng này', 'ok', 3500); };      // pubBase mới = https://kientre-internal.click/tb/ · cũ = link /exec
   const pubH = () => '<label class="ck" style="display:flex;gap:8px;align-items:center;justify-content:flex-start;margin:0;font-size:13px"><input type="checkbox" id="trkPo"' + (PB.on ? ' checked' : '') + (PB.lock ? ' disabled title="Link đang khoá — mở khoá mới tắt được"' : '') + '>Bật link xem công khai — ai có link đều xem được, không cần tài khoản</label>' +
-    (!PB.on ? (PB.tok ? '<p class="trk-hint trk-poff"><i class="bi bi-pause-circle-fill"></i> Link <b>' + esc(pubUrl()) + '</b> đang <b>TẮT</b> — ai mở sẽ thấy “Link đang tạm tắt”. Tích ô trên rồi bấm Lưu là link này chạy lại, không cần gửi link mới.</p>' : '') : '<div class="trk-pub"><div class="trk-pub-l"><input class="inp" id="trkPu" readonly value="' + esc(pubUrl()) + '" aria-label="Link công khai"><button type="button" class="btn sm" data-pcp><i class="bi bi-copy"></i>Chép link</button>' +
+    (!PB.on ? (PB.tok ? '<p class="trk-hint trk-poff"><i class="bi bi-pause-circle-fill"></i> Link <b>' + esc(pubUrl()) + '</b> đang <b>TẮT</b> — ai mở sẽ thấy “Link đang tạm tắt”. Tích ô trên rồi bấm Lưu là link này chạy lại, không cần gửi link mới.</p>' : '') : '<div class="trk-pub"><div class="trk-pub-l"><input class="inp" id="trkPu"' + (PB.lock ? ' readonly' : '') + ' value="' + esc(pubUrl()) + '" aria-label="Link công khai — dán link của bảng khác vào đây để dùng chung" title="' + (PB.lock ? 'Link đang khoá' : 'Dán link công khai của bảng khác vào đây → hai bảng dùng chung một link') + '" spellcheck="false"><button type="button" class="btn sm" data-pcp><i class="bi bi-copy"></i>Chép link</button>' +
       '<button type="button" class="btn sm trk-plk' + (PB.lock ? ' on' : '') + '" data-plk aria-pressed="' + !!PB.lock + '" title="' + (PB.lock ? 'Đang khoá: link cố định, không tắt / đổi được. Bấm để mở khoá' : 'Khoá link: giữ cố định để gửi giáo vụ một lần, không ai lỡ tay tắt hay đổi') + '"><i class="bi ' + (PB.lock ? 'bi-lock-fill' : 'bi-unlock') + '"></i>' + (PB.lock ? 'Đã khoá' : 'Khoá link') + '</button>' +
       '<button type="button" class="btn ghost sm" data-prs' + (PB.lock ? ' disabled title="Mở khoá mới đổi được link"' : ' title="Link cũ hết hiệu lực ngay"') + '><i class="bi bi-arrow-repeat"></i>Đổi link</button></div>' +
       (PB.lock ? '<p class="trk-hint trk-plk-h"><i class="bi bi-lock-fill"></i> Link đã khoá: luôn bật, không đổi — gửi giáo vụ một lần là dùng mãi. Vẫn chỉnh được cột / dòng hiện ra.</p>' : '') +
+      /* (1.99.16) DÙNG CHUNG LINK: dán link công khai của bảng khác vào ô link → các bảng chung một link, trang công khai hiện mỗi bảng một tab ở thanh bên */
+      (PB.join ? '<p class="trk-hint trk-pj on"><i class="bi bi-link-45deg"></i> Bảng này sẽ <b>dùng chung link</b> vừa dán — bấm Lưu. Trang công khai hiện mỗi bảng một tab bên trái, không cần gửi thêm link.</p>'
+        : (pb0.with || []).length && PB.tok === pb0.tok ? '<p class="trk-hint trk-pj on"><i class="bi bi-collection"></i> Đang dùng chung link với: <b>' + esc(pb0.with.join(', ')) + '</b> — trang công khai hiện mỗi bảng một tab. Bấm Đổi link để tách riêng.</p>'
+        : PB.lock ? '' : '<p class="trk-hint trk-pj"><i class="bi bi-collection"></i> Muốn gửi một link cho nhiều bảng? Mở Cài đặt của bảng kia, chép link, rồi <b>dán vào ô link ở trên</b> và bấm Lưu.</p>') +
       '<div class="trk-fg"><div class="fg"><label class="flabel" for="trkPon">Dòng hiện ra</label><select class="inp" id="trkPon"><option value="all"' + (PB.only === 'all' ? ' selected' : '') + '>Mọi dòng (trừ dòng huỷ) + trạng thái</option><option value="done"' + (PB.only === 'done' ? ' selected' : '') + '>Chỉ dòng đã Hoàn thành</option></select></div>' +
-      '<div class="fg"><span class="flabel">Thư mục Drive</span><label class="ck" style="display:flex;gap:8px;align-items:center;font-size:13px;min-height:34px"><input type="checkbox" id="trkPdv"' + (PB.drv ? ' checked' : '') + (dr.folder ? '' : ' disabled') + '>' + (dr.folder ? 'Có nút “Mở thư mục tài liệu”' : 'Chưa cài thư mục Drive cho bảng') + '</label></div></div>' +
+      '<div class="fg"><span class="flabel">Tệp &amp; thư mục Drive</span><label class="ck" style="display:flex;gap:8px;align-items:center;justify-content:flex-start;margin:0;font-size:13px;min-height:30px"><input type="checkbox" id="trkPfv"' + (PB.fv ? ' checked' : '') + '>Xem tệp ngay trên trang (không phải mở Drive, không phải xin quyền)</label>' +
+        '<label class="ck" style="display:flex;gap:8px;align-items:center;justify-content:flex-start;margin:0;font-size:13px;min-height:30px"><input type="checkbox" id="trkPdv"' + (PB.drv ? ' checked' : '') + (dr.folder ? '' : ' disabled') + '>' + (dr.folder ? 'Có nút “Mở thư mục tài liệu”' : 'Chưa cài thư mục Drive cho bảng') + '</label></div></div>' +
       '<div class="fg"><span class="flabel">Cột hiện ra</span><div class="trk-pub-c">' + b.fields.filter(f => !f.hide).map(f => '<button type="button" class="trk-pc" data-pc="' + esc(f.k) + '" aria-pressed="' + PB.cols.includes(f.k) + '">' + esc(f.t) + '</button>').join('') + '</div></div>' +
-      '<p class="trk-hint">Chỉ xem, không sửa. Không hiện email; cột Người chỉ hiện tên. Thư mục Drive chuyển sang “ai có link cũng xem” khi bật nút thư mục, tắt link thì trả lại riêng tư. Tắt hoặc Đổi link → link cũ hết hiệu lực ngay.</p></div>');
+      '<p class="trk-hint">Chỉ xem, không sửa. Không hiện email; cột Người chỉ hiện tên. Thư mục Drive của bảng chuyển sang “ai có link cũng xem” khi bật xem tệp hoặc nút thư mục, tắt link thì trả lại riêng tư. Tắt hoặc Đổi link → link cũ hết hiệu lực ngay.</p></div>');
   const m = modal({ title: 'Cài đặt bảng · ' + b.name, icon: 'bi-gear', size: 'lg', body: '<div class="stack">' +
       '<div class="trk-fg"><div class="fg"><label class="flabel" for="trkEn">Tên bảng</label><input class="inp" id="trkEn" value="' + esc(b.name) + '"></div><div class="fg"><label class="flabel" for="trkEf">Thư mục</label><input class="inp" id="trkEf" value="' + esc(b.folder) + '"></div>' +
         '<div class="fg"><label class="flabel" for="trkEc">Màu</label><input class="inp" id="trkEc" type="color" value="' + esc(b.color) + '" style="padding:2px;height:34px"></div>' +
@@ -38308,8 +38320,8 @@ function trkBoardEdit(bid, focus) {
       const kbRead = () => { const L = mm.el.querySelectorAll('[data-kb]'), o = {}; if (!L.length) return (b.taskLink && b.taskLink.pid === R('#trkEt').value && b.taskLink.map) || {}; L.forEach(x => { if (x.value) o[x.dataset.kb] = x.value; }); return o; };
       const pl = { id: b.id, name: R('#trkEn').value.trim() || b.name, folder: R('#trkEf').value, color: R('#trkEc').value, desc: R('#trkEd').value, view: R('#trkEv').value, members: memL(), leads: P.l, roles: steps.reduce((o, x) => { if ((P.r[x.id] || []).length) o[x.id] = P.r[x.id].slice(); return o; }, {}),
         steps: steps, taskLink: { pid: R('#trkEt').value, map: kbRead() }, drive: { folder: R('#trkEdf').value.trim(), path: R('#trkEdp').value.trim(), tpl: R('#trkEdt').value.trim(), name: R('#trkEdn').value.trim(), done: R('#trkEdd').value, grant: R('#trkEdg').checked ? 1 : 0 },
-        pub: { v: 2, on: PB.on, lock: PB.lock, tok: PB.tok, reset: PB.reset, only: PB.only, drv: PB.drv, cols: PB.cols } };
-      const pubCh = pubSig() !== pub0; if (!pubCh) delete pl.pub;
+        pub: { v: 2, on: PB.on, lock: PB.lock, tok: PB.tok, reset: PB.reset, join: PB.join, only: PB.only, drv: PB.drv, fv: PB.fv, cols: PB.cols } };
+      const pubCh = pubSig() !== pub0 || !!(PB.on && PB.fv && !pb0.sh && dr.folder); if (!pubCh) delete pl.pub;      // (1.99.16) link đang bật mà thư mục chưa mở quyền xem → lưu là mở luôn
       /* (1.99.5) đổi ngay trên máy rồi lưu ngầm (hàng đợi giữ lệnh khi mạng chậm / tắt trang) — máy chủ trả bảng mới thì thay */
       const k = TRK.b.boards.findIndex(x => x.id === b.id), old = TRK.b.boards[k];
       TRK.b.boards[k] = Object.assign({}, old, { name: pl.name, folder: pl.folder, color: pl.color, desc: pl.desc, view: pl.view, members: pl.members.slice(), leads: pl.leads.slice(), roles: pl.roles, steps: steps.map(x => Object.assign({}, x)), taskLink: pl.taskLink.pid ? Object.assign({ pid: pl.taskLink.pid }, Object.keys(pl.taskLink.map).length ? { map: pl.taskLink.map } : {}) : null, drive: pl.drive, hasDrive: /[-\w]{25,}/.test(pl.drive.folder) ? 1 : 0, pub: pubCh ? Object.assign({}, PB, { url: pubUrl() }) : old.pub });
@@ -38356,10 +38368,12 @@ function trkBoardEdit(bid, focus) {
   m.el.addEventListener('click', e => { const c = e.target.closest('[data-cpme]'); if (c) navigator.clipboard && navigator.clipboard.writeText(c.dataset.cpme).then(() => toast('Đã chép ' + c.dataset.cpme, 'ok', 1600)); });
   dchk();
   trkTplBind(m.el, b);
+  m.el.addEventListener('paste', e => { if (e.target.id === 'trkPu') setTimeout(() => pubPaste(e.target), 0); });
   m.el.addEventListener('change', e => { const t = e.target;
     if (t.id === 'trkEdf') return dchk();
     if (t.id === 'trkPo') { PB.on = t.checked ? 1 : 0; if (PB.on && !PB.tok) { PB.tok = mkTok(); PB.reset = 1; } $('#trkPub', m.el).innerHTML = pubH(); return; }
-    if (t.id === 'trkPon') { PB.only = t.value; return; } if (t.id === 'trkPdv') { PB.drv = t.checked ? 1 : 0; return; }
+    if (t.id === 'trkPon') { PB.only = t.value; return; } if (t.id === 'trkPdv') { PB.drv = t.checked ? 1 : 0; return; } if (t.id === 'trkPfv') { PB.fv = t.checked ? 1 : 0; return; }
+    if (t.id === 'trkPu') return pubPaste(t);
   });
   if (!TRK.people && b.boss) rpc('trackPeople', {}, { quiet: true }).then(L => { TRK.people = L; const i = $('#trkMem [data-padd]', m.el); if (i && document.activeElement === i) pdd(i, true); }).catch(() => {});
 }
