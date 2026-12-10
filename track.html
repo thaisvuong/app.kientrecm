@@ -19,7 +19,7 @@
 <meta name="robots" content="noindex">
 <title>Kiến Tracking</title>
 <!-- (1.99.14) LINK CÔNG KHAI KIẾN TRACKING trên tên miền: …/tb/<mã> (404.html → head.js chuyển sang đây). Không cần tài khoản.
-     Hiện ngay bản đã xem lần trước trên máy này, đồng thời hỏi máy chủ bản mới (trackPubOpen — lệnh công khai, máy chủ cất bản dựng 10 phút).
+     Hiện ngay bản đã xem lần trước trên máy này, đồng thời hỏi máy chủ bản mới (trackPubOpen — lệnh công khai, máy chủ cất bản dựng tới 6 giờ, dữ liệu đổi là dựng lại).
      Giao diện (CSS + HTML + script tìm / tải CSV) do máy chủ trả về → trang /exec?tb= cũ và trang này luôn giống nhau. -->
 <style>
 body{margin:0;font:14px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#0E1B33;background:#F4F7FC}
@@ -28,11 +28,18 @@ body{margin:0;font:14px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Rob
 .err{max-width:520px;margin:60px auto;text-align:center;padding:0 20px;color:#475569}.err button{margin-top:12px;height:36px;padding:0 16px;border-radius:9px;border:1px solid #D5DCE8;background:#fff;font:inherit;font-weight:600;cursor:pointer}
 .upd{position:fixed;right:14px;bottom:14px;padding:6px 12px;border-radius:999px;background:#0E1B33;color:#fff;font-size:12px;opacity:.85}
 @keyframes sp{to{transform:rotate(360deg)}}
+.sk{max-width:1100px;margin:0 auto;padding:22px 18px}.sk-h{display:flex;gap:12px;align-items:center;margin-bottom:16px}.sk-h b{width:220px;height:22px;border-radius:7px}.sk-h span{width:120px;height:14px;border-radius:6px}
+.sk-q{height:38px;border-radius:10px;margin-bottom:14px;max-width:420px}.sk-t div{height:40px;border-radius:8px;margin-bottom:6px}
+.sk-h b,.sk-h span,.sk-q,.sk-t div{background:linear-gradient(90deg,#E6EBF3 0%,#F1F4F9 50%,#E6EBF3 100%);background-size:200% 100%;animation:sh 1.2s ease-in-out infinite}
+.sk-m{display:flex;gap:10px;align-items:center;justify-content:center;color:#64748B;font-size:13px;margin-top:18px}.sk-m i{width:16px;height:16px;border-radius:50%;border:2px solid #D5DCE8;border-top-color:#2338B0;animation:sp .8s linear infinite;flex:none}
+@keyframes sh{to{background-position:-200% 0}}
+@media (prefers-color-scheme:dark){.sk-h b,.sk-h span,.sk-q,.sk-t div{background:linear-gradient(90deg,#162033 0%,#1E293D 50%,#162033 100%);background-size:200% 100%}.sk-m i{border-color:#334155;border-top-color:#8EA2FF}}
 @media (prefers-color-scheme:dark){body{background:#0B1220;color:#E2E8F0}}
 </style>
 </head>
 <body>
-<div id="app"><div class="ld"><i></i>Đang mở bảng…</div></div>
+<div id="app"><div class="sk" aria-busy="true"><div class="sk-h"><b></b><span></span></div><div class="sk-q"></div><div class="sk-t"><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div></div>
+<p class="sk-m"><i></i><span id="skm">Đang tải bảng… lần đầu mất vài giây, lần sau mở tức thì trên máy này.</span></p></div></div>
 <script>
 (function () {
   var Q = new URLSearchParams(location.search), T = (Q.get('t') || (/^\/tb\/([A-Za-z0-9]+)/.exec(location.pathname) || [])[1] || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 40);
@@ -50,6 +57,7 @@ body{margin:0;font:14px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Rob
   function fail(msg) { if (shown) return; app.innerHTML = '<div class="err"><p>' + String(msg || 'Không mở được bảng').replace(/[&<>]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]; }) + '</p><button type="button" onclick="location.reload()">Thử lại</button></div>'; }
   if (!T) return fail('Link thiếu mã bảng — nhờ người gửi link gửi lại.');
   try { var c = JSON.parse(localStorage.getItem(K) || 'null'); if (c && c.html) { show(c); document.body.insertAdjacentHTML('beforeend', '<div class="upd" id="upd">Đang cập nhật…</div>'); } } catch (e) {}
+  var t0 = Date.now(), tick = setInterval(function () { var m = document.getElementById('skm'); if (!m) return clearInterval(tick); var s = Math.round((Date.now() - t0) / 1000); if (s >= 8) m.textContent = 'Máy chủ Google đang chậm — vẫn đang tải (' + s + ' giây)…'; }, 1000);
   google.script.run.withSuccessHandler(function (r) {
     var u = document.getElementById('upd'); if (u) u.remove();
     var d = r && r.ok ? r.data : null;
