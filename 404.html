@@ -12,7 +12,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Kiến Trẻ">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <script>window.KT_EXEC = "https://script.google.com/macros/s/AKfycbxKXWv9Jg4KnV2ydW9tXWEsZsJIy1Ai07aHrY-cqF1i0t-RYl7xEcjsv2HuNtLC_7c/exec"; window.KT_API = "https://script.google.com/macros/s/AKfycbxKXWv9Jg4KnV2ydW9tXWEsZsJIy1Ai07aHrY-cqF1i0t-RYl7xEcjsv2HuNtLC_7c/exec"; window.KT_BUILD = "2026-12-13T04:26:24.622Z";</script>
+  <script>window.KT_EXEC = "https://script.google.com/macros/s/AKfycbxKXWv9Jg4KnV2ydW9tXWEsZsJIy1Ai07aHrY-cqF1i0t-RYl7xEcjsv2HuNtLC_7c/exec"; window.KT_API = "https://script.google.com/macros/s/AKfycbxKXWv9Jg4KnV2ydW9tXWEsZsJIy1Ai07aHrY-cqF1i0t-RYl7xEcjsv2HuNtLC_7c/exec"; window.KT_BUILD = "2026-12-13T07:05:18.084Z";</script>
   <script>
 /* Kiến Trẻ — APP CHẠY THẲNG TRÊN TÊN MIỀN (kientre-internal.click)
    Trang này là chính giao diện app (dựng từ src/ bằng tools/build-static.js), nằm trên GitHub Pages — không còn khung Apps Script:
@@ -5653,6 +5653,15 @@ span.fbt-ph .kph, span.kt-ph .kph{ height:auto !important; align-self:flex-start
 .insx-ab{ display:inline-flex; align-items:center; gap:4px; border:1px solid var(--border); background:var(--surface); color:var(--ink-2); border-radius:999px; padding:3px 9px; font-size:11.5px; font-weight:600; cursor:pointer; white-space:nowrap }
 .insx-ab:hover{ color:var(--ink); border-color:var(--border-strong) } .insx-ab{ padding:5px 10px; min-height:30px; transition:background .12s, border-color .12s; touch-action:manipulation } .insx-ab:active{ background:var(--surface-2) }      /* (1.95.2) bấm có phản hồi ngay · (1.95.3) không co / dịch nút */ .insx-ab.on{ background:color-mix(in srgb, var(--ok) 13%, transparent); color:var(--ok); border-color:transparent }
 .ktl-chip i{ color:var(--brand-600, #2F45C8) }
+
+/* (1.99.17) Đổi tên hàng loạt trong Thư viện — bảng xem trước tên cũ → tên mới */
+.br-p{ border:1px solid var(--border); border-radius:10px; padding:10px; background:var(--surface-2); max-height:300px; overflow:auto }
+.br-h{ font-size:13px; margin-bottom:6px }
+.br-l{ display:flex; flex-direction:column; gap:4px }
+.br-r{ display:flex; align-items:center; gap:8px; font-size:12.5px; min-width:0 }
+.br-r > i{ color:var(--muted); flex:none } .br-r .bi-arrow-right{ font-size:11px }
+.br-o{ color:var(--muted); text-decoration:line-through; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1 1 42% }
+.br-n{ color:var(--ink); font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1 1 42% }
 </style>
 
   <style>
@@ -10501,6 +10510,7 @@ function folderMenu(anchor, scope, pt) {
     { t: 'Mở trên Google Drive', i: 'bi-box-arrow-up-right', fn: () => window.open(folderUrl(dz), '_blank'), hidden: !dz || !can('download') },
     { t: 'Quyền xem thư mục…', d: 'Công khai cho mọi người · hoặc chỉ một số vai trò', i: 'bi-shield-lock', fn: () => accessDlg(IX.src[scope] ? rootKey(scope) : scope, IX.src[scope] ? 'root' : 'dir', scopeName(scope)), hidden: !can('sources.manage') || !scope },
     { t: 'Đổi tên…', d: 'Đổi luôn tên trên Google Drive', i: 'bi-input-cursor-text', fn: () => libRenameDlg('dir', scope), hidden: !scope || !IX.dirs[scope] || !canRenameDir(scope) },      // (1.88)
+    { t: 'Đổi tên hàng loạt…', d: 'Tìm & thay một cụm chữ trong tên các thư mục / tài liệu bên trong', i: 'bi-input-cursor', fn: () => libBulkRenameDlg(scope), hidden: !scope || !(LIBDEL.all || can('sources.manage') || LIBDEL.dirs.size) },      // (1.99.17)
     { t: 'Sao chép mã thư mục', d: 'Dùng khi gắn vào chương trình', i: 'bi-hash', fn: () => copyText(dz, 'Đã sao chép mã thư mục'), hidden: !dz || !can('sources.manage') },
     scope ? '-' : null,
     { t: 'Ẩn khỏi Thư viện của tôi', d: 'Chỉ ẩn với riêng bạn — hiện lại ở nút con mắt của khung Thư mục', i: 'bi-eye-slash', fn: () => libHideAsk(scope), hidden: !scope }      // (1.39.1)
@@ -10558,16 +10568,76 @@ function libRenameDlg(kind, id) {
   try { i.setSelectionRange(0, ext ? old.length - ext.length : old.length); } catch (e) {}      // chọn sẵn phần tên, chừa đuôi .pdf
   i.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); m.btns[m.btns.length - 1].click(); } };
 }
+/* ══════════ (1.99.17) ĐỔI TÊN HÀNG LOẠT — tìm & thay một cụm chữ trong tên các mục BÊN TRONG một thư mục
+   VD bỏ cụm “(Chưa có nội dung)” khỏi tên hàng chục topic: gõ cụm cần tìm, để trống ô thay → xem trước từng dòng → Đổi.
+   Tên mới hiện ngay trên web; mỗi mục một lệnh lưu ngầm (queueRpc → libRename), hỏng mục nào thì tải lại chỉ mục. ══════════ */
+function libBulkTargets(scope, deep) {
+  const out = [], seen = {};
+  const walk = (key, g) => {
+    if (g > 60) return;
+    (IX.kids[key] || []).forEach(d => {
+      if (!seen[d.id]) { seen[d.id] = 1; if (canRenameDir(d.id)) out.push({ kind: 'dir', id: d.id, name: d.name }); }
+      if (deep) walk(d.id, g + 1);
+    });
+  };
+  walk(IX.src[scope] ? rootKey(scope) : scope, 0);
+  const inScope = f => { for (let k = f.fid, g = 0; k && g < 60; k = (IX.dirs[k] || {}).pid, g++) { if (k === scope) return true; if (!deep) return false; } return IX.src[scope] && f.sid === scope; };
+  (IX.files || []).forEach(f => { if (inScope(f) && canDelFile(f)) out.push({ kind: 'file', id: f.id, name: f.name }); });      // quyền xoá tệp = quyền sửa tệp trong thư mục đó
+  return out;
+}
+function libBulkRenameDlg(scope) {
+  const nameOf = scopeName(scope);
+  const m = modal({ title: 'Đổi tên hàng loạt · ' + nameOf, icon: 'bi-input-cursor', size: 'lg', body: '<div class="stack">' +
+      '<div class="small muted">Tìm một cụm chữ trong tên các thư mục / tài liệu bên trong “<b>' + esc(nameOf) + '</b>” rồi thay bằng cụm khác. Để trống ô “Thay bằng” là <b>xoá cụm đó</b> khỏi tên.</div>' +
+      '<div class="fg"><label class="flabel" for="brF">Tìm cụm chữ</label><input class="inp" id="brF" maxlength="120" placeholder="VD: (Chưa có nội dung)" autocomplete="off" spellcheck="false"></div>' +
+      '<div class="fg"><label class="flabel" for="brT">Thay bằng</label><input class="inp" id="brT" maxlength="120" placeholder="Để trống = xoá cụm" autocomplete="off" spellcheck="false"></div>' +
+      '<label class="chk"><input type="checkbox" id="brD" checked> Tìm cả trong thư mục con</label>' +
+      '<label class="chk"><input type="checkbox" id="brFi"> Đổi cả tên tài liệu (mặc định chỉ thư mục)</label>' +
+      '<div id="brP" class="br-p"></div></div>',
+    foot: [{ t: 'Huỷ', cls: 'ghost' }, { t: 'Đổi tên', i: 'bi-check2', cls: 'pri', fn: () => run() }] });
+  const V = () => ({ find: m.$('#brF').value, to: m.$('#brT').value, deep: m.$('#brD').checked, files: m.$('#brFi').checked });
+  let hits = [];
+  const calc = () => {
+    const v = V(), f = v.find;
+    hits = !f ? [] : libBulkTargets(scope, v.deep).filter(x => (v.files || x.kind === 'dir') && x.name.indexOf(f) >= 0)
+      .map(x => Object.assign({}, x, { to: x.name.split(f).join(v.to).replace(/\s{2,}/g, ' ').trim() }))
+      .filter(x => x.to && x.to !== x.name).slice(0, 300);
+    m.$('#brP').innerHTML = !f ? '<div class="small muted">Gõ cụm chữ cần tìm để xem trước.</div>'
+      : !hits.length ? '<div class="small muted">Không có mục nào chứa “' + esc(f) + '”.</div>'
+      : '<div class="br-h"><b>' + hits.length + ' mục</b> sẽ đổi tên' + (hits.length === 300 ? ' (chỉ hiện 300 mục đầu)' : '') + '</div><div class="br-l">' +
+        hits.slice(0, 40).map(x => '<div class="br-r"><i class="bi ' + (x.kind === 'dir' ? 'bi-folder-fill' : 'bi-file-earmark-text') + '"></i><span class="br-o">' + esc(x.name) + '</span><i class="bi bi-arrow-right"></i><span class="br-n">' + esc(x.to) + '</span></div>').join('') +
+        (hits.length > 40 ? '<div class="small muted">… và ' + (hits.length - 40) + ' mục nữa</div>' : '') + '</div>';
+    m.btns[m.btns.length - 1].disabled = !hits.length;
+  };
+  ['#brF', '#brT'].forEach(k => { m.$(k).oninput = debounce(calc, 150); });
+  ['#brD', '#brFi'].forEach(k => { m.$(k).onchange = calc; });
+  const run = () => {
+    if (!hits.length) return false;
+    const L = hits.slice();
+    L.forEach(x => { const o = x.kind === 'dir' ? IX.dirs[x.id] : IX.byId[x.id]; if (!o) return;
+      o.name = x.to; if (x.kind === 'file') { o.fn = fold(x.to); o.hay = fold([x.to, o.path, o.kind, o.grade, o.program, o.unit, (IX.src[o.sid] || {}).name].join(' ')); } });
+    refreshView();
+    toast('Đang đổi tên ' + L.length + ' mục — tên mới đã hiện, hệ thống lưu ngầm', 'ok');
+    let bad = 0;
+    Promise.all(L.map(x => queueRpc('libRename', { id: x.id, kind: x.kind, name: x.to }, { key: 'rn:' + x.id, label: 'Đổi tên · ' + x.to, merge: (a, b) => b }).catch(() => { bad++; })))
+      .then(() => { if (bad) toast(bad + ' mục không đổi được tên — đang tải lại danh sách', 'warn', 7000); reloadIndex().catch(() => {}); });
+  };
+  calc(); m.$('#brF').focus();
+}
 async function libDelFiles(L) {
   L = (L || []).filter(Boolean); if (!L.length) return;
   const nm = L.length === 1 ? '“' + L[0].name + '”' : L.length + ' tài liệu';
   if (!await ask('Xoá ' + nm + ' khỏi Thư viện?\nTệp được chuyển vào Thùng rác (và thùng rác Google Drive) — khôi phục được ở Thùng rác trong thời gian giữ.', { title: 'Xoá tài liệu', icon: 'bi-trash3', ok: 'Xoá', danger: 1 })) return;
-  let r; try { r = await rpc('libFileDelete', { ids: L.map(f => f.id) }); } catch (e) { return fail(e); }
-  (r.fail || []).forEach(x => toast('Không xoá được “' + x.name + '”: ' + x.err, 'err', 8000));
-  if (!(r.ok || []).length) return;
-  const gone = new Set(r.ok), here = S.route.match(/^file\/(.+)$/), back = here && gone.has(here[1]) ? IX.byId[here[1]] : null;
-  await reloadIndex();
+  /* (1.99.17) BỎ KHỎI DANH SÁCH NGAY — không bắt chờ Drive: tệp biến mất khỏi Thư viện liền, lệnh xoá gửi ngầm.
+     Máy chủ từ chối tệp nào thì báo và tải lại chỉ mục (tệp đó hiện lại). */
+  const ids = new Set(L.map(f => f.id)), here = S.route.match(/^file\/(.+)$/), back = here && ids.has(here[1]) ? IX.byId[here[1]] : null;
+  IX.files = (IX.files || []).filter(f => !ids.has(f.id)); ids.forEach(id => { delete IX.byId[id]; });
+  Object.keys(IX.byDir || {}).forEach(k => { IX.byDir[k] = (IX.byDir[k] || []).filter(f => !ids.has(f.id)); });
   if (back) go('library/' + (back.fid || back.sid)); else refreshView();
+  toast('Đã xoá ' + nm + ' — khôi phục được ở Thùng rác', 'ok');
+  queueRpc('libFileDelete', { ids: [...ids] }, { label: 'Xoá ' + nm })
+    .then(r => { (r && r.fail || []).forEach(x => toast('Không xoá được “' + x.name + '”: ' + x.err, 'err', 8000)); if (r && (r.fail || []).length) reloadIndex().catch(() => {}); })
+    .catch(e => { fail(e); reloadIndex().catch(() => {}); });
 }
 document.addEventListener('contextmenu', e => {
   const d = e.target.closest('.lib-view [data-dir], .lib-tree [data-scope]');
