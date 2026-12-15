@@ -150,10 +150,24 @@ body{margin:0}
 .tp-mtab{display:none}
 @media (max-width:900px){.tp{display:block}.tp-side{display:none}.tp-mtab{display:flex;gap:6px;overflow-x:auto;padding:10px 14px;background:var(--sf);border-bottom:1px solid var(--bd);position:sticky;top:0;z-index:5;scrollbar-width:none}
   .tp-mtab .tp-tab{width:auto;flex:none;margin:0;padding:6px 10px 6px 6px;border:1px solid var(--bd)}.tp-mtab .tp-tab .ic{width:24px;height:24px}.tp-mtab .tp-tab.on{border-color:var(--br2)}
-  .tp-top{padding:16px 16px 14px}.tp-body{padding:14px 14px 22px}.tp-h1{font-size:20px}.tp-acts{width:100%}.tp-acts .tp-btn{flex:1;justify-content:center}.tp-q{max-width:none;min-width:100%}
+  .tp-top{padding:16px 16px 14px}.tp-body{padding:14px 14px 22px}.tp-h1{font-size:20px}.tp-hrow{flex-wrap:nowrap}.tp-hrow > div:first-child{min-width:0}.tp-acts{flex:none}.tp-q{max-width:none;min-width:100%}
   .tp-pop{left:0!important;right:0;top:auto!important;bottom:0;width:100%;max-width:none;border-radius:18px 18px 0 0;max-height:82vh;animation:tpUp .18s ease-out}@keyframes tpUp{from{transform:translateY(30px);opacity:0}}
   .tp-pv{padding:0}.tp-pvb{border-radius:0}.tp-pvf{display:none}.tp-card{max-height:none}}
+.tp-lim{display:inline-flex;gap:7px;align-items:center;margin-top:10px;padding:5px 11px;border-radius:999px;background:var(--br1);color:var(--br9);font-size:12.5px;font-weight:700}.tp-lim svg{width:13px;height:13px}
 @media (max-width:560px){.tp-cards{grid-template-columns:1fr}.tp-prog i{width:80px}}
+/* (1.99.23) ĐIỆN THOẠI GỌN: nút đầu trang chỉ còn biểu tượng cạnh tiêu đề · tiến độ cuộn ngang một hàng · hàng công cụ: ô tìm + Lọc + Nhóm, dưới là số dòng + Bảng / Thẻ */
+@media (max-width:640px){
+  .tp-top{padding:14px 16px 12px}.tp-crumb{font-size:12px;margin-bottom:4px}.tp-h1{font-size:19px}
+  .tp-hrow{flex-wrap:nowrap;gap:10px}.tp-hrow > div:first-child{min-width:0}
+  .tp-acts{width:auto;flex:none;gap:6px}.tp-acts .tp-btn{flex:none;width:38px;padding:0;justify-content:center}
+  .tp-bl{display:none}
+  .tp-meta{gap:6px 12px;margin-top:8px}.tp-at{flex-basis:100%;font-size:12px;color:var(--mu2)}
+  .tp-steps{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -14px;padding:0 14px 2px}.tp-steps::-webkit-scrollbar{display:none}.tp-sp{flex:none;height:32px}
+  .tp-tools{display:grid;grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"q f g" "c c v";gap:8px 8px}
+  .tp-q{grid-area:q;min-width:0}.tp-tools [data-pop=f]{grid-area:f}.tp-tools [data-pop=g]{grid-area:g}.tp-sp2{display:none}.tp-cnt{grid-area:c;align-self:center}.tp-seg{grid-area:v;justify-self:end}
+  .tp-tools .tp-btn{width:38px;height:38px;padding:0;justify-content:center;position:relative}.tp-tools .tp-btn .bd{position:absolute;top:-5px;right:-5px}
+  .tp-seg button{height:32px;padding:0 10px}
+}
 @media print{.tp-side,.tp-tools,.tp-acts,.tp-steps,.tp-chips,.tp-mtab{display:none!important}.tp-card{max-height:none;overflow:visible;box-shadow:none}.tp{background:#fff}}
 </style>
 <script>
@@ -339,10 +353,11 @@ body{margin:0}
     var pct = n ? Math.round(nd * 100 / n) : 0;
     document.getElementById('tpHead').innerHTML = '<header class="tp-top" style="--bc:' + esc(b.color) + '"><div class="tp-crumb">' + (multi ? esc(D.title) + ' <span>›</span> ' + esc(b.name) : '<span class="tp-logo">' + I.kite + '</span>Kiến Tracking · trang chỉ xem') + '</div>' +
       '<div class="tp-hrow"><div><h1 class="tp-h1">' + esc(b.name) + '</h1>' + (b.desc ? '<p class="tp-desc">' + esc(b.desc) + '</p>' : '') +
-      '<div class="tp-meta"><span><span class="n">' + n + '</span> dòng</span>' + (b.only === 'done' ? '<span>chỉ dòng đã hoàn thành</span>' : '<span class="tp-prog"><span><span class="n">' + nd + '</span> hoàn thành</span><i><b style="width:' + pct + '%"></b></i>' + pct + '%</span>') +
-      (multi ? '' : '<span>Cập nhật ' + esc(D.at || '') + '</span>') + '</div></div>' +
-      '<div class="tp-acts">' + (b.drv ? '<a class="tp-btn" href="https://drive.google.com/drive/folders/' + esc(b.drv) + '" target="_blank" rel="noopener">' + I.folder + 'Thư mục tài liệu</a>' : '') +
-      '<button type="button" class="tp-btn" data-csv>' + I.dl + 'Tải CSV</button></div></div></header>';
+      '<div class="tp-meta"><span><span class="n">' + n + '</span> dòng</span>' + (b.only === 'done' ? '<span>chỉ dòng đã hoàn thành</span>' : b.only === 'open' ? '<span>chỉ dòng chưa xong</span>' : '<span class="tp-prog"><span><span class="n">' + nd + '</span> hoàn thành</span><i><b style="width:' + pct + '%"></b></i>' + pct + '%</span>') +
+      (multi ? '' : '<span class="tp-at">Cập nhật ' + esc(D.at || '') + '</span>') + '</div>' +
+      ((b.lim || []).length ? '<div class="tp-lim">' + I.filter + '<span>Đang xem: ' + b.lim.map(esc).join(' · ') + '</span></div>' : '') + '</div>' +
+      '<div class="tp-acts">' + (b.drv ? '<a class="tp-btn" href="https://drive.google.com/drive/folders/' + esc(b.drv) + '" target="_blank" rel="noopener" title="Thư mục tài liệu" aria-label="Thư mục tài liệu">' + I.folder + '<span class="tp-bl">Thư mục tài liệu</span></a>' : '') +
+      '<button type="button" class="tp-btn" data-csv title="Tải CSV phần đang xem" aria-label="Tải CSV">' + I.dl + '<span class="tp-bl">Tải CSV</span></button></div></div></header>';
   }
   function body(b) {
     var s = st(b), C = model(b), F = C.filter(function (c) { return facetable(b, c); }), nf = nF(s), vw = viewOf(s);
@@ -350,11 +365,11 @@ body{margin:0}
     var steps = stc ? facet(b, stc).map(function (o) { return '<button type="button" class="tp-sp' + (sf.indexOf(o.k) >= 0 ? ' on' : '') + '" data-qs="' + o.k + '" style="--c:' + stColor(b, Number(o.k)) + '" aria-pressed="' + (sf.indexOf(o.k) >= 0) + '"><i></i>' + esc(o.l) + '<em>' + o.n + '</em></button>'; }).join('') : '';
     var gc = s.grp && C.find(function (c) { return c.k === s.grp; });
     var html = (steps && (b.steps || []).length > 1 ? '<div class="tp-steps" aria-label="Lọc nhanh theo tiến độ">' + steps + '</div>' : '') +
-      '<div class="tp-tools"><label class="tp-q"><span class="tp-sr">Tìm trong bảng</span>' + I.search + '<input id="tpQ" type="search" placeholder="Tìm mã, tên, môn, tệp…" value="' + esc(s.q) + '" autocomplete="off">' + (s.q ? '<button type="button" data-qx aria-label="Xoá ô tìm">' + I.x + '</button>' : '') + '</label>' +
-      (F.length ? '<button type="button" class="tp-btn' + (nf ? ' on' : '') + '" data-pop="f">' + I.filter + 'Lọc' + (nf ? '<span class="bd">' + nf + '</span>' : '') + '</button>' : '') +
-      '<button type="button" class="tp-btn' + (gc ? ' on' : '') + '" data-pop="g">' + I.group + (gc ? 'Nhóm: ' + esc(gc.t) : 'Nhóm') + '</button>' +
+      '<div class="tp-tools"><label class="tp-q"><span class="tp-sr">Tìm trong bảng</span>' + I.search + '<input id="tpQ" type="search" placeholder="Tìm trong bảng" title="Tìm theo mã, tên, môn, tên tệp…" value="' + esc(s.q) + '" autocomplete="off">' + (s.q ? '<button type="button" data-qx aria-label="Xoá ô tìm">' + I.x + '</button>' : '') + '</label>' +
+      (F.length ? '<button type="button" class="tp-btn' + (nf ? ' on' : '') + '" data-pop="f" title="Lọc" aria-label="Lọc">' + I.filter + '<span class="tp-bl">Lọc</span>' + (nf ? '<span class="bd">' + nf + '</span>' : '') + '</button>' : '') +
+      '<button type="button" class="tp-btn' + (gc ? ' on' : '') + '" data-pop="g" title="' + (gc ? 'Nhóm theo ' + esc(gc.t) : 'Nhóm') + '" aria-label="Nhóm">' + I.group + '<span class="tp-bl">' + (gc ? 'Nhóm: ' + esc(gc.t) : 'Nhóm') + '</span></button>' +
       '<span class="tp-sp2"></span><span class="tp-cnt" id="tpCnt"></span>' +
-      '<span class="tp-seg" role="group" aria-label="Cách xem"><button type="button" data-vw="table" class="' + (vw === 'table' ? 'on' : '') + '" aria-pressed="' + (vw === 'table') + '">' + I.table + 'Bảng</button><button type="button" data-vw="card" class="' + (vw === 'card' ? 'on' : '') + '" aria-pressed="' + (vw === 'card') + '">' + I.cards + 'Thẻ</button></span></div>' +
+      '<span class="tp-seg" role="group" aria-label="Cách xem"><button type="button" data-vw="table" class="' + (vw === 'table' ? 'on' : '') + '" aria-pressed="' + (vw === 'table') + '" aria-label="Xem dạng bảng">' + I.table + '<span class="tp-bl">Bảng</span></button><button type="button" data-vw="card" class="' + (vw === 'card' ? 'on' : '') + '" aria-pressed="' + (vw === 'card') + '" aria-label="Xem dạng thẻ">' + I.cards + '<span class="tp-bl">Thẻ</span></button></span></div>' +
       '<div class="tp-chips" id="tpChips"></div><div id="tpList"></div>';
     document.getElementById('tpBody').innerHTML = html;
     list(b);
