@@ -12,7 +12,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Kiến Trẻ">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <script>window.KT_EXEC = "https://script.google.com/macros/s/AKfycbxKXWv9Jg4KnV2ydW9tXWEsZsJIy1Ai07aHrY-cqF1i0t-RYl7xEcjsv2HuNtLC_7c/exec"; window.KT_API = "https://script.google.com/macros/s/AKfycbxKXWv9Jg4KnV2ydW9tXWEsZsJIy1Ai07aHrY-cqF1i0t-RYl7xEcjsv2HuNtLC_7c/exec"; window.KT_BUILD = "2026-12-15T03:27:53.367Z";</script>
+  <script>window.KT_EXEC = "https://script.google.com/macros/s/AKfycbxKXWv9Jg4KnV2ydW9tXWEsZsJIy1Ai07aHrY-cqF1i0t-RYl7xEcjsv2HuNtLC_7c/exec"; window.KT_API = "https://script.google.com/macros/s/AKfycbxKXWv9Jg4KnV2ydW9tXWEsZsJIy1Ai07aHrY-cqF1i0t-RYl7xEcjsv2HuNtLC_7c/exec"; window.KT_BUILD = "2026-12-18T17:35:52.512Z";</script>
   <script>
 /* Kiến Trẻ — APP CHẠY THẲNG TRÊN TÊN MIỀN (kientre-internal.click)
    Trang này là chính giao diện app (dựng từ src/ bằng tools/build-static.js), nằm trên GitHub Pages — không còn khung Apps Script:
@@ -1195,7 +1195,7 @@ html[data-glass] .split{ left:calc(var(--tree-w, 280px) + 6px) }
 /* thẻ hàng chờ nổi */
 .lup-p{ position:fixed; right:16px; bottom:16px; z-index:70; width:min(380px, calc(100vw - 32px)); display:flex; flex-direction:column; gap:6px;
   padding:10px; border-radius:14px; background:var(--surface); border:1px solid var(--border); box-shadow:var(--sh-3); animation:fadeIn .16s ease }
-.lup-h{ display:flex; align-items:center; gap:8px; font-size:12.5px } .lup-h b{ font-size:12.5px } .lup-h > i{ color:var(--brand-600); font-size:15px }
+.lup-h{ display:flex; align-items:center; gap:8px; font-size:12.5px } .lup-h b{ font-size:12.5px } .lup-h > i{ color:var(--brand-600); font-size:15px } .lup-h .sp{ flex:1 }
 .lup-all{ display:flex; gap:6px; flex-wrap:wrap; padding:2px 2px 4px }
 .lup-l{ display:flex; flex-direction:column; gap:4px; max-height:46vh; overflow:auto }
 .lup-r{ display:flex; align-items:center; gap:8px; padding:6px 8px; border-radius:10px; background:var(--bg); position:relative; overflow:hidden }
@@ -7485,7 +7485,7 @@ const obTransient = e => !e.srv || e.code === 'BUSY' || /lock|khóa|khoá|quá l
 /* lệnh ghi gửi gộp được (máy chủ API.batch): nhiều lệnh liên tiếp đi chung MỘT lần gọi — kéo điền, đẩy lùi, duyệt nhiều buổi lưu nhanh hơn hẳn */
 const OB_BATCH = { classKnowDone: 1, classNote: 1, classSave: 1, classMine: 1, classStudent: 1, classStart: 1, classLcfg: 1, classLinkCfg: 1, classLinkCfgAll: 1, classAdd: 1, classRemove: 1, classDelete: 1, reqDecide: 1,
                    sessionSave: 1, sessionContent: 1, sessionApprove: 1, sessionOff: 1, sessionTaught: 1, sessionAdd: 1, sessionDelete: 1, sessionMark: 1, notifRead: 1,
-                   taskSave: 1, taskMove: 1, taskDelete: 1, taskProjectSave: 1, taskProjectDelete: 1, accessKick: 1, accessUp: 1 };      // accessKick (1.44.17): thêm / gỡ người xem liên tiếp đi chung một lần gọi
+                   taskSave: 1, taskMove: 1, taskDelete: 1, taskProjectSave: 1, taskProjectDelete: 1, trackRowSave: 1, trackRowStatus: 1, accessKick: 1, accessUp: 1 };      // accessKick (1.44.17): thêm / gỡ người xem liên tiếp đi chung một lần gọi
 /** lệnh it đã lưu xong (đang đứng đầu hàng đợi) */
 function obDone(it, r) {
   if (OB.q[0] === it) OB.q.shift(); else { const i = OB.q.indexOf(it); if (i >= 0) OB.q.splice(i, 1); }
@@ -16346,7 +16346,7 @@ async function driveSend(o) {
         throw Object.assign(new Error('Google từ chối (' + r.st + ')' + (m ? ': ' + m : '')), { final: /quota|storage|permission|insufficient/i.test(m) || r.st === 403 });
       }
     } catch (e) { if (e.final) throw e; console.warn('gửi thẳng không được → hỏi phiên rồi gửi tiếp qua máy chủ', e); meta = null; }
-    if (meta && meta.id) return rpc(o.api.finish, { up: b.up, fileId: meta.id, nonce: nonce }, { quiet: true });
+    if (meta && meta.id) { const fp = { up: b.up, fileId: meta.id, nonce: nonce }; return o.finish ? o.finish(fp, meta) : rpc(o.api.finish, fp, { quiet: true }); }      // (1.99.25) o.finish: người gọi tự xếp bước ghi vào hàng đợi ngầm (Kiến Tracking)
     const pr = await probe(b.up);      // có khi Google đã nhận đủ, chỉ mất phản hồi → ghi lại đúng file đó
     if (pr.done) return pr;
     up = pr.up; off = pr.up ? pr.next || 0 : 0;
@@ -16370,6 +16370,67 @@ async function driveSend(o) {
     if (r.done) return r; up = r.up; off = r.next; onp(off / f.size);
   }
   throw new Error('Tải lên chưa xong — thử lại');
+}
+
+/* ══ (1.99.25) ĐỐI SOÁT VỚI DRIVE — tải xong, app hỏi lại Drive xem từng tệp CÒN nằm trong thư mục không (trước đây báo “Xong” rồi thôi:
+   34 audio 10-12 biến khỏi Drive sau khi tải mà app vẫn ghi đã lưu). Trang Upload có bảng các tệp không còn + nút khôi phục. ══ */
+const UPCK = { r: null, busy: 0, paint: null, fix: {} };
+const UPCK_T = { trash: ['Trong thùng rác Drive', 'bi-trash3'], gone: ['Không còn trên Drive', 'bi-x-octagon'], moved: ['Đã ra khỏi thư mục', 'bi-folder-symlink'], hidden: ['Chỉ tài khoản chủ thấy', 'bi-eye-slash'] };
+/** kiểm các dòng vừa tải (đúng loại hàng chờ của trang Upload / Thư viện) → gắn it.ck: 'ok' | 'trash' | 'gone' | 'moved' | 'hidden' · repaint = hàm vẽ lại hàng chờ */
+async function upVerify(L, repaint) {
+  L = L.filter(it => it.st === 'done' && !it.ck && it.res && it.res.file && it.res.file.fileId); if (!L.length) return;
+  L.forEach(it => { it.ck = 'wait'; }); repaint();
+  try {
+    for (let i = 0; i < L.length; i += 60) {
+      const G = L.slice(i, i + 60), r = await rpc('upCheck', { ids: G.map(it => it.res.file.fileId) }, { quiet: true }), B = {}; (r.bad || []).forEach(x => { B[x.fileId] = x.st; });
+      const sure = r.n >= G.length && !r.unknown;
+      G.forEach(it => { it.ck = B[it.res.file.fileId] || (sure ? 'ok' : 'na'); });
+    }
+    const bad = L.filter(it => UPCK_T[it.ck]).length; if (bad) toast(bad + ' tệp đã tải nhưng không nằm trong thư mục Drive — xem ở hàng chờ tải', 'warn', 9000);
+  } catch (e) { console.warn('upCheck', e); L.forEach(it => { if (it.ck === 'wait') it.ck = 'na'; }); }
+  repaint();
+}
+/** khôi phục về đúng thư mục → { ok: [mã], fail: [{ fileId, name, err }] } */
+async function upFix(ids) {
+  const out = { ok: [], fail: [] };
+  for (let i = 0; i < ids.length; i += 15) { const r = await rpc('upRestore', { ids: ids.slice(i, i + 15) }, { quiet: true }); out.ok = out.ok.concat(r.ok || []); out.fail = out.fail.concat(r.fail || []); }
+  if (out.ok.length && typeof reloadIndex === 'function') reloadIndex().then(() => { if (typeof refreshView === 'function') refreshView(); }).catch(() => {});
+  return out;
+}
+/** nút Khôi phục / Tải lại ở một dòng hàng chờ */
+async function upFixOne(it, repaint) {
+  const was = it.ck; it.ck = 'wait'; repaint();
+  try { const r = await upFix([it.res.file.fileId]); if (!r.ok.length) throw new Error((r.fail[0] || {}).err || 'chưa khôi phục được'); it.ck = 'ok'; toast('Đã đưa “' + it.name + '” về đúng thư mục', 'ok'); }
+  catch (e) { it.ck = was; toast(e.message, 'err', 7000); }
+  repaint();
+}
+/** quét lịch sử 30 ngày (auto = chạy ngầm, 12 giờ một lần) */
+async function upScan(auto) {
+  if (UPCK.busy || !S.me || S.me.guest || S.me.preview) return;
+  const k = 'upScan:' + upEm(); if (auto && Date.now() - (lsGet(k, 0) || 0) < 12 * 3600e3) return;
+  UPCK.busy = auto ? 2 : 1; if (UPCK.paint) UPCK.paint();
+  try { const r = await rpc('upCheck', { days: 30 }, { quiet: true }); r.auto = auto ? 1 : 0; UPCK.r = r; lsSet(k, Date.now()); }
+  catch (e) { if (!auto) toast('Chưa đối soát được với Drive: ' + e.message, 'err', 6000); }
+  UPCK.busy = 0; if (UPCK.paint) UPCK.paint();
+}
+function upCkHtml() {
+  const R = UPCK.r; if (UPCK.busy === 1) return '<div class="upx-ck"><div class="upx-bulk"><span class="spin"></span><span><b>Đang đối soát với Drive</b><small>các tệp tải lên trong 30 ngày qua</small></span></div></div>';
+  if (!R || (R.auto && !R.bad.length)) return '';
+  const B = R.bad, can = R.canFix ? B.filter(x => x.st === 'trash') : [];
+  return '<div class="upx-ck">' + (!B.length
+      ? '<div class="upx-bulk"><i class="bi bi-check2-circle"></i><span><b>' + R.ok + ' tệp còn đủ trên Drive</b><small>tải lên trong 30 ngày qua' + (R.moved ? ' · ' + R.moved + ' tệp đã được chuyển sang thư mục khác' : '') + (R.unknown ? ' · ' + R.unknown + ' tệp chưa kiểm được, bấm đối soát lại' : '') + '</small></span><button class="btn xs ghost" data-ckx>Đóng</button></div>'
+      : '<div class="upx-bulk bad"><i class="bi bi-exclamation-octagon"></i><span><b>' + B.length + ' tệp đã tải nhưng không còn trong thư mục Drive</b><small>tải lên trong 30 ngày qua · Drive chỉ giữ thùng rác 30 ngày</small></span>' +
+          (can.length > 1 ? '<button class="btn xs pri" data-ckall><i class="bi bi-arrow-counterclockwise"></i>Khôi phục ' + can.length + ' tệp</button>' : '') + '<button class="btn xs ghost" data-ckx>Đóng</button></div>' +
+        '<div class="upx-ckl">' + B.slice(0, 200).map(x => { const t = UPCK_T[x.st], w = UPCK.fix[x.fileId]; return '<div class="upx-ckr">' + upIco(x.name) + '<span class="t"><b title="' + esc(x.name) + '">' + esc(x.name) + '</b><small title="' + esc(x.path) + '">' + esc(x.path) + '</small></span>' +
+            '<span class="upx-cks"><i class="bi ' + t[1] + '"></i>' + t[0] + '</span><small class="upx-ckw">' + esc(x.byName) + ' · ' + esc(ago(x.at)) + '</small>' +
+            (w === 1 ? '<span class="spin"></span>' : R.canFix && (x.st === 'trash' || x.st === 'moved') ? '<button class="btn xs" data-ckf="' + esc(x.fileId) + '">Khôi phục</button>' : '<span class="small muted">' + (x.st === 'hidden' ? 'mở bằng ' + esc(x.owner || 'tài khoản chủ') : 'cần tải lại') + '</span>') + '</div>'; }).join('') + '</div>') + '</div>';
+}
+async function upCkFix(ids) {
+  ids.forEach(i => { UPCK.fix[i] = 1; }); if (UPCK.paint) UPCK.paint();
+  try { const r = await upFix(ids), K = {}; r.ok.forEach(i => { K[i] = 1; }); if (UPCK.r) { UPCK.r.bad = UPCK.r.bad.filter(x => !K[x.fileId]); UPCK.r.ok += r.ok.length; UPCK.r.auto = 0; }
+    toast(r.ok.length ? 'Đã khôi phục ' + r.ok.length + ' tệp về đúng thư mục' + (r.fail.length ? ' · ' + r.fail.length + ' tệp chưa được: ' + r.fail[0].err : '') : (r.fail[0] || {}).err || 'Chưa khôi phục được', r.fail.length ? 'warn' : 'ok', 7000); }
+  catch (e) { toast(e.message, 'err', 7000); }
+  ids.forEach(i => { delete UPCK.fix[i]; }); if (UPCK.paint) UPCK.paint();
 }
 
 /* ── HIỆN NGAY (1.37.4): nhớ dữ liệu trang + thư mục con trên máy (theo người dùng) → mở trang / bấm thư mục là hiện tức thì, làm mới ngầm phía sau.
@@ -16493,6 +16554,7 @@ function lupSettle() {
     if (!n) return;
     toast('Đã tải ' + n + ' tệp lên Drive' + (lib ? ' · ' + lib + ' tệp đã vào Thư viện' : ' · thư mục này không nằm trong nguồn Thư viện'), 'ok', 4500);
     if (lib) reloadIndex().then(() => refreshView()).catch(() => {});
+    upVerify(LUP.q, lupPaint);
   }, 400);
 }
 function lupPaint() {
@@ -16506,24 +16568,26 @@ function lupPaint() {
       const qa = e.target.closest('[data-lall]');
       if (qa) { const how = qa.dataset.lall; LUP.dupAll = how; L.filter(x => x.st === 'dup').forEach(x => lupPick(x, how)); lupPaint(); return lupRun(); }
       const row = e.target.closest('[data-lk]'), it = row && LUP.q.find(x => x.k === row.dataset.lk); if (!it) return;
-      if (e.target.closest('[data-lr]')) { it.st = 'ready'; it.err = ''; lupPaint(); return lupRun(); }
+      if (e.target.closest('[data-lf]')) return upFixOne(it, lupPaint);
+      if (e.target.closest('[data-lr]')) { it.ck = ''; it.res = null; it.st = 'ready'; it.err = ''; lupPaint(); return lupRun(); }
       if (e.target.closest('[data-lq]')) { LUP.q = LUP.q.filter(x => x !== it); lupPaint(); return lupRun(); }
       const d = e.target.closest('[data-ld]'); if (d) { lupPick(it, d.dataset.ld); lupPaint(); lupRun(); }
     });
   }
   const act = L.filter(x => x.st === 'up' || x.st === 'ready').length, done = L.filter(x => x.st === 'done').length;
   const dups = L.filter(x => x.st === 'dup'), dm = dups.filter(x => x.dup).length;
+  const badN = L.filter(x => x.st === 'done' && UPCK_T[x.ck]).length, okCk = done && !badN && L.every(x => x.st !== 'done' || x.ck === 'ok');
   LUP.el.innerHTML = '<div class="lup-h"><i class="bi ' + (act ? 'bi-cloud-arrow-up-fill' : dups.length ? 'bi-exclamation-circle-fill' : 'bi-check2-circle') + '"></i>' +
-      '<b>' + (act ? 'Đang tải lên ' + act + ' tệp' : dups.length ? dups.length + ' tệp trùng tên' : 'Đã tải ' + done + ' tệp') + '</b><span class="sp"></span>' +
+      '<b>' + (act ? 'Đang tải lên ' + act + ' tệp' : dups.length ? dups.length + ' tệp trùng tên' : badN ? badN + ' tệp không còn trong thư mục' : 'Đã tải ' + done + ' tệp' + (okCk ? ' · đã kiểm trên Drive' : '')) + '</b><span class="sp"></span>' +
       (done && !act ? '<button class="ibtn sm" data-lx title="Đóng" aria-label="Đóng"><i class="bi bi-x-lg"></i></button>' : '') + '</div>' +
     (dups.length > 1 ? '<div class="lup-all">' + (dm ? '<button class="btn xs pri" data-lall="replace">Thay bản cũ</button>' : '') +
       '<button class="btn xs" data-lall="keep">Giữ cả hai</button><button class="btn xs ghost" data-lall="skip">Bỏ qua</button></div>' : '') +
-    '<div class="lup-l">' + L.slice(-8).map(it => '<div class="lup-r ' + it.st + '" data-lk="' + it.k + '">' + upIco(it.name) +
+    '<div class="lup-l">' + (L.length > 8 ? L.filter(x => UPCK_T[x.ck]).concat(L.filter(x => !UPCK_T[x.ck]).slice(-8)).slice(0, 40) : L).map(it => '<div class="lup-r ' + it.st + '" data-lk="' + it.k + '">' + upIco(it.name) +
       '<div class="lup-b"><b title="' + esc(it.name) + '">' + esc(it.name) + '</b><small title="' + esc(it.where) + '">' +
-        (it.st === 'err' ? esc(it.err) : it.st === 'dup' ? 'Đã có tệp cùng tên — đứng tên ' + esc((it.dup || {}).owner || '?') : esc(it.where)) + '</small>' +
+        (it.st === 'done' && UPCK_T[it.ck] ? '<span class="upx-err">' + UPCK_T[it.ck][0] + '</span>' : it.st === 'err' ? esc(it.err) : it.st === 'dup' ? 'Đã có tệp cùng tên — đứng tên ' + esc((it.dup || {}).owner || '?') : esc(it.where)) + '</small>' +
         (it.st === 'up' ? '<i class="lup-bar" style="width:' + Math.round(it.pct * 100) + '%"></i>' : '') + '</div>' +
       (it.st === 'up' ? '<span class="lup-pc">' + Math.round(it.pct * 100) + '%</span>'
-        : it.st === 'done' ? '<i class="bi bi-check-lg lup-ok"></i>'
+        : it.st === 'done' ? (it.ck === 'wait' ? '<span class="lup-w" title="Đang kiểm lại trên Drive"><span class="spin"></span></span>' : it.ck === 'trash' || it.ck === 'moved' ? '<button class="btn xs pri" data-lf>Khôi phục</button>' : it.ck === 'gone' ? '<button class="btn xs" data-lr>Tải lại</button>' : '<i class="bi bi-check-lg lup-ok"' + (it.ck === 'ok' ? ' title="Đã kiểm: tệp nằm đúng thư mục trên Drive"' : '') + '></i>')
         : it.st === 'err' ? '<button class="btn xs" data-lr>Thử lại</button><button class="ibtn sm" data-lq aria-label="Bỏ"><i class="bi bi-x-lg"></i></button>'
         : it.st === 'dup' ? '<span class="lup-d">' + (it.dup ? '<button class="btn xs pri" data-ld="replace">Thay</button>' : '') + '<button class="btn xs" data-ld="keep">Giữ cả hai</button><button class="ibtn sm" data-ld="skip" aria-label="Bỏ qua"><i class="bi bi-x-lg"></i></button></span>'
         : '<span class="lup-w"><span class="spin"></span></span>') + '</div>').join('') +
@@ -16656,10 +16720,11 @@ async function viewUpload(arg, v) {
             '<small id="upDst">Lưu vào thư mục đang mở · đứng tên <b>' + esc(cur.owner || '—') + '</b></small></label>' +
           '<label class="upx-auto"><input type="checkbox" id="upAuto"' + (UPV.auto ? ' checked' : '') + '><span>Tự tải lên ngay khi thả file</span><small>tắt để sửa tên file trước khi tải</small></label>' +
           '<div id="upQ"></div></section>' : '')) +
-      '<section class="card upx-hist"><div class="card-h"><h2><i class="bi bi-clock-history"></i>' + (D.man ? 'Lịch sử upload' : 'File bạn đã upload') + '</h2><span class="sp"></span><span class="small muted" id="upHn"></span></div>' +
+      '<section class="card upx-hist"><div class="card-h"><h2><i class="bi bi-clock-history"></i>' + (D.man ? 'Lịch sử upload' : 'File bạn đã upload') + '</h2><span class="sp"></span><span class="small muted" id="upHn"></span><button class="btn sm ghost" id="upCkB" title="Kiểm các tệp tải trong 30 ngày qua còn nằm trên Drive không"><i class="bi bi-shield-check"></i>Đối soát Drive</button></div><div id="upCk"></div>' +
         '<div class="upx-hnote"><i class="bi bi-info-circle"></i>' + (D.man ? 'Bạn quản lý nguồn nên thấy file của mọi người; người khác chỉ thấy file chính họ tải lên.' : 'Chỉ bạn (và quản lý nguồn dữ liệu) thấy danh sách này — người khác không thấy file bạn tải lên ở đây.') + ' Lịch sử không tự xoá, hiện 60 file gần nhất.</div><div id="upHist" class="upx-hsc"></div></section>' +
       '<div class="upx-ov" id="upOv"><div><i class="bi bi-cloud-arrow-down-fill"></i><b>Thả để tải lên</b><span id="upOvT"></span></div></div></div>';
-    paintHist(); paintQ();
+    paintHist(); paintQ(); UPCK.paint();
+    { const b = $('#upCkB', v); if (b) b.onclick = () => upScan(); }
     if (cur) openDir(UPV.at && UPV.at.path[0] && UPV.at.path[0].id === cur.folderId ? UPV.at.id : '');
     const on = (id, fn) => { const x = $(id, v); if (x) x.onclick = fn; };
     on('#upAdd', () => upEditDlg(null)); on('#upAdd2', () => upEditDlg(null)); on('#upEdit', () => upEditDlg(box())); on('#upMk', mkDir);
@@ -16856,7 +16921,8 @@ async function viewUpload(arg, v) {
         (it.match ? '<small class="upx-hint"><i class="bi bi-magic"></i>Có file đề “' + esc(it.match.file) + '” ở “' + esc(it.match.folderName) + '” · <a data-qm>Lưu vào đó</a></small>' : '') +
         (it.st === 'dup' ? '<small class="upx-dup"><i class="bi bi-exclamation-circle-fill"></i>Đã có file cùng tên (đứng tên ' + esc(it.dup.owner || '?') + ')<span>' + '<button class="btn xs pri" data-qd="replace" title="' + (it.dup.mine ? 'Thay nội dung file cũ, giữ nguyên link' : 'Thay nội dung file cũ, giữ nguyên link — file vẫn đứng tên ' + esc(it.dup.owner || '?')) + '">Thay bản cũ</button>' + '<button class="btn xs" data-qd="keep">Giữ cả hai</button></span></small>' : '') +
         (it.st === 'err' ? '<small class="upx-err"><i class="bi bi-x-circle-fill"></i>' + esc(it.err) + ' · <a data-qr>Thử lại</a></small>' : '') +
-        (it.st === 'done' ? '<small class="upx-ok"><i class="bi bi-check2-circle"></i>Đã lưu' + (it.res && it.res.lib ? ' · đã vào Thư viện' : '') + ' · đứng tên ' + esc(it.res ? it.res.owner : '') + (it.secs ? ' · ' + it.secs + ' giây' : '') + ' · <a target="_blank" rel="noopener" href="' + esc(it.res ? it.res.file.url : '#') + '">Mở</a></small>' : '') +
+        (it.st === 'done' ? '<small class="upx-ok"><i class="bi bi-check2-circle"></i>Đã lưu' + (it.res && it.res.lib ? ' · đã vào Thư viện' : '') + ' · đứng tên ' + esc(it.res ? it.res.owner : '') + (it.secs ? ' · ' + it.secs + ' giây' : '') + (it.ck === 'wait' ? ' · đang kiểm lại trên Drive' : it.ck === 'ok' ? ' · đã kiểm trên Drive' : '') + ' · <a target="_blank" rel="noopener" href="' + esc(it.res ? it.res.file.url : '#') + '">Mở</a></small>' : '') +
+        (it.st === 'done' && UPCK_T[it.ck] ? '<small class="upx-err"><i class="bi ' + UPCK_T[it.ck][1] + '"></i>' + UPCK_T[it.ck][0] + (it.ck === 'trash' || it.ck === 'moved' ? ' · <a data-qf>Khôi phục</a>' : it.ck === 'gone' ? ' · <a data-qr>Tải lại</a>' : '') + '</small>' : '') +
         '</div>' + pill(it) + (it.st !== 'up' ? '<button class="ibtn upx-x" data-qx title="Bỏ khỏi hàng chờ" aria-label="Bỏ"><i class="bi bi-x-lg"></i></button>' : '') +
         (it.st === 'up' ? '<i class="upx-qp" style="width:' + Math.round(it.pct * 100) + '%"></i>' : '') + '</div>').join('') + '</div>' +
       '<div class="upx-qf"><span class="small muted">' + L.length + ' file' + (act ? ' · đang xử lý ' + act : '') + (done ? ' · xong ' + done : '') + '</span><span class="sp"></span>' +
@@ -16889,8 +16955,10 @@ async function viewUpload(arg, v) {
       it.st = 'done'; it.res = r; it.secs = Math.max(1, Math.round((Date.now() - t0) / 1000)); okN++; if (r.lib) libN++; UPV.d.recent.unshift(r.file);
     } catch (er) { it.st = 'err'; it.err = er && (er.name === 'NotFoundError' || er.name === 'NotReadableError') ? 'Không đọc được “' + it.name + '” — nếu đây là thư mục, bấm “Chọn thư mục” để tải cả thư mục' : er.message; }
     UPV.run--; paintQ(); paintHist(); runQ();
-    if (!UPV.run && !UPV.q.some(x => x.st === 'up') && okN) { clearTimeout(tDone); tDone = setTimeout(() => { toast('Đã tải ' + okN + ' file lên Drive' + (libN ? ' · ' + libN + ' file đã vào Thư viện' : ''), 'ok', 4000); if (libN && typeof reloadIndex === 'function') reloadIndex().catch(() => {}); okN = libN = 0; }, 300); }
+    if (!UPV.run && !UPV.q.some(x => x.st === 'up') && okN) { clearTimeout(tDone); tDone = setTimeout(() => { toast('Đã tải ' + okN + ' file lên Drive' + (libN ? ' · ' + libN + ' file đã vào Thư viện' : ''), 'ok', 4000); if (libN && typeof reloadIndex === 'function') reloadIndex().catch(() => {}); okN = libN = 0; upVerify(UPV.q, paintQ); }, 300); }
   };
+  UPCK.paint = () => { const C = $('#upCk', v); if (!C) return; C.innerHTML = upCkHtml(); const b = $('#upCkB', v); if (b) b.disabled = UPCK.busy === 1; };
+  setTimeout(() => upScan(1), 2500);      // quét ngầm 12 giờ một lần: tệp biến khỏi Drive sau khi tải thì báo ngay ở đây
   const paintHist = () => {
     const H = $('#upHist', v); if (!H) return; const L = UPV.d.recent;
     const n = $('#upHn', v); if (n) n.textContent = L.length ? L.length + ' file gần nhất' : '';
@@ -16902,6 +16970,9 @@ async function viewUpload(arg, v) {
   };
   /* ── sự kiện ── */
   v.addEventListener('click', e => {
+    if (e.target.closest('[data-ckx]')) { UPCK.r = null; UPCK.paint(); return; }
+    if (e.target.closest('[data-ckall]')) { upCkFix(UPCK.r.bad.filter(x => x.st === 'trash').map(x => x.fileId)); return; }
+    { const c = e.target.closest('[data-ckf]'); if (c) { upCkFix([c.dataset.ckf]); return; } }
     const f = e.target.closest('[data-uf]'); if (f) { boxGo(f.dataset.uf); return; }
     if (e.target.closest('#upBsel')) { boxPop(); return; }
     { const p = $('#upBpop', v); if (p && !p.hidden && !e.target.closest('#upBpop')) boxPop(false); }
@@ -16912,7 +16983,8 @@ async function viewUpload(arg, v) {
     if (e.target.closest('[data-qrall]')) { UPV.q.filter(x => x.box === UPV.cur && x.st === 'err').forEach(x => x.mk ? mkChain(x) : prep(x)); return; }
     const row = e.target.closest('[data-k]'), it = row && UPV.q.find(x => x.k === row.dataset.k); if (!it) return;
     if (e.target.closest('[data-qx]')) { UPV.q = UPV.q.filter(x => x !== it); paintQ(); }
-    else if (e.target.closest('[data-qr]')) it.mk ? mkChain(it) : prep(it);
+    else if (e.target.closest('[data-qf]')) upFixOne(it, paintQ);
+    else if (e.target.closest('[data-qr]')) { it.ck = ''; it.res = null; it.mk ? mkChain(it) : prep(it); }
     else if (e.target.closest('[data-qm]')) { it.where = (box() || {}).name + (it.match.folderId ? ' / ' + it.match.folderName : ''); it.folder = it.match.folderId; it.moved = 1; prep(it); }
     else { const q = e.target.closest('[data-qd]'); if (q) { it.pick = q.dataset.qd; it.st = 'ready'; it.go = 1; paintQ(); runQ(true); } }
   });
@@ -17075,6 +17147,9 @@ function upEditDlg(f) {
 .upx-bulk > i{ font-size:18px; color:var(--brand-600) } .upx-bulk > span{ flex:1; min-width:180px; display:flex; flex-direction:column } .upx-bulk small{ color:var(--muted); font-size:12px }
 .upx-bulk.warn{ background:#FFFBF2; border-color:#F5D9A4 } .upx-bulk.warn > i{ color:#9A5B00 } .upx-bulk.bad{ background:#FFF7F7; border-color:#F6C9C9 } .upx-bulk.bad > i{ color:#B42318 }
 /* (1.43.15) lịch sử upload: tiêu đề đứng yên, chỉ danh sách cuộn */
+.upx-ck{ padding:0 18px 12px } .upx-ck .upx-bulk{ margin:0 } .upx-ckl{ margin-top:6px; max-height:340px; overflow-y:auto; overscroll-behavior:contain }
+.upx-ckr{ display:flex; align-items:center; gap:10px; padding:8px 4px; border-top:1px solid var(--border); font-size:13px } .upx-ckr:first-child{ border-top:0 } .upx-ckr .t{ flex:1; min-width:0; display:flex; flex-direction:column } .upx-ckr .t b, .upx-ckr .t small{ overflow:hidden; white-space:nowrap; text-overflow:clip } .upx-ckr small{ color:var(--muted); font-size:12px }
+.upx-cks{ display:inline-flex; align-items:center; gap:5px; white-space:nowrap; color:#B42318; font-size:12px; font-weight:600 } .upx-ckw{ white-space:nowrap } html[data-mode="dark"] .upx-cks{ color:#e88982 } @media (max-width:640px){ .upx-ckw{ display:none } .upx-ckr{ flex-wrap:wrap } }
 .upx-hnote{ display:flex; gap:6px; align-items:flex-start; padding:0 18px 10px; color:var(--muted); font-size:12.5px; line-height:1.45 } .upx-hnote i{ margin-top:2px }
 .upx-hsc{ max-height:min(62vh, 560px); overflow-y:auto; overscroll-behavior:contain }
 .upx-hist{ overflow:hidden } .upx-hl{ display:flex; flex-direction:column } .upx-h{ display:flex; align-items:center; gap:12px; padding:10px 18px; color:inherit; text-decoration:none; font-size:13.5px; border-top:1px solid var(--border) } .upx-h:hover{ background:var(--surface-2) }
@@ -37264,12 +37339,13 @@ async function trkLoadRows(id, full) {
   const M = trkMeta(id), have = TRK.rows[id];
   if (!full && have && M.at) {
     const r = await rpc('trackRows', { board: id, since: M.at }, { quiet: true }), L = have.slice();
-    r.rows.forEach(nr => { const i = L.findIndex(x => x.id === nr.id); if (i >= 0) L[i] = nr; else L.unshift(nr); });
+    r.rows.forEach(nr => { const i = L.findIndex(x => x.id === nr.id); if (i >= 0) L[i] = trkNewer(L[i], nr); else L.unshift(nr); });
     const busy = OB.q.some(x => /^track/.test(x.fn)), mine = trkSigOf(L.filter(x => !x._pend && x.state !== 'done' && x.state !== 'cancel'));
     if (busy || mine === r.sig) { Object.assign(M, { at: r.at, n: r.n, sig: r.sig }); trkDoneFix(M, L); TRK.rows[id] = trkOverlay(id, L); trkSave(id); return TRK.rows[id]; }
   }
   const first = await rpc('trackRows', { board: id, lim: 300 }, { quiet: true });
-  let L = first.rows.concat((have || []).filter(x => (x.state === 'done' || x.state === 'cancel') && !first.rows.some(y => y.id === x.id)));      // giữ dòng xong đã tải (vẫn đúng: since lần sau sẽ cập nhật)
+  const H = {}; (have || []).forEach(x => { H[x.id] = x; });
+  let L = first.rows.map(x => trkNewer(H[x.id], x)).concat((have || []).filter(x => (x.state === 'done' || x.state === 'cancel') && !first.rows.some(y => y.id === x.id)));      // giữ dòng xong đã tải (vẫn đúng: since lần sau sẽ cập nhật)
   Object.assign(M, { at: first.at, n: first.n, sig: first.sig, doneOff: M.doneOff || 0, doneMore: M.doneOff ? M.doneMore : (first.n.done + first.n.cancel > 0 ? 1 : 0), paging: first.more ? 1 : 0 });
   trkDoneFix(M, L);
   TRK.rows[id] = trkOverlay(id, L); trkSave(id);
@@ -37292,14 +37368,34 @@ async function trkSearchSrv(id, q) {
   try { const r = await rpc('trackRows', { board: id, q: q }, { quiet: true }); if (TRK.q.trim().toLowerCase() !== r.q) return; const cur = TRK.rows[id] || [], add = r.rows.filter(x => !cur.some(y => y.id === x.id));
     if (add.length) { TRK.rows[id] = cur.concat(add); trkRepaint(); } } catch (e) {}
 }
-/** lệnh chuyển bước / sửa còn trong hàng đợi máy này → vẽ đè lên dữ liệu mới tải (không nháy về trạng thái cũ) */
-function trkOverlay(id, rows) {
+/** (1.99.25) bản vừa tải về có thể được đọc TRƯỚC lần lưu gần nhất của máy này → cũ hơn thì giữ bản đang có */
+function trkNewer(cur, nr) { return cur && cur.updatedAt && nr.updatedAt && String(nr.updatedAt) < String(cur.updatedAt) ? cur : nr; }
+/** lệnh còn trong hàng đợi máy này (chuyển bước · sửa ô · trạng thái · tệp / link) → vẽ đè lên dữ liệu mới tải (không nháy về trạng thái cũ).
+    one = 1: chỉ phủ các dòng đưa vào (dòng máy chủ vừa trả), không thêm dòng đang chờ tạo */
+function trkOverlay(id, rows, one) {
   const b = trkBoard(id); if (!b) return rows;
-  obPending('trackStep').forEach(p => { const r = rows.find(x => x.id === p.id); if (r && !(r._ops || []).includes(p.op)) trkApply(b, r, p.action, p.note, p.op); });
-  obPending('trackRowSave').forEach(p => { if (!p.id) { if (p.boardId === id && !rows.some(x => x.id === p.newId)) rows.unshift(trkGhost(b, p)); return; } const r = rows.find(x => x.id === p.id); if (r) trkMerge(r, p); });
+  if (!one) { const D = obPending('trackRowDelete').map(p => p.id); if (D.length) rows = rows.filter(x => !D.includes(x.id)); }
+  const at = x => rows.find(y => y.id === x);
+  obPending('trackStep').forEach(p => { const r = at(p.id); if (r && !(r._ops || []).includes(p.op) && (!p.from || r.step === p.from)) trkApply(b, r, p.action, p.note, p.op, p.to); });      // from: máy chủ đã chuyển bước rồi (chỉ chưa kịp trả lời) → không chuyển thêm lần nữa
+  obPending('trackRowSave').forEach(p => { if (!p.id) { if (!one && p.boardId === id && !at(p.newId)) rows.unshift(trkGhost(b, p)); return; } const r = at(p.id); if (r) trkMerge(r, p); });
+  obPending('trackRowStatus').forEach(p => { const r = at(p.id); if (r && (!p.step || r.step === p.step)) trkPsPut(r, p.s, p.n); });
+  obPending('trackUpFinish').forEach(p => { const r = p.ov && at(p.id); if (r) trkLinkPut(r, p.ov); });
+  obPending('trackLinkSet').forEach(p => { const r = at(p.id); if (r) trkLinkPut(r, { k: p.col, url: p.url, rep: 1 }); });
   return rows;
 }
+/** (1.99.25) đặt trạng thái phần mình lên dòng trên máy */
+function trkPsPut(r, s, n) { const me = S.me.email, ps = JSON.parse(JSON.stringify(r.ps || {})), cur = ps[r.step] = ps[r.step] || {}, o = cur[me];
+  if (s) cur[me] = { s: s, n: n || '', at: o && o.s === s && o.at || new Date().toISOString() }; else delete cur[me]; if (!Object.keys(cur).length) delete ps[r.step]; r.ps = ps; }
+/** (1.99.25) đặt link / tệp vừa tải lên dòng trên máy — cùng luật với máy chủ (trkUpPut_): ô đang có link chỉ bị thay khi người tải đã chọn thay (rep); Ghi chú thì thêm một dòng */
+function trkLinkPut(r, o) {
+  const V = Object.assign({}, r.vals), fn = V._fn = Object.assign({}, V._fn), u = o.url || '';
+  if (o.k === 'note') { if (!u || String(r.note || '').includes(o.fid || u)) return; r.note = [String(r.note || '').replace(/\s+$/, ''), u].filter(Boolean).join('\n'); }
+  else { const old = o.k === 'link' ? r.link : V[o.k]; if (old && !o.rep || o.fid && String(old || '').includes(o.fid)) return; if (o.k === 'link') r.link = u; else V[o.k] = u; }
+  if (o.nm && u) fn[u] = o.nm; r.vals = V; r._pend = 1;
+}
 function trkMerge(r, p) { Object.keys(p).forEach(k => { if (k === 'vals') r.vals = Object.assign({}, r.vals, p.vals); else if (k !== 'id') r[k] = p[k]; }); r._pend = 1; }
+/** (1.99.25) dòng mới tạo / đang chuyển bước thì chưa nộp tiếp được; chỉ đang lưu ô, trạng thái, tệp thì vẫn nộp được (hàng đợi giữ đúng thứ tự) */
+const trkMoving = r => !!(r._new || (r._ops || []).length || (r._pend && !r.updatedAt));
 function trkStepName(b, id) { const s = b.steps.find(x => x.id === id); return s ? s.t : ''; }
 function trkApply(b, r, act, note, op, to) {
   const S2 = b.steps, i = trkStepIx(b, r); r._ops = (r._ops || []).concat(op || []); r._pend = 1;
@@ -37408,10 +37504,13 @@ function trkLinkPop(b, r, f, td) {
     const u = P.el.querySelector('#tgLpU'); if (u) { u.focus(); u.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); go(); } }; } };
   const go = async url => { url = url !== undefined ? url : (P.el.querySelector('#tgLpU') || {}).value.trim(); if (url && !/^https?:\/\//i.test(url)) { toast('Link phải bắt đầu bằng https://', 'warn'); return; }
     const md = url && /^https?:\/\/(docs|drive)\.google\.com\//i.test(url) && !/\/folders\//.test(url) ? mode : ''; P.close();
-    TRK.upl[r.id] = { n: md === 'copy' ? 'Đang tạo bản sao…' : md === 'move' ? 'Đang chuyển tệp…' : 'Đang lưu link…', k: f.k }; trkRepaint();
-    try { const d = await rpc('trackLinkSet', { id: r.id, col: f.k, url: url, mode: md }); delete TRK.upl[r.id]; trkPut(d.row); trkRepaint(); if (TRK.open.paint) TRK.open.paint();
-      toast(!url ? 'Đã bỏ link' : d.how ? 'Đã ' + d.how + (d.path ? ' · ' + d.path : '') : 'Đã lưu link', 'ok', 2500); }
-    catch (e) { delete TRK.upl[r.id]; TRK.force = 1; trkRepaint(); fail(e); } };
+    if (!md) {      // (1.99.25) chỉ lưu link: hiện ngay trong ô, ghi Sheet ngầm
+      const r1 = trkFind(r.id) || r; trkLinkPut(r1, { k: f.k, url: url, rep: 1 }); trkRepaint(); toast(url ? 'Đã lưu link' : 'Đã bỏ link', 'ok', 1600);
+      queueRpc('trackLinkSet', { id: r.id, col: f.k, url: url, mode: '' }, { key: 'trl:' + r.id + ':' + f.k, label: (url ? 'Lưu link ' : 'Bỏ link ') + r.key }).then(d => { trkPut(d.row); trkRepaint(); }).catch(e => { fail(e); trkUndo(b.id, r.id); }); return; }
+    trkUplSet(r.id, md === 'copy' ? 'Đang tạo bản sao…' : 'Đang chuyển tệp…', f.k);
+    try { const d = await rpc('trackLinkSet', { id: r.id, col: f.k, url: url, mode: md }); trkPut(d.row); trkUplOff(r.id);
+      toast(d.how ? 'Đã ' + d.how + (d.path ? ' · ' + d.path : '') : 'Đã lưu link', 'ok', 2500); }
+    catch (e) { trkUplOff(r.id); fail(e); } };
   P.el.addEventListener('click', e => { const t = e.target.closest('button'); if (!t) return;
     if (t.matches('[data-lm]')) { mode = t.dataset.lm; lsSet('trkLinkMode', mode); const u = P.el.querySelector('#tgLpU').value; paint(); P.el.querySelector('#tgLpU').value = u; return; }
     if (t.matches('[data-lsave]')) return go();
@@ -37432,7 +37531,11 @@ function trkPubFltVals(b, f) { if (f.type === 'check') return ['Có', 'Không'];
 /** (1.99.22) mở hộp chọn tệp của máy → tải lên ô (col) của dòng */
 function trkPickFiles(r, col) { const inp = document.createElement('input'); inp.type = 'file'; inp.multiple = true; inp.onchange = () => trkUploadFiles(r, Array.from(inp.files || []), col); inp.click(); }
 /** (1.99.9) ô đang tải / đang lưu link: hiện vòng quay + tên tệp trong ô */
-function trkUplCell(r, f) { const u = TRK.upl && TRK.upl[r.id]; return u && (!u.k || u.k === f.k) ? '<span class="tg-upl"><i class="bi bi-arrow-repeat spin-i"></i><span>' + esc(u.n) + '</span></span>' : ''; }
+function trkUplCell(r, f) { const u = TRK.upl && TRK.upl[r.id]; return u && (!u.k || u.k === f.k) ? '<span class="tg-upl" data-upl="' + esc(r.id) + '"><i class="bi bi-arrow-repeat spin-i"></i><span>' + esc(u.n) + '</span></span>' : ''; }
+/** (1.99.25) báo tiến độ ở ô đang tải: đã có vòng quay thì chỉ đổi CHỮ tại chỗ. Trước đây vẽ lại cả bảng mỗi 0,3 giây → bảng chọn trạng thái đang mở bị đóng, ô đang gõ bị mất */
+function trkUplSet(id, n, k) { TRK.upl = TRK.upl || {}; const was = TRK.upl[id]; TRK.upl[id] = { n: n, k: k || '' };
+  const L = was && was.k === (k || '') ? document.querySelectorAll('[data-upl="' + CSS.escape(id) + '"] > span') : []; if (L.length) L.forEach(x => { x.textContent = n; }); else trkRepaint(); }
+function trkUplOff(id) { delete (TRK.upl || {})[id]; trkRepaint(); }
 /** (1.99.8) Ô LINK DẠNG KHỐI: biểu tượng loại tệp + tên tệp (bỏ đuôi .pdf…); chưa biết tên thì hiện loại (Docs / Drive / tên miền). Tên dài: mờ dần ở mép, không “…” — rê chuột xem đủ */
 function trkFileIc(u, n) { const x = String(n || '').toLowerCase(), s = String(u || '');
   return /^📁/.test(n || '') || /\/folders\//.test(s) ? 'bi-folder2' : /\.pdf$/.test(x) ? 'bi-file-earmark-pdf' : /document/.test(s) || /\.(docx?|txt)$/.test(x) ? 'bi-file-earmark-text' : /spreadsheets/.test(s) || /\.(xlsx?|csv)$/.test(x) ? 'bi-file-earmark-spreadsheet' : /presentation/.test(s) || /\.pptx?$/.test(x) ? 'bi-file-earmark-slides' : /\.(png|jpe?g|gif|webp|heic)$/.test(x) ? 'bi-file-earmark-image' : /\.(zip|rar|7z)$/.test(x) ? 'bi-file-earmark-zip' : n ? 'bi-file-earmark' : 'bi-box-arrow-up-right'; }
@@ -37452,7 +37555,7 @@ function trkRefLoad(bid) { TRK.refs = TRK.refs || {}; if (!bid) return Promise.r
   const o = TRK.refs[bid] = { p: null }; o.p = rpc('trackRefs', { board: bid }, { quiet: true }).then(d => { Object.assign(o, { rows: d.rows || [], name: d.name || '', p: null }); return o; }).catch(() => { Object.assign(o, { rows: [], err: 1, p: null }); return o; }); return o.p; }
 function trkRefRow(bid, key) { const R = (TRK.refs || {})[bid]; return R && R.rows ? R.rows.find(x => x.key === key) : null; }
 function trkRefChip(f, key) {
-  const R = (TRK.refs || {})[f.ref]; if (f.ref && !R) trkRefLoad(f.ref).then(() => { TRK.force = 1; trkRepaint(); if (TRK.open.paint) TRK.open.paint(); });
+  const R = (TRK.refs || {})[f.ref]; if (f.ref && !R) trkRefLoad(f.ref).then(trkRepaint);
   const x = trkRefRow(f.ref, key);
   return '<button type="button" class="tg-ref" data-refo="' + esc((f.ref || '') + '|' + key) + '" onclick="event.stopPropagation();trkRefOpen(this.dataset.refo)" title="' + esc(x ? x.name + (x.ver ? ' · ' + x.ver : '') + ' — bấm để mở' : key) + '"><i class="bi bi-puzzle"></i><b>' + esc(key) + '</b>' + (x ? '<span>' + esc(x.name) + '</span>' : '') + '</button>';
 }
@@ -37489,7 +37592,7 @@ function trkKhoCard(b, r, use) {
         : '<span class="tko-no">Chưa có tệp</span>') +
       (doc ? '<a class="ibtn" href="' + esc(doc) + '" target="_blank" rel="noopener" title="Hướng dẫn dùng" aria-label="Hướng dẫn dùng"><i class="bi bi-book"></i></a>' : '') +
       (r.can && r.can.edit ? '<button type="button" class="ibtn" data-kopen title="' + (done ? 'Chi tiết — muốn sửa bấm Mở lại, sửa xong Phát hành lại' : 'Sửa skill') + '" aria-label="' + (done ? 'Chi tiết skill' : 'Sửa skill') + '"><i class="bi ' + (done ? 'bi-three-dots' : 'bi-pencil') + '"></i></button>' : '') +
-      (!done && r.can && r.can.act && !r._pend ? '<button type="button" class="btn sm" data-kpub title="Operator sẽ thấy skill này ở Kho"><i class="bi bi-rocket-takeoff"></i>Phát hành</button>' : '') + '</div>' +
+      (!done && r.can && r.can.act && !trkMoving(r) ? '<button type="button" class="btn sm" data-kpub title="Operator sẽ thấy skill này ở Kho"><i class="bi bi-rocket-takeoff"></i>Phát hành</button>' : '') + '</div>' +
     (done && n != null ? '<div class="tko-u">' + (n ? 'Đã dùng ở ' + n + ' output' : 'Chưa dùng ở output nào') + '</div>' : '') + '</article>';
 }
 function trkKhoHtml(b, rows, M) {
@@ -37579,8 +37682,8 @@ M.fold = M.fold || {}; M.w = M.w || {}; M.flt = Array.isArray(M.flt) ? M.flt : [
   if (M.view === undefined && trkIsKho(b)) M.view = b.boss ? '' : 'kho';      // (1.99.24) kho skill: Operator mở là thấy Kho
   const paint = () => {
     const bb = trkBoard(id); if (!bb || !B.isConnected) return; const rows = TRK.rows[id];
-    const act = document.activeElement; if (!TRK.force && ((act && act.classList && act.classList.contains('tg-in') && B.contains(act)) || TRK.pop)) { TRK.later = 1; return; }      // đang gõ trong ô / đang chọn → vẽ lại sau
-    TRK.force = 0; TRK.later = 0;
+    const act = document.activeElement, hold = !TRK.force && ((act && act.classList && act.classList.contains('tg-in') && B.contains(act)) || TRK.pop || TRK.soft);      // đang gõ trong ô / đang chọn → chỉ vá các ô vừa đổi, vẽ lại cả bảng sau
+    TRK.force = 0; TRK.later = hold ? 1 : 0;
     const me = S.me.email, t = trkToday(), q = TRK.q.trim().toLowerCase(), f = TRK.f, lib = M.view === 'lib';
     const c = rows ? trkCount(bb, rows) : { step: {}, ret: 0, hold: 0, done: 0, mine: 0, late: 0 }, nn = M.n || {}; c.done = Math.max(c.done, nn.done || 0);
     const all = Math.max(rows ? rows.filter(r => r.state !== 'cancel').length : 0, (nn.open || 0) + (nn.done || 0));
@@ -37607,7 +37710,7 @@ M.fold = M.fold || {}; M.w = M.w || {}; M.flt = Array.isArray(M.flt) ? M.flt : [
       (boss ? '<button type="button" class="tg-cm" data-colm="' + esc(x.k) + '" title="Sửa cột ' + esc(x.t) + '" aria-label="Sửa cột ' + esc(x.t) + '"><i class="bi bi-three-dots"></i></button>' : '') + '</span>' + rz(x.k) + '</th>';
     const edOk = (r, x) => !(r._new && x.type === 'link') && !TRK_SYS_T[x.k] && !x.long &&      // (1.99.24) chữ dài (Prompt mẫu) sửa trong hộp dòng — ô một dòng làm mất xuống dòng      // (1.99.23) dòng vừa thêm (đang lưu) sửa được ngay — chỉ ô Link chờ lưu xong (tải tệp cần mã dòng)
        (x.type === 'person' && x.step ? asg && r.state !== 'done' && r.state !== 'cancel' : !!(r.can && r.can.edit));
-    const actH = (r, cur, last) => r.can && r.can.act && r.state !== 'done' && r.state !== 'cancel' && !r._pend ? '<button class="btn ' + (cur.includes(me) ? 'pri ' : '') + 'sm trk-go" data-act="submit">' + (last ? (trkIsKho(bb) ? 'Phát hành' : 'Duyệt') : 'Nộp') + '</button>' : '';
+    const actH = (r, cur, last) => r.can && r.can.act && r.state !== 'done' && r.state !== 'cancel' && !trkMoving(r) ? '<button class="btn ' + (cur.includes(me) ? 'pri ' : '') + 'sm trk-go" data-act="submit">' + (last ? (trkIsKho(bb) ? 'Phát hành' : 'Duyệt') : 'Nộp') + '</button>' : '';
     const rowH = r => { const st = r.state || 'open', i = trkStepIx(bb, r), last = i === bb.steps.length - 1, cur = (((r.pic || {})[r.step]) || []), live = st !== 'done' && st !== 'cancel';
       const late = live && r.due && String(r.due).slice(0, 10) < t;
       return '<tr data-id="' + esc(r.id) + '" class="' + (r._pend ? 'pend ' : '') + (st === 'done' ? 'done' : '') + (late ? ' late' : '') + '"' + (late ? ' title="Quá hạn ' + esc(trkDd(String(r.due).slice(0, 10))) + '"' : '') + '><td class="tg-key" data-open title="Mở chi tiết dòng"><span>' + esc(r.key) + '</span>' + (r.returns ? '<em title="Số lần bị trả lại">↩' + r.returns + '</em>' : '') + '<i class="bi bi-arrows-angle-expand"></i></td>' +
@@ -37634,6 +37737,11 @@ M.fold = M.fold || {}; M.w = M.w || {}; M.flt = Array.isArray(M.flt) ? M.flt : [
       show.forEach(r => { const g = trkGv(bb, r, G); (by[g] = by[g] || []).push(r); });
       GR = { pg: G === 'step' || G === 'pic' || !!(gf && (gf.type === 'person' || TRK_SYS_T[gf.k])), L: Object.keys(by).sort((x, y) => (x === '') - (y === '') || (order ? ((order.indexOf(x) + 1 || 999) - (order.indexOf(y) + 1 || 999)) : 0) || x.localeCompare(y, 'vi', { numeric: true })).map(g => ({ g: g, L: by[g], fold: !!M.fold[G + '|' + g] })) }; }
     const gHead = (x, tag) => '<button type="button" class="tg-gb" data-fold="' + esc(x.g) + '"><i class="bi bi-chevron-' + (x.fold ? 'right' : 'down') + '"></i>' + (x.g ? trkTag(x.g) : '<span class="muted">(Trống)</span>') + '<small>' + x.L.length + ' dòng</small></button>';
+    if (hold) {      // (1.99.25) vá từng ô: không đụng ô đang sửa, ô đang mở bảng chọn
+      if (!lib && M.view !== 'kho' && rows) { const tb = document.createElement('tbody'), keep = x => x.classList.contains('editing') || x.contains(act) && act !== document.body || TRK.pop && TRK.pop.at && x.contains(TRK.pop.at);
+        B.querySelectorAll('tr[data-id]').forEach(tr => { const r = rows.find(x => x.id === tr.dataset.id); if (!r) return; tb.innerHTML = rowH(r); const n = tb.firstElementChild; if (!n || n.children.length !== tr.children.length) return; tr.className = n.className;
+          Array.from(n.children).forEach((c2, i) => { const c1 = tr.children[i]; if (!keep(c1) && (c1.innerHTML !== c2.innerHTML || c1.className !== c2.className)) c1.replaceWith(c2); }); }); }
+      return; }
     let body = '';
     if (M.view === 'kho' && trkIsKho(bb)) { B.innerHTML = head + trkKhoHtml(bb, rows, M); trkKhoLoad(id, M); const q0 = $('#trkQ', B); if (q0 && TRK.qFocus) { TRK.qFocus = 0; q0.focus(); q0.setSelectionRange(q0.value.length, q0.value.length); } return; }
     if (lib) {
@@ -37781,7 +37889,7 @@ function trkPsMenu(id, anchor) {
   const me = S.me.email, L = (r.pic || {})[r.step] || [], x = ((r.ps || {})[r.step] || {})[me] || {}, i = trkStepIx(b, r), last = i === b.steps.length - 1, cur = x.s || '';
   const P = trkMenu(anchor, 280), el = P.el, LS = trkPsList(b, r.step);
   const O = [{ id: '', t: 'Chưa bắt đầu' }].concat(LS, L.length > 1 && !LS.some(o => o.id === 'ok') ? [{ id: 'ok', t: 'Xong phần mình' }] : []);
-  const rt = r.state === 'returned', canGo = r.can && r.can.act && !r._pend;
+  const rt = r.state === 'returned', canGo = r.can && r.can.act && !trkMoving(r);
   el.innerHTML = '<div class="tg-mh ps-mh"><b>Phần của bạn · ' + esc(b.steps[i].t) + '</b>' + (b.boss ? '<button type="button" class="ibtn" data-psed title="Sửa / thêm trạng thái cho bước ' + esc(b.steps[i].t) + '" aria-label="Sửa trạng thái"><i class="bi bi-pencil"></i></button>' : '') + '</div>' +
     (rt && r.note ? '<div class="tg-ret"><i class="bi bi-arrow-counterclockwise"></i><span><b>Cần sửa' + (r.returns > 1 ? ' · lần ' + r.returns : '') + '</b>' + esc(r.note) + '</span></div>' : '') + '<div class="tg-pl">' +
       O.map(o => { const q = o.id ? trkPsI(b, r.step, o.id) : null; return '<button type="button" class="tg-po ps-o ' + (q ? q.cls : 's-todo') + '" data-ps="' + esc(o.id) + '" aria-selected="' + (cur === o.id) + '"><i class="bi ' + (q ? q.i : 'bi-circle') + '"></i><span>' + esc(o.t) + '</span>' + (cur === o.id ? '<i class="bi bi-check2 tg-pk"></i>' : '') + '</button>'; }).join('') + '</div>' +
@@ -37799,10 +37907,9 @@ function trkPsMenu(id, anchor) {
   el.onkeydown = e => { if (e.key === 'Enter' && e.target.id === 'trkPsN') { e.preventDefault(); $('[data-psok]', el).click(); } };
 }
 function trkPsSet(r, s, n) {
-  const me = S.me.email, snap = JSON.stringify(r.ps || {}), ps = JSON.parse(snap), cur = ps[r.step] = ps[r.step] || {}, b = trkBoard(r.boardId);
-  if (s) cur[me] = { s: s, n: n || '', at: new Date().toISOString() }; else delete cur[me]; if (!Object.keys(cur).length) delete ps[r.step];
-  r.ps = ps; trkRepaint(); toast(s ? 'Đã báo ' + trkPsI(b, r.step, s).t.toLowerCase() + (s === 'block' ? ' · đã nhắn trưởng bảng' : '') : 'Đã đặt lại: chưa bắt đầu', 'ok', 1600);
-  queueRpc('trackRowStatus', { id: r.id, s: s, n: n || '' }, { key: 'trps:' + r.id, label: 'Báo trạng thái ' + r.key }).then(nr => { trkPut(nr); trkRepaint(); }).catch(e => { r.ps = JSON.parse(snap); trkRepaint(); fail(e); });
+  r = trkFind(r.id) || r; const b = trkBoard(r.boardId), step = r.step;      // (1.99.25) lấy dòng đang hiện: lúc bảng chọn mở, dòng có thể đã được thay bằng bản mới
+  trkPsPut(r, s, n); trkRepaint(); toast(s ? 'Đã báo ' + trkPsI(b, step, s).t.toLowerCase() + (s === 'block' ? ' · đã nhắn trưởng bảng' : '') : 'Đã đặt lại: chưa bắt đầu', 'ok', 1600);
+  queueRpc('trackRowStatus', { id: r.id, s: s, n: n || '', step: step }, { key: 'trps:' + r.id + ':' + step, label: 'Báo trạng thái ' + r.key }).then(nr => { trkPut(nr); trkRepaint(); }).catch(e => { fail(e); trkUndo(b.id, r.id); });
 }
 /** (1.99.13) SỬA TRẠNG THÁI CỦA MỘT BƯỚC (quản lý bảng): đổi tên, đổi màu, thêm, bỏ, kéo đổi thứ tự — lưu ngầm, bảng đổi liền */
 function trkPsEdit(bid, sid) {
@@ -37882,9 +37989,9 @@ function trkMenu(anchor, w) {
   const place = () => { if (anchor.isConnected) R0 = anchor.getBoundingClientRect(); const ww = Math.min(w || 280, innerWidth - 16), x = Math.min(R0.left, innerWidth - ww - 8); el.style.width = ww + 'px'; el.style.left = Math.max(8, x) + 'px';
     if (innerHeight - R0.bottom > 340 || R0.top < 340) { el.style.top = (R0.bottom + 4) + 'px'; el.style.bottom = ''; } else { el.style.top = ''; el.style.bottom = (innerHeight - R0.top + 4) + 'px'; } };
   let done = false; const out = e => { if (!el.contains(e.target) && !(anchor.isConnected && anchor.contains(e.target))) close(); }, key = e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
-  function close() { if (done) return; done = true; el.remove(); if (TRK.pop === P) TRK.pop = null; removeEventListener('pointerdown', out, true); removeEventListener('keydown', key, true); removeEventListener('resize', place); if (TRK.later) { TRK.force = 1; trkRepaint(); } }
+  function close() { if (done) return; done = true; el.remove(); if (TRK.pop === P) TRK.pop = null; removeEventListener('pointerdown', out, true); removeEventListener('keydown', key, true); removeEventListener('resize', place); trkLater(); }
   setTimeout(() => addEventListener('pointerdown', out, true), 0); addEventListener('keydown', key, true); addEventListener('resize', place);
-  const P = { close: close, el: el, place: place }; TRK.pop = P; place(); return P;
+  const P = { close: close, el: el, place: place, at: anchor }; TRK.pop = P; place(); return P;
 }
 function trkFltMenu(bid, anchor, idx, apply) {
   const b = trkBoard(bid), M = trkMeta(bid); if (!b) return; const P = trkMenu(anchor, 290), el = P.el;
@@ -37969,7 +38076,8 @@ function trkPick(b, r, f, td, onPick) {      // onPick (1.99.21): hộp dòng �
     : trkOpts(b, f).map(o => ({ v: o, h: trkTag(o), s: fold(o) }));
   const el = document.createElement('div'); el.className = 'tg-pop'; el.innerHTML = '<input class="tg-pq" placeholder="' + (per ? 'Tìm người' : ref ? 'Tìm mã hoặc tên' : multi ? 'Tìm hoặc tạo nhãn' : 'Tìm hoặc tạo lựa chọn') + '" aria-label="Tìm"><div class="tg-pl" role="listbox"></div>' + (multi ? '<div class="tg-pf"><span>' + (RO.length ? 'Người có vai trò ' + esc((b.steps.find(x => x.id === f.step) || {}).t || '') : ref ? 'Dòng của bảng ' + esc(((TRK.refs || {})[f.ref] || {}).name || (trkBoard(f.ref) || {}).name || 'liên kết') : 'Chọn được nhiều') + '</span><button type="button" class="btn pri sm" data-pok>Xong</button></div>' : '');
   document.body.appendChild(el); td.classList.add('editing');
-  const place = () => { if (!td.isConnected) return close(true); const R = td.getBoundingClientRect(), w = Math.min(innerWidth - 16, Math.max(R.width, f.type === 'person' || ref ? 320 : 240)), x = Math.min(R.left, innerWidth - w - 8), below = innerHeight - R.bottom > 300; el.style.width = w + 'px'; el.style.left = Math.max(8, x) + 'px'; if (below) { el.style.top = (R.bottom + 4) + 'px'; el.style.bottom = ''; } else { el.style.top = ''; el.style.bottom = (innerHeight - R.top + 4) + 'px'; } };
+  const place = () => { if (!td.isConnected) { const t2 = !onPick && r.id && document.querySelector('tr[data-id="' + CSS.escape(r.id) + '"] td[data-k="' + CSS.escape(f.k) + '"]'); if (!t2) return close(); td = t2; td.classList.add('editing'); if (TRK.pop) TRK.pop.at = td; }      // (1.99.25) bảng vừa vẽ lại → bám vào ô mới, không đóng mất lựa chọn đang dở
+    const R = td.getBoundingClientRect(), w = Math.min(innerWidth - 16, Math.max(R.width, f.type === 'person' || ref ? 320 : 240)), x = Math.min(R.left, innerWidth - w - 8), below = innerHeight - R.bottom > 300; el.style.width = w + 'px'; el.style.left = Math.max(8, x) + 'px'; if (below) { el.style.top = (R.bottom + 4) + 'px'; el.style.bottom = ''; } else { el.style.top = ''; el.style.bottom = (innerHeight - R.top + 4) + 'px'; } };
   const list = () => { const qq = fold(q.trim()), A = all().filter(o => !qq || o.s.includes(qq)), mk = !per && !ref && q.trim() && !all().some(o => o.s === qq) ? [{ v: q.trim(), h: '<i class="bi bi-plus-lg"></i><span>Tạo “' + esc(q.trim()) + '”</span>', nw: 1 }] : [];
     const L = ((multi && !per) || !cur.length || qq ? [] : [{ v: '', h: '<span class="muted">— Để trống</span>' }]).concat(A, mk); hi = Math.min(hi, Math.max(0, L.length - 1));
     $('.tg-pl', el).innerHTML = L.length ? L.map((o, i) => '<button type="button" class="tg-po' + (i === hi ? ' hi' : '') + '" data-pv="' + esc(o.v) + '" role="option" aria-selected="' + sel.includes(o.v) + '">' + (multi && !o.nw && o.v !== '' ? '<i class="bi ' + (sel.includes(o.v) ? 'bi-check-square-fill' : 'bi-square') + ' tg-pb"></i>' : '') + o.h + (!multi && sel.includes(o.v) ? '<i class="bi bi-check2 tg-pk"></i>' : '') + '</button>').join('') : '<div class="tg-pn">' + (per ? 'Không thấy người này trong Kiến Tracking' : ref ? (!f.ref ? 'Cột chưa chọn bảng liên kết — sửa cột để chọn' : (TRK.refs || {})[f.ref] && !(TRK.refs[f.ref].rows) ? 'Đang tải…' : 'Không thấy dòng nào') : 'Gõ để tạo lựa chọn đầu tiên') + '</div>';
@@ -37979,12 +38087,12 @@ function trkPick(b, r, f, td, onPick) {      // onPick (1.99.21): hộp dòng �
   const inp = $('.tg-pq', el); inp.focus();
   let done = false;
   function close(skip) { if (done) return; done = true; el.remove(); td.classList.remove('editing'); TRK.pop = null; removeEventListener('pointerdown', out, true); removeEventListener('resize', place); document.removeEventListener('scroll', onScroll, true);
-    if (!skip && JSON.stringify(sel) !== JSON.stringify(cur)) (onPick || ((v) => trkCellSave(b, r, f, v)))(f.type === 'select' ? (sel[0] || '') : sel); else if (TRK.later && !onPick) trkRepaint(); }
+    if (!skip && JSON.stringify(sel) !== JSON.stringify(cur)) (onPick || ((v) => trkCellSave(b, r, f, v)))(f.type === 'select' ? (sel[0] || '') : sel); trkLater(); }
   /* (1.99.10) cột Người và cột Nhãn: bấm tên / ô vuông đều là chọn thêm (chọn nhiều) · Xong hoặc bấm ra ngoài để lưu */
   const pick = (v, box) => { if (!multi || v === '') { sel = v ? [v] : []; close(); return; } sel = sel.includes(v) ? sel.filter(x => x !== v) : sel.concat(v); if (per && f.step && sel.length > 5) sel = sel.slice(-5); if (ref && sel.length > 10) sel = sel.slice(-10); q = ''; inp.value = ''; L = list(); inp.focus(); };
-  const out = e => { if (!el.contains(e.target)) close(); };
+  const out = e => { if (!el.contains(e.target)) { TRK.soft = 1; try { close(); } finally { TRK.soft = 0; } } };      // soft: chỉ vá ô vừa đổi, giữ nguyên ô đang được bấm
   const onScroll = e => { if (!el.contains(e.target)) place(); };
-  TRK.pop = { close: close };
+  TRK.pop = { close: close, at: td };
   setTimeout(() => addEventListener('pointerdown', out, true), 0); addEventListener('resize', place); document.addEventListener('scroll', onScroll, true);
   el.addEventListener('click', e => { const o = e.target.closest('[data-pv]'); if (o) return pick(o.dataset.pv, !!e.target.closest('.tg-pb')); if (e.target.closest('[data-pok]')) close(); });
   inp.oninput = () => { q = inp.value; hi = 0; L = list(); };
@@ -37996,26 +38104,29 @@ function trkPick(b, r, f, td, onPick) {      // onPick (1.99.21): hộp dòng �
     else if (e.key === 'Backspace' && !inp.value && multi && sel.length) { sel = sel.slice(0, -1); L = list(); } };
 }
 function trkCellSave(b, r, f, nv) {
+  r = trkFind(r.id) || r;      // (1.99.25) dòng đang hiện (bản cũ trong bảng chọn có thể đã bị thay)
   const old = trkFv(r, f), same = f.type === 'check' ? !!(old && old !== 'false') === nv : JSON.stringify(Array.isArray(old) ? old : String(old == null ? '' : old)) === JSON.stringify(Array.isArray(nv) ? nv : String(nv)); if (same) { trkRepaint(); return; }
   const p = { id: r.id };
   if (f.type === 'person' && f.step) { p.pic = Object.assign({}, r.pic || {}, { [f.step]: nv }); Object.keys(p.pic).forEach(k => { if (!p.pic[k] || !p.pic[k].length) delete p.pic[k]; }); }      // cột Người gắn bước = PIC bước đó
   else if (/^x_/.test(f.k)) p.vals = { [f.k]: nv }; else p[f.k] = f.k === 'hard' ? (nv ? 1 : 0) : nv;
   trkMerge(r, JSON.parse(JSON.stringify(p))); if (r._new) r._ed = (r._ed || []).concat([JSON.parse(JSON.stringify(p))]); trkRepaint();      // (1.99.23) dòng đang lưu: nhớ các ô vừa chọn để phủ lại khi máy chủ trả dòng
   const nw = (f.type === 'select' ? [nv] : f.type === 'multi' ? nv : []).filter(x => x && !(f.opts || []).includes(String(x))); if (nw.length && b.boss) { f.opts = (f.opts || []).concat(nw.map(String)); trkColsSave(b); }      // giá trị mới → thành lựa chọn của cột
-  queueRpc('trackRowSave', p, { label: 'Sửa ' + f.t + ' · ' + (r.name || r.key) }).then(nr => { trkPut(nr); trkBump(b.id); trkRepaint(); }).catch(e => { fail(e); trkLoadRows(b.id).then(trkRepaint).catch(() => {}); });
+  const K = 'trc:' + r.id + ':', z = OB.q[OB.q.length - 1], key = z && !z.sending && String(z.key || '').indexOf(K) === 0 ? z.key : K + trkOp();      // (1.99.25) sửa liền nhiều ô của một dòng → gộp một lần lưu; chỉ gộp với lệnh cuối hàng để giữ đúng thứ tự với Nộp / Trả lại
+  queueRpc('trackRowSave', p, { key: key, label: 'Sửa ' + f.t + ' · ' + (r.name || r.key), merge: (o, n) => Object.assign({}, o, n, o.vals || n.vals ? { vals: Object.assign({}, o.vals, n.vals) } : {}) })
+    .then(nr => { trkPut(nr); trkBump(b.id); trkRepaint(); }).catch(e => { fail(e); trkUndo(b.id, r.id); });
 }
 /** THÊM DÒNG NGAY TRONG BẢNG: gõ tên + Enter là có dòng (vẽ ngay, gửi ngầm), ô vẫn mở để gõ dòng kế; nhóm đang mở → dòng mới thuộc nhóm đó */
 function trkNewRowIn(b, btn) {
   const M = trkMeta(b.id), G = M.grp, gv = btn.dataset.addrow, gf = b.fields.find(x => x.k === G), nf = b.fields.find(x => x.k === 'name') || { t: 'Tên' };
   const td = btn.closest('td'); td.innerHTML = '<div class="tg-newin"><i class="bi bi-plus-lg"></i><input class="tg-in" placeholder="' + esc(nf.t) + ' của dòng mới — Enter để thêm, Esc để thôi"></div>';
-  const inp = $('input', td); inp.focus(); inp.onblur = () => setTimeout(() => { if (TRK.later && !inp.value.trim()) { TRK.force = 1; trkRepaint(); } }, 200);
+  const inp = $('input', td); inp.focus(); inp.onblur = () => setTimeout(() => { if (TRK.later && !inp.value.trim() && inp.isConnected) { if (!TRK.pop) TRK.force = 1; trkRepaint(); } }, 200);
   inp.onkeydown = e => { if (e.isComposing) return; if (e.key === 'Escape') { TRK.force = 1; trkRepaint(); return; }
     if (e.key !== 'Enter') return; e.preventDefault(); const name = inp.value.trim(); if (!name) return;
     const pic = {}; if (!b.boss) pic[b.steps[0].id] = [S.me.email];
     const p = { boardId: b.id, newId: trkNid(), name: name, pic: pic, dues: {} };
     if (gf && gv && !TRK_SYS_T[G] && gf.type !== 'person') { if (/^x_/.test(G)) p.vals = { [G]: gf.type === 'check' ? gv === 'Đã đánh dấu' : gf.type === 'multi' ? [gv] : gv }; else if (G !== 'name') p[G] = gv; }
     const L = TRK.rows[b.id] = TRK.rows[b.id] || [], g = trkGhost(b, p); g._new = 1; L.push(g); TRK.newAt = gv; TRK.force = 1; trkRepaint();
-    queueRpc('trackRowSave', p, { label: 'Thêm dòng ' + name }).then(nr => { (g._ed || []).forEach(x => trkMerge(nr, x)); const k = L.indexOf(g); if (k >= 0) L[k] = nr; else trkPut(nr); trkBump(b.id); trkRepaint(); }).catch(e => { const k = L.indexOf(g); if (k >= 0) L.splice(k, 1); trkRepaint(); fail(e); }); };
+    queueRpc('trackRowSave', p, { label: 'Thêm dòng ' + name }).then(nr => { (g._ed || []).forEach(x => trkMerge(nr, x)); trkPut(nr); trkBump(b.id); trkRepaint(); }).catch(e => { TRK.rows[b.id] = (TRK.rows[b.id] || []).filter(x => x.id !== g.id); trkRepaint(); fail(e); }); };
 }
 /** CỘT: thêm (k = '') hoặc sửa — tên · loại · lựa chọn · (Người) gắn bước · nhóm / sắp xếp theo cột · ẩn · xoá */
 const TRK_PH = ['Ô của cột là người phụ trách bước này: đổi ở ô là đổi PIC, việc Kiến Task của bước đổi theo.', 'Khi dòng hoàn thành, mỗi người ở cột này mà chấm công theo giờ nhận một việc ở Kiến Task để tự ghi giờ phần việc của mình.'];
@@ -38457,7 +38568,10 @@ function trkBotAnswer(text) {
 }
 
 function trkFind(id) { for (const k in TRK.rows) { const r = (TRK.rows[k] || []).find(x => x.id === id); if (r) return r; } const m = TRK.mine && TRK.mine.wait.concat(TRK.mine.next || [], TRK.mine.sent).find(x => x.id === id); return m || null; }
-function trkRepaint() { const rec = VIEWS && VIEWS.track; if (rec && rec.el && rec.el._repaint) rec.el._repaint(); if (TRK.open.m && !TRK.open.m.closed && TRK.open.paint) TRK.open.paint(); }
+function trkRepaint() { const rec = VIEWS && VIEWS.track; if (rec && rec.el && rec.el._repaint) rec.el._repaint();
+  if (TRK.open.m && !TRK.open.m.closed && TRK.open.paint) { if (TRK.pop) TRK.open.later = 1; else TRK.open.paint(); } }      // (1.99.25) bảng chọn đang mở trong hộp dòng → vẽ lại sau khi đóng
+/** (1.99.25) bảng chọn vừa đóng → vẽ phần đã hoãn, đợi cú bấm đang dở xong đã (vẽ ngay lúc nhấn chuột thì ô vừa bấm bị thay mất, phải bấm lại) */
+function trkLater() { setTimeout(() => { if (TRK.pop) return; const o = TRK.open; if (o.later) { o.later = 0; TRK.later = 1; } if (TRK.later) trkRepaint(); }, 260); }
 /** CHUYỂN BƯỚC — vẽ ngay, gửi qua hàng đợi; máy chủ trả dòng mới → thay vào */
 async function trkAct(id, act, note) {
   const r = trkFind(id); if (!r) return; const b = trkBoard(r.boardId); if (!b) return;
@@ -38469,12 +38583,12 @@ async function trkAct(id, act, note) {
   }
   if (act === 'hold' && note === undefined) { note = await trkAskNote('Tạm duyệt ' + r.key, 'Còn việc nhỏ nào (không bắt buộc)', 'Tạm duyệt', 0); if (note === null) return; }
   if (act === 'cancel' && !await ask('Huỷ dòng ' + r.key + '? Việc Kiến Task đang mở của dòng cũng được đóng.', { ok: 'Huỷ dòng', danger: 1 })) return;
-  const snap = JSON.parse(JSON.stringify(r)), op = trkOp();
+  const op = trkOp(), from = r.step;
   trkApply(b, r, act, note, op, to); if (mins && r.task) { const was = (r.task.hrs || {})[me] || 0; r.task.hrs = Object.assign({}, r.task.hrs, { [me]: mins }); r.mins = Object.assign({}, r.mins, { [me]: ((r.mins || {})[me] || 0) - was + mins }); } trkRepaint(); trkBump(b.id);
   toast(act === 'submit' ? (last ? 'Đã duyệt ' + r.key : 'Đã nộp ' + r.key + ' → ' + b.steps[i + 1].t) + (mins ? ' · ghi ' + trkHm(mins) : '') : act === 'return' ? 'Đã trả lại ' + r.key + ' → ' + trkStepName(b, r.step) : act === 'hold' ? 'Đã tạm duyệt ' + r.key : act === 'reopen' ? 'Đã mở lại ' + r.key : 'Đã huỷ ' + r.key, 'ok', 1800);
-  queueRpc('trackStep', { id: id, action: act, note: note || '', op: op, mins: mins || 0, to: to || '' }, { label: (act === 'submit' ? 'Nộp ' : 'Chuyển bước ') + r.key })
+  queueRpc('trackStep', { id: id, action: act, note: note || '', op: op, mins: mins || 0, to: to || '', from: from }, { label: (act === 'submit' ? 'Nộp ' : 'Chuyển bước ') + r.key })
     .then(nr => { trkPut(nr); trkRepaint(); })
-    .catch(e => { Object.keys(r).forEach(k => delete r[k]); Object.assign(r, snap); trkRepaint(); fail(e); });
+    .catch(e => { fail(e); trkUndo(b.id, id); });
 }
 /** hộp Nộp / Trả lại: thời gian thực hiện (ghi vào việc Kiến Task của bước, như kéo việc sang Hoàn thành ở Kiến Task) + lý do (trả lại) */
 function trkAskStep(r, b, act, askH) {
@@ -38494,10 +38608,16 @@ function trkAskStep(r, b, act, askH) {
         if (askH && !mins) { toast('Ghi thời gian thực hiện', 'warn'); return false; } if (act === 'return' && !note) { toast('Cần ghi lý do', 'warn'); return false; }
         v = { mins: mins, note: note, to: ($('#trkTo', m.el) || {}).value || '' }; } }] }); });
 }
-function trkPut(nr) { if (!nr || !nr.id) return; const L = TRK.rows[nr.boardId]; if (L) { const i = L.findIndex(x => x.id === nr.id); if (i >= 0) L[i] = nr; else L.unshift(nr); lsSet(trkK('R' + nr.boardId), L.filter(x => !x._pend || x.id === nr.id)); }
+/** dòng máy chủ trả về → thay vào danh sách. (1.99.25) KHÔNG thay mù: bản cũ hơn thì bỏ, rồi phủ lại các lệnh của máy này còn chờ gửi
+    (trước đây tải tệp xong, dòng trả về đọc từ trước lúc đổi trạng thái → trạng thái vừa chọn nhảy về cũ) */
+function trkPut(nr) { if (!nr || !nr.id) return; const L = TRK.rows[nr.boardId]; nr = trkOverlay(nr.boardId, [trkNewer(L && L.find(x => x.id === nr.id), nr)], 1)[0];
+  if (L) { const i = L.findIndex(x => x.id === nr.id); if (i >= 0) L[i] = nr; else L.unshift(nr); lsSet(trkK('R' + nr.boardId), L.filter(x => !x._pend || x.id === nr.id)); }
   if (TRK.mine) ['wait', 'next', 'sent'].forEach(k => { if (!TRK.mine[k]) return; const j = TRK.mine[k].findIndex(x => x.id === nr.id); if (j >= 0) TRK.mine[k][j] = Object.assign({}, TRK.mine[k][j], nr); }); }
 /** số “chờ bạn” trên thanh bên tự cập nhật theo dòng đang có trên máy */
 function trkBump(bid) { const b = trkBoard(bid), L = TRK.rows[bid]; if (!b || !L) return; const c = trkCount(b, L); b.n = Object.assign({}, b.n || {}, { mine: c.mine, late: c.late, done: c.done }); trkNav(); }
+/** (1.99.25) máy chủ từ chối một lệnh → lấy lại bản thật của dòng (các lệnh khác còn chờ vẫn được phủ lên) */
+function trkUndo(bid, id) { const L = TRK.rows[bid] || [], i = L.findIndex(x => x.id === id); if (i >= 0) L[i] = Object.assign({}, L[i], { updatedAt: '' });      // bỏ mốc giờ để bản máy chủ chắc chắn thắng
+  return rpc('trackRowGet', { id: id }, { quiet: true }).then(d => { trkPut(d.row); trkBump(bid); trkRepaint(); }).catch(() => trkLoadRows(bid, true).then(trkRepaint).catch(() => {})); }
 function trkAskNote(title, label, ok, need) {
   return new Promise(res => { let v = null;
     modal({ title: title, icon: 'bi-reply', body: '<div class="fg"><label class="flabel" for="trkNt">' + esc(label) + '</label><textarea class="inp" id="trkNt" rows="4" autofocus style="height:auto;padding:8px 10px"></textarea></div>', onClose: () => res(v),
@@ -38563,7 +38683,7 @@ function trkNoteEd(b, r, edit, live, lab) {
   return '<div class="trk-nt" data-nt><textarea class="inp" id="trkF_note_t" rows="3" placeholder="' + esc(lab || 'Ghi chú') + '… dán link vào đây sẽ thành khối">' + esc(P.t) + '</textarea>' +
     '<div class="trk-nt-at">' + P.L.map(u => trkNoteChip(u, fn[u])).join('') + '</div>' +
     '<div class="trk-nt-bar">' + (live ? '<button type="button" class="btn ghost sm" data-nup><i class="bi bi-paperclip"></i>Đính kèm tệp</button>' : '') +
-      (up ? '<span class="tg-upl"><i class="bi bi-arrow-repeat spin-i"></i><span>' + esc(up.n) + '</span></span>' : '<span>' + (live ? 'Tệp lưu vào thư mục <b>Note</b> của dòng · kéo thả tệp vào đây được' : 'Dán link để thành khối · đính kèm tệp sau khi thêm dòng') + '</span>') + '</div>' +
+      (up ? '<span class="tg-upl" data-upl="' + esc(r.id) + '"><i class="bi bi-arrow-repeat spin-i"></i><span>' + esc(up.n) + '</span></span>' : '<span>' + (live ? 'Tệp lưu vào thư mục <b>Note</b> của dòng · kéo thả tệp vào đây được' : 'Dán link để thành khối · đính kèm tệp sau khi thêm dòng') + '</span>') + '</div>' +
     '<input type="hidden" id="trkF_note" data-v0="' + esc(v) + '" value="' + esc(v) + '"></div>';
 }
 function trkNoteChip(u, n) { return '<span class="trk-nt-c" data-u="' + esc(u) + '">' + trkFileChip(u, n) + '<button type="button" data-ntx title="Bỏ khối này" aria-label="Bỏ link">×</button></span>'; }
@@ -38670,9 +38790,9 @@ async function trkRowOpen(id) {
       const ch = trkFieldsRead(b, box(), r), P0 = r.pic || {}, D0 = r.dues || {}, Pn = {}; Object.keys(O.P).forEach(k => { if (k !== '_b' && O.P[k].length) Pn[k] = O.P[k]; });
       if (JSON.stringify(Pn) !== JSON.stringify(P0)) ch.pic = Pn; const Dn = {}; Object.keys(O.D).forEach(k => { if (O.D[k]) Dn[k] = O.D[k]; }); if (JSON.stringify(Dn) !== JSON.stringify(D0)) ch.dues = Dn;
       if (!Object.keys(ch).length) return toast('Không có gì thay đổi', 'info', 1400);
-      const snap = JSON.parse(JSON.stringify(r)); trkMerge(r, ch); if (ch.dues) r.due = ch.dues[r.step] || r.due; O.dirty = 0; trkRepaint(); trkBump(b.id); toast('Đã lưu ' + r.key, 'ok', 1400);
+      r = trkFind(r.id) || r; trkMerge(r, ch); if (ch.dues) r.due = ch.dues[r.step] || r.due; O.dirty = 0; trkRepaint(); trkBump(b.id); toast('Đã lưu ' + r.key, 'ok', 1400);
       queueRpc('trackRowSave', Object.assign({ id: r.id }, ch), { key: 'trs:' + r.id, label: 'Lưu ' + r.key, merge: (o, n) => Object.assign({}, o, n, { vals: Object.assign({}, o.vals, n.vals) }) })
-        .then(nr => { trkPut(nr); trkRepaint(); }).catch(er => { Object.keys(r).forEach(k => delete r[k]); Object.assign(r, snap); trkRepaint(); fail(er); });
+        .then(nr => { trkPut(nr); trkRepaint(); }).catch(er => { fail(er); trkUndo(b.id, r.id); });
       return;
     }
     if (a === 'del') { if (!await ask('Xoá dòng ' + r.key + '? Nhật ký và công chưa chốt của dòng cũng bị xoá.', { ok: 'Xoá', danger: 1 })) return;
@@ -38727,29 +38847,38 @@ async function trkUploadFiles(r, L, col) {
   TRK.upl = TRK.upl || {};
   if (!L.length) return; const b = trkBoard(r.boardId);
   let act = { o: '', d: '', dups: [] };
-  try { TRK.upl[r.id] = { n: 'Đang kiểm thư mục…', k: col || '' }; TRK.force = 1; trkRepaint();
+  try { trkUplSet(r.id, 'Đang kiểm thư mục…', col || '');
     const ck = await rpc('trackUpCheck', { id: r.id, col: col || '', names: L.map(f => f.name) }, { quiet: true });
-    if ((ck.old && ck.old.name) || (ck.dups || []).length) { delete TRK.upl[r.id]; TRK.force = 1; trkRepaint(); const a = await trkAskOld(ck, L); if (!a) return; act = a; } }
-  catch (e) { delete TRK.upl[r.id]; TRK.force = 1; trkRepaint(); fail(e); return; }
+    if ((ck.old && ck.old.name) || (ck.dups || []).length) { trkUplOff(r.id); const a = await trkAskOld(ck, L); if (!a) return; act = a; } }
+  catch (e) { trkUplOff(r.id); fail(e); return; }
   const lk = col === 'note' ? { k: 'note' } : (b && b.fields.find(x => x.k === col && x.type === 'link')) || (b && b.fields.find(x => x.type === 'link' && !x.hide)), k = lk ? lk.k : '';      // (1.99.21) note = đính kèm Ghi chú (thư mục Note)
   const kb = n => n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
-  const show = (f, i, pct) => { TRK.upl[r.id] = { n: 'Đang tải ' + f.name + (L.length > 1 ? ' (' + (i + 1) + '/' + L.length + ')' : '') + ' · ' + (pct == null ? kb(f.size) : Math.round(pct * 100) + '%'), k: k }; TRK.force = 1; trkRepaint(); if (TRK.open.paint) TRK.open.paint(); };
+  const show = (f, i, pct) => trkUplSet(r.id, 'Đang tải ' + f.name + (L.length > 1 ? ' (' + (i + 1) + '/' + L.length + ')' : '') + ' · ' + (pct == null ? kb(f.size) : Math.round(pct * 100) + '%'), k);
   for (let i = 0; i < L.length; i++) { const f = L[i]; show(f, i);
     try {
       /* (1.99.11) như Kiến Lib: gửi thẳng lên Google bằng phiên của TÀI KHOẢN CHỦ DRIVE (tệp đứng tên tài khoản chủ) — từng khúc 4 MB, mất mạng thì gửi tiếp */
       const ex = { oldAct: i === 0 ? act.o : '', dupAct: act.dups.indexOf(f.name) >= 0 ? act.d : '' };      // tệp đầu thay tệp trong ô; tệp trùng tên → bản cũ cất / xoá
       let last = 0, d = await driveSend({ file: f, base: Object.assign({ id: r.id, col: col || '', name: f.name }, ex), chunk: 4 * 1024 * 1024,
-        api: { begin: 'trackUpBegin', finish: 'trackUpFinish', relay: 'trackUpRelay' }, onProgress: x => { if (Date.now() - last > 300) { last = Date.now(); show(f, i, x); } } });
+        api: { begin: 'trackUpBegin', finish: 'trackUpFinish', relay: 'trackUpRelay' }, finish: (p, meta) => trkUpSent(b, r, col || '', f, p, meta, ex), onProgress: x => { if (Date.now() - last > 300) { last = Date.now(); show(f, i, x); } } });
       if (d && d.needs === 'legacy') {      // chưa kết nối tài khoản chủ Drive → tải bằng tài khoản chạy app (≤ 25 MB)
         if (f.size > 25 * 1024 * 1024) { toast(f.name + ' lớn quá 25 MB — Admin kết nối Tài khoản chủ Drive để tải tệp lớn', 'warn', 5000); continue; }
         const data = await new Promise((ok, no) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result).split(',')[1] || ''); fr.onerror = () => no(new Error('Không đọc được tệp')); fr.readAsDataURL(f); });
         d = await rpc('trackUpload', Object.assign({ id: r.id, name: f.name, mime: f.type, data: data, col: col || '' }, ex));
       }
+      if (d && d.sent) continue;      // (1.99.25) Google đã giữ tệp, ô đã hiện link; phần ghi Sheet chạy ngầm
       if (!d || !d.row) throw new Error('Máy chủ chưa xác nhận tệp — mở thư mục trên Drive kiểm tra trước khi tải lại');
       trkPut(d.row); if (b) b.hasDrive = 1; const od = d.old || [], bad = od.some(x => /^chưa /.test(x));
       toast('Đã tải ' + d.name + ' vào ' + (col === 'note' ? (d.path ? d.path + ' / ' : '') + 'Note' : d.path || 'thư mục của dòng') + (d.owner ? ' · đứng tên ' + d.owner : '') + (od.length ? ' · ' + od.join(' · ') : ''), bad ? 'warn' : 'ok', od.length ? 5000 : 3000);
     } catch (e) { fail(e); } }
-  delete TRK.upl[r.id]; TRK.force = 1; trkRepaint(); if (TRK.open.paint) TRK.open.paint();      // (1.99.10) vẽ lại bắt buộc — kể cả khi đang mở bảng chọn
+  trkUplOff(r.id);      // (1.99.25) đang mở bảng chọn → chỉ vá ô, không đóng
+}
+/** (1.99.25) GOOGLE ĐÃ NHẬN XONG TỆP → hiện link trong ô ngay, việc ghi dòng ở Sheet (và cất bản cũ) đưa vào hàng đợi ngầm: mất mạng / tắt tab thì lần sau gửi tiếp */
+function trkUpSent(b, r, col, f, p, meta, ex) {
+  const ov = { k: col || 'link', url: 'https://drive.google.com/file/d/' + meta.id + '/view', nm: meta.name || f.name, fid: meta.id, rep: ex.oldAct ? 1 : 0 }, r1 = trkFind(r.id) || r;
+  trkLinkPut(r1, ov); if (b) b.hasDrive = 1; trkRepaint(); toast('Đã tải ' + ov.nm + ' lên Drive', 'ok', 2200);
+  queueRpc('trackUpFinish', Object.assign({}, p, { id: r.id, ov: ov }), { label: 'Ghi tệp ' + ov.nm + ' · ' + r.key }).then(d => { trkPut(d.row); trkBump(r.boardId); trkRepaint();
+    const od = d.old || []; if (od.length) toast(od.join(' · '), od.some(x => /^chưa /.test(x)) ? 'warn' : 'ok', 5000); }).catch(() => trkUndo(r.boardId, r.id));      // lỗi: hàng đợi đã báo + giữ lại để thử lại
+  return { sent: 1 };
 }
 /** thêm một dòng */
 function trkRowNew(bid) {
@@ -38762,7 +38891,7 @@ function trkRowNew(bid) {
       $$('[data-due]', mm.el).forEach(x => { if (x.value) D[x.dataset.due] = x.value; });
       const pic = {}; b.steps.forEach(s => { if ((P[s.id] || []).length) pic[s.id] = P[s.id]; });
       const p = Object.assign(o, { boardId: b.id, newId: trkNid(), pic: pic, dues: D }), L = TRK.rows[b.id] = TRK.rows[b.id] || [], g = trkGhost(b, p); L.unshift(g); trkRepaint();
-      queueRpc('trackRowSave', p, { label: 'Thêm dòng ' + (o.name || '') }).then(nr => { const k = L.indexOf(g); if (k >= 0) L.splice(k, 1); trkPut(nr); trkBump(b.id); trkRepaint(); }).catch(e => { const k = L.indexOf(g); if (k >= 0) L.splice(k, 1); trkRepaint(); fail(e); });
+      queueRpc('trackRowSave', p, { label: 'Thêm dòng ' + (o.name || '') }).then(nr => { trkPut(nr); trkBump(b.id); trkRepaint(); }).catch(e => { TRK.rows[b.id] = (TRK.rows[b.id] || []).filter(x => x.id !== g.id); trkRepaint(); fail(e); });
     } }] });
   trkPkBind(m.el, P); trkInfoBind(m.el, () => b, () => ({}));
 }
@@ -39054,7 +39183,7 @@ async function trkMineView(B, v) {
   if (!TRK.mine) TRK.mine = lsGet(trkK('M'), null);
   const item = (r, act) => { const b = trkBoard(r.boardId) || { steps: [{ id: r.step, t: r.stepT }], color: r.color, name: r.board }, i = trkStepIx(b, r), last = i === b.steps.length - 1, live = r.state !== 'done' && r.state !== 'cancel';
     return '<div class="trk-qi" data-id="' + esc(r.id) + '" data-b="' + esc(r.boardId) + '"><div class="m"><b>' + esc([r.name, r.element].filter(Boolean).join(' · ') || r.key) + '</b><small><span class="bn" style="--c:' + esc(b.color || r.color) + '">' + esc(b.name || r.board) + '</span><span class="trk-key">' + esc(r.key) + '</span>' + trkPill(b, r) + (r.myT ? '<span class="muted">Bạn làm: ' + esc(r.myT) + '</span>' : '') + (r.state === 'returned' && r.note ? '<span style="color:var(--danger)">↩ ' + esc(r.note) + '</span>' : '') + '</small></div>' +
-      trkDue(r) + '<div class="a">' + (act && live && !r._pend ? (i > 0 ? '<button class="btn ghost sm trk-go" data-act="return" title="Trả lại bước đầu"><i class="bi bi-reply"></i></button>' : '') + '<button class="btn pri sm trk-go" data-act="submit">' + (last ? 'Duyệt' : 'Nộp') + '</button>' : (act ? '' : trkAvs(((r.pic || {})[r.step]) || [], 1))) + '</div></div>'; };
+      trkDue(r) + '<div class="a">' + (act && live && !trkMoving(r) ? (i > 0 ? '<button class="btn ghost sm trk-go" data-act="return" title="Trả lại bước đầu"><i class="bi bi-reply"></i></button>' : '') + '<button class="btn pri sm trk-go" data-act="submit">' + (last ? 'Duyệt' : 'Nộp') + '</button>' : (act ? '' : trkAvs(((r.pic || {})[r.step]) || [], 1))) + '</div></div>'; };
   const paint = () => { if (!B.isConnected) return; const M = TRK.mine;
     if (!M) { B.innerHTML = '<div class="trk-card trk-empty"><i class="bi bi-arrow-repeat spin-i"></i><div>Đang tải hàng chờ</div></div>'; return; }
     const wait = M.wait.map(r => trkFind(r.id) || r).filter(r => ((r.pic || {})[r.step] || []).includes(S.me.email) && r.state !== 'done' && r.state !== 'cancel'),
