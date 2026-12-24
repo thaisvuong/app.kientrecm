@@ -12,7 +12,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Kiến Trẻ">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <script>window.KT_EXEC = "https://script.google.com/macros/s/AKfycbxKXWv9Jg4KnV2ydW9tXWEsZsJIy1Ai07aHrY-cqF1i0t-RYl7xEcjsv2HuNtLC_7c/exec"; window.KT_API = "https://script.google.com/macros/s/AKfycbxKXWv9Jg4KnV2ydW9tXWEsZsJIy1Ai07aHrY-cqF1i0t-RYl7xEcjsv2HuNtLC_7c/exec"; window.KT_BUILD = "2026-12-24T03:47:09.679Z";</script>
+  <script>window.KT_EXEC = "https://script.google.com/macros/s/AKfycbxKXWv9Jg4KnV2ydW9tXWEsZsJIy1Ai07aHrY-cqF1i0t-RYl7xEcjsv2HuNtLC_7c/exec"; window.KT_API = "https://script.google.com/macros/s/AKfycbxKXWv9Jg4KnV2ydW9tXWEsZsJIy1Ai07aHrY-cqF1i0t-RYl7xEcjsv2HuNtLC_7c/exec"; window.KT_BUILD = "2026-12-24T07:11:38.671Z";</script>
   <script>
 /* Kiến Trẻ — APP CHẠY THẲNG TRÊN TÊN MIỀN (kientre-internal.click)
    Trang này là chính giao diện app (dựng từ src/ bằng tools/build-static.js), nằm trên GitHub Pages — không còn khung Apps Script:
@@ -8861,8 +8861,7 @@ const NAV_DEF = [
   { r: 'kt/style', t: 'Văn phong', i: 'bi-feather', g: 'lib', cap: 'kt.use', m: /^kt\/style/ },
   { r: 'kt/conn', t: 'Kết nối', i: 'bi-plug', g: 'lib', cap: 'kt.use', m: /^kt\/conn/ },
   /* (1.99.1) Kiến Tracking (TrackView.html · Track.gs): tab tĩnh + mỗi bảng một mục sổ xuống theo thư mục (trkNavItems, chèn ở navItems) */
-  { r: 'track', t: 'Tổng quan', i: 'bi-grid-1x2', g: 'lib', cap: ['track.tab.board', 'track.tab.mine'], m: /^track$/ },
-  { r: 'track/mine', t: 'Hàng chờ của tôi', i: 'bi-inbox', g: 'lib', cap: 'track.tab.mine', m: /^track\/mine/ },
+  { r: 'track', t: 'Tổng quan', i: 'bi-grid-1x2', g: 'lib', cap: ['track.tab.board', 'track.tab.mine'], m: /^track(\/mine)?$/ },      // (1.99.27) Hàng chờ gộp vào Tổng quan; link track/mine cũ vẫn mở đúng trang
   { r: 'track/dash', t: 'Trợ lý AI', i: 'bi-stars', g: 'lib', cap: 'track.tab.dash', m: /^track\/dash/ },      // (1.99.4) Trợ lý AI: tìm sách tại máy (khớp ≥ 50 %) / AI khi cần suy luận, chat tiếp để lọc tiếp, biểu đồ + dashboard của bảng
   { r: 'tasks/admin', t: 'Quản trị', i: 'bi-shield-check', g: 'lib', cap: ['tasks.roles', 'tasks.boards', 'tasks.remind', 'tasks.manage'], m: /^tasks\/(admin|roles|boards)/ },
   // (1.70) bỏ tab Hướng dẫn khỏi thanh bên — hướng dẫn nằm ở Kiến Cẩm Nang; link cũ …/guide vẫn mở được
@@ -8913,7 +8912,7 @@ function modHome(id) {
   if (id === 'lib') return canAny(['library.view', '@pub']) ? 'home' : canAny(['programs.view', 'programs.manage', '@prog']) ? 'programs' : canAny(['@up']) ? 'upload' : 'library';
   if (id === 'redesign') return 'compose';
   if (id === 'task') return 'tasks';
-  if (id === 'track') return can('track.tab.mine') && !can('track.tab.board') ? 'track/mine' : 'track';      // (1.99.1) Kiến Tracking
+  if (id === 'track') return 'track';      // (1.99.1) Kiến Tracking
   if (id === 'asst') return 'asst';      // (1.81.1) module Trợ lý chung
   if (id === 'kt') return 'kt';      // (1.84) ứng dụng Kiến Trẻ
   if (id === 'book') return 'book';
@@ -36822,20 +36821,31 @@ function ktConnView(B) {
   .trk-tb td.act{ text-align:right; white-space:nowrap }
   .trk-go{ height:28px; padding:0 12px; font-size:12px }
   .trk-empty{ padding:40px 16px; text-align:center; color:var(--muted); display:flex; flex-direction:column; align-items:center; gap:10px } .trk-empty > i{ font-size:30px; color:color-mix(in oklab, var(--primary) 55%, var(--muted)) }
-  /* tổng quan */
-  .trk-fold{ display:flex; flex-direction:column; gap:8px } .trk-fold h3{ margin:6px 0 0; font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); display:flex; align-items:center; gap:6px }
-  .trk-bds{ display:grid; grid-template-columns:repeat(auto-fill, minmax(250px, 1fr)); gap:10px }
-  .trk-bd{ display:flex; flex-direction:column; gap:10px; padding:14px; border:1px solid var(--border); border-radius:16px; background:var(--surface); cursor:pointer; text-decoration:none; color:inherit; transition:border-color .15s, box-shadow .15s }
-  .trk-bd:hover{ box-shadow:var(--sh-1); border-color:color-mix(in oklab, var(--primary) 30%, var(--border)) } .trk-bd b{ font-size:14.5px } .trk-bd small{ color:var(--muted); font-size:12px }
-  .trk-bd .n{ display:flex; gap:14px; font-size:12px; color:var(--ink-2) } .trk-bd .n span b{ font-size:15px; display:block } .trk-bd .n .w b{ color:var(--warn) } .trk-bd .n .l b{ color:var(--danger) }
-  .trk-hero{ display:flex; align-items:center; gap:14px; padding:14px 16px; border-radius:16px; background:color-mix(in oklab, var(--primary) 8%, var(--surface)); border:1px solid color-mix(in oklab, var(--primary) 22%, var(--border)); cursor:pointer }
-  .trk-hero > i{ font-size:22px; color:var(--primary) } .trk-hero b{ display:block; font-size:15px } .trk-hero span{ font-size:12.5px; color:var(--ink-2) } .trk-hero .sp{ flex:1 }
-  /* hàng chờ */
-  .trk-q{ display:flex; flex-direction:column } .trk-qi{ display:grid; grid-template-columns:minmax(0,1fr) auto auto; gap:6px 14px; align-items:center; padding:12px 14px; border-bottom:1px solid var(--border); cursor:pointer }
-  .trk-qi:last-child{ border-bottom:0 } .trk-qi:hover{ background:color-mix(in oklab, var(--primary) 4%, var(--surface)) }
-  .trk-qi .m b{ font-size:13.5px } .trk-qi .m small{ display:flex; gap:8px; flex-wrap:wrap; align-items:center; font-size:12px; color:var(--muted); margin-top:3px }
-  .trk-qi .m small .bn{ font-weight:700; color:color-mix(in oklab, var(--c, var(--primary)) 62%, var(--ink)) }
-  .trk-qi .a{ display:flex; gap:6px }
+  /* (1.99.27) TỔNG QUAN = bàn làm việc: cột việc + cột bên */
+  .tkh{ display:grid; grid-template-columns:minmax(0,1fr) 348px; gap:20px; align-items:start } .tkh > main, .tkh > aside{ display:flex; flex-direction:column; gap:18px; min-width:0 } .tkh > aside{ gap:14px }
+  .tkh-h{ display:flex; align-items:center; justify-content:space-between; gap:10px 16px; flex-wrap:wrap } .tkh-h h2{ margin:0; font-size:20px; font-weight:750; letter-spacing:-.015em; white-space:nowrap }
+  .tkh-fs{ display:flex; gap:6px; flex-wrap:wrap } .tkh-f{ display:inline-flex; align-items:center; gap:7px; height:32px; padding:0 12px; border:1px solid var(--border); border-radius:999px; background:var(--surface); color:var(--ink-2); font:inherit; font-size:12.5px; font-weight:600; white-space:nowrap; cursor:pointer } .tkh-f b{ font-variant-numeric:tabular-nums; color:var(--ink) } .tkh-f.fix b, .tkh-f.late b{ color:var(--danger) } .tkh-f.soon b{ color:var(--warn) }
+  .tkh-f:hover{ border-color:color-mix(in oklab, var(--primary) 45%, var(--border)) } .tkh-f[aria-pressed="true"]{ background:var(--primary); border-color:var(--primary); color:#fff } .tkh-f[aria-pressed="true"] b{ color:#fff }
+  .tkh h3{ margin:0; display:flex; align-items:center; gap:7px; font-size:13px; font-weight:700; color:var(--ink); white-space:nowrap } .tkh h3 i{ color:var(--muted); font-size:14px } .tkh h3 em{ font-style:normal; font-weight:600; color:var(--muted); font-variant-numeric:tabular-nums } .tkh-g{ display:flex; flex-direction:column; gap:8px } .tkh-g.fix h3 i, .tkh-g.late h3 i{ color:var(--danger) } .tkh-g.soon h3 i{ color:var(--warn) }
+  .tkh-l{ background:var(--surface); border:1px solid var(--border); border-radius:var(--r-l, 16px); overflow:hidden }
+  .tkh-i{ display:grid; grid-template-columns:minmax(0,1fr) auto 206px; gap:4px 16px; align-items:center; padding:12px 16px; border-top:1px solid var(--border); color:inherit; text-decoration:none } .tkh-i:first-child{ border-top:0 } .tkh-i:hover{ background:color-mix(in oklab, var(--primary) 3%, var(--surface)) } .tkh-i.mv{ opacity:.6 } .tkh-i.tk{ grid-template-columns:minmax(0,1fr) auto }
+  .tkh-n{ display:block; max-width:100%; padding:0; border:0; background:none; color:var(--ink); font:inherit; font-size:14px; font-weight:650; line-height:1.4; text-align:left; overflow-wrap:anywhere; cursor:pointer } .tkh-n:hover{ color:var(--primary) }
+  .tkh-s{ display:flex; flex-wrap:wrap; gap:3px 12px; align-items:center; margin-top:3px; font-size:12.5px; color:var(--muted) } .tkh-s > *{ white-space:nowrap } .tkh-s a{ display:inline-flex; align-items:center; gap:5px; color:var(--primary); font-weight:600; text-decoration:none } .tkh-s a:hover{ text-decoration:underline }
+  .tkh .rd, .tkh .nw{ white-space:nowrap }
+  .tkh-st{ font-weight:700; color:var(--primary) } .tkh .rd{ color:var(--danger); font-weight:600 } .tkh .am{ color:var(--warn); font-weight:600 }
+  .tkh-due{ font-size:12.5px; color:var(--muted); white-space:nowrap; font-variant-numeric:tabular-nums } .tkh-due.late{ color:var(--danger); font-weight:650 } .tkh-due.soon{ color:var(--warn); font-weight:650 }
+  .tkh-a{ display:flex; justify-content:flex-end; gap:6px } .tkh-a .btn{ white-space:nowrap } .tkh-no{ color:var(--danger) }
+  .tkh-q{ grid-column:1 / -1; margin-top:6px; padding:4px 6px; border-radius:12px; background:color-mix(in oklab, var(--danger) 5%, var(--surface)) } .tkh-w{ grid-column:1 / -1; margin:6px 0 0; padding:8px 12px; border-radius:12px; background:color-mix(in oklab, var(--danger) 5%, var(--surface)); font-size:13px; white-space:pre-line; overflow-wrap:anywhere }
+  .tkh-more{ align-self:center } .tkh-x{ border:0; background:none; padding:9px 0 2px; color:var(--primary); font:inherit; font-size:12.5px; font-weight:600; text-align:left; cursor:pointer } .tkh-x:hover{ text-decoration:underline }
+  .tkh-c{ display:flex; flex-direction:column; padding:14px 16px 12px; background:var(--surface); border:1px solid var(--border); border-radius:var(--r-l, 16px) } .tkh-c h3{ margin-bottom:4px }
+  .tkh-r{ display:flex; align-items:center; gap:10px; padding:8px 0; border-top:1px solid var(--border) } .tkh-c h3 + .tkh-r, .tkh-c h3 + .tkh-ms, .tkh-c h3 + .tkh-b{ border-top:0 } .tkh-r .btn{ flex:none }
+  .tkh-rn{ flex:1; min-width:0; padding:0; border:0; background:none; color:var(--ink); font:inherit; text-align:left; cursor:pointer } .tkh-rn b{ display:block; font-size:13px; font-weight:600; line-height:1.4; overflow-wrap:anywhere } .tkh-rn small{ display:block; font-size:12px; line-height:1.45; color:var(--muted); overflow-wrap:anywhere } .tkh-rn:hover b{ color:var(--primary) }
+  .tkh-ms{ display:grid; grid-template-columns:auto minmax(0,1fr); gap:10px; padding:10px 0; border-top:1px solid var(--border) } .tkh-ms p{ margin:0; display:flex; align-items:center; gap:8px; font-size:13px } .tkh-ms p small{ color:var(--muted); font-size:11.5px } .tkh-ms p button{ margin-left:auto; border:0; background:none; color:var(--muted); font-size:16px; line-height:1; cursor:pointer } .tkh-ms p.t{ display:block; margin:4px 0 8px; white-space:pre-line; overflow-wrap:anywhere }
+  .tkh-mi{ display:flex; gap:6px } .tkh-mi .inp{ flex:1; min-width:0; height:34px; font-size:13px } .tkh-mi .btn{ height:34px; flex:none }
+  .tkh-b{ display:grid; grid-template-columns:minmax(0,1fr) auto; gap:4px 10px; align-items:baseline; padding:9px 0; border-top:1px solid var(--border); color:inherit; text-decoration:none } .tkh-b b{ font-size:13px; font-weight:600; overflow-wrap:anywhere } .tkh-b:hover b{ color:var(--primary) } .tkh-b small{ font-size:12px; color:var(--muted); white-space:nowrap } .tkh-pg{ grid-column:1 / -1; height:4px; border-radius:2px; background:color-mix(in oklab, var(--ink) 10%, transparent); overflow:hidden } .tkh-pg i{ display:block; height:100%; border-radius:2px; background:var(--ok) }
+  .tkh-ch{ display:flex; flex-direction:column; gap:8px; max-height:280px; overflow:auto; padding:2px } .tkh-ch > div{ display:flex; gap:8px; align-items:flex-end; max-width:84% } .tkh-ch > .me{ align-self:flex-end } .tkh-ch small{ font-size:11.5px; color:var(--muted) } .tkh-ch .me small{ display:block; text-align:right } .tkh-ch p{ margin:2px 0 0; padding:8px 12px; border-radius:14px; background:var(--surface-2); font-size:13px; line-height:1.45; white-space:pre-line; overflow-wrap:anywhere } .tkh-ch .me p{ background:color-mix(in oklab, var(--primary) 13%, var(--surface)) }
+  @media (max-width:1180px){ .tkh{ grid-template-columns:minmax(0,1fr) } }
+  @media (max-width:640px){ .tkh-h h2{ font-size:18px } .tkh-fs{ flex-wrap:nowrap; overflow-x:auto; margin:0 -12px; padding:0 12px; scrollbar-width:none } .tkh-i{ grid-template-columns:minmax(0,1fr) auto; padding:12px 14px } .tkh-i:not(.tk) .tkh-m{ grid-column:1 / -1 } .tkh-a .btn{ height:36px } .tkh-r .btn{ height:34px } }
   .trk-sec{ font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin:4px 0 -4px; display:flex; gap:6px; align-items:center }
   /* hộp một dòng */
   .trk-steps{ display:grid; grid-template-columns:repeat(auto-fit, minmax(190px, 1fr)); gap:8px }
@@ -36946,7 +36956,6 @@ function ktConnView(B) {
     .trk-tb td{ display:block; padding:0; border:0 } .trk-tb td.c-x{ display:none } .trk-tb td.trk-nm{ grid-column:1 / -1; min-width:0 } .trk-tb td.c-key{ grid-column:1 / -1; order:-1 }
     .trk-tb td.act{ grid-column:2; grid-row:span 2; align-self:center }
     .trk-pay tr{ grid-template-columns:minmax(0,1fr) auto } .trk-pay td.n.x{ display:none }
-    .trk-qi{ grid-template-columns:minmax(0,1fr) auto } .trk-qi .trk-due{ grid-column:1 }
     .trk-ed .r.p{ grid-template-columns:minmax(0,1fr) repeat(var(--n, 3), 66px) }
   }
   /* ══ (1.99.3) BẢNG KIỂU DATABASE (độ rộng cố định, kéo mép để dãn) + DASHBOARD (tab riêng) ══ */
@@ -37238,7 +37247,7 @@ function ktConnView(B) {
 </style>
 <script>
 /* ══ (1.99.1) KIẾN TRACKING — sản phẩm đi qua nhiều bước (Soạn → Kiểm tra → Duyệt cuối), tự chuyển người, thấy theo PIC, giờ làm ghi ở việc Kiến Task liên kết (nối 2 chiều).
-   Đường dẫn: track (tổng quan) · track/mine (hàng chờ) · track/pay (giờ làm, đọc từ Kiến Task) · track/b/<bảng>[/<dòng>].
+   Đường dẫn: track (tổng quan = việc của tôi; track/mine cũ vào cùng trang) · track/pay (giờ làm, đọc từ Kiến Task) · track/b/<bảng>[/<dòng>].
    NHANH như push-kit: vẽ ngay từ bản cất trên máy → tải ngầm; mọi lệnh ghi đi qua queueRpc (vẽ trước, gửi sau, tắt tab vẫn gửi tiếp),
    mỗi lệnh có mã thao tác (op) nên gửi lại không ghi trùng; máy khác nhận qua kênh live loại 'tr' (LiveView.html › LV_DO.tr → trkLive). ══ */
 const TRK = { upl: {}, meta: {}, show: 200, mshow: 100, b: null, rows: {}, f: 'all', q: '', month: '', navSig: '', pay: null, mine: null, open: {} };
@@ -37297,7 +37306,6 @@ async function viewTrack(arg, v) {
       try { await bootP; } catch (e) { if (B.isConnected) B.innerHTML = '<div class="trk-card trk-empty"><i class="bi bi-plug"></i><div>' + esc(e.message) + '</div></div>'; return; }
       if (!B.isConnected) return; }
     if (p[0] === 'b' && p[1]) return trkBoardView(B, v, p[1], p[2]);
-    if (p[0] === 'mine') return trkMineView(B, v);
     if (p[0] === 'dash') return trkDashView(B, v, p[1]);
     if (p[0] === 'new') { trkHomeView(B, v); if (TRK.b.caps.create) trkBoardNew(); return; }
     return trkHomeView(B, v);
@@ -37312,24 +37320,104 @@ async function trkLive() {
   if (OB.q.some(x => /^track/.test(x.fn))) { setTimeout(() => lvPut('tr', ['*']), 3000); return; }      // máy này đang lưu → lưu xong mới tải
   await trkBoot(true);
   const m = /^track\/b\/([\w-]+)/.exec(S.route || ''); if (m) await trkLoadRows(m[1]);
-  if (/^track\/mine/.test(S.route || '')) TRK.mine = await rpc('trackMine', {}, { quiet: true });
+  if (/^track(\/mine)?$/.test(S.route || '')) await trkHomeLoad();
+  if (TRK.open.m && !TRK.open.m.closed && TRK.open.reload) TRK.open.reload();      // (1.99.27) tin nhắn mới hiện ngay trong hộp dòng đang mở
   trkRepaint();
 }
 
-/* ── TỔNG QUAN ── */
+/* ── TỔNG QUAN = BÀN LÀM VIỆC (1.99.27): vào là thấy việc của mình và làm luôn tại chỗ, khỏi hỏi nhau qua Zalo ──
+   Cột chính: việc đang chờ mình, xếp Cần sửa → Quá hạn → Hôm nay, ngày mai → Sắp tới → việc khác bên Kiến Task.
+   Cột bên: (trưởng bảng) việc cần điều phối · tin nhắn chờ trả lời · dòng đang ở người khác (nút Nhắc) · sắp tới lượt · các bảng.
+   Dữ liệu trackMine (vẽ ngay từ bản cất trên máy) + trackOther (tải sau). Mọi dòng lấy qua trkFind nên bấm Nộp / Đạt là chuyển mục liền. */
+const TKH_G = { fix: ['Cần sửa', 'bi-arrow-counterclockwise'], late: ['Quá hạn', 'bi-exclamation-circle'], soon: ['Hôm nay và ngày mai', 'bi-calendar-check'], next: ['Sắp tới', 'bi-calendar3'], none: ['Chưa đặt hạn', 'bi-calendar-x'] };
+const tkhUniq = L => L.filter(Boolean).map(r => trkFind(r.id) || r).filter((r, i, a) => a.findIndex(x => x.id === r.id) === i);
+const tkhBoard = r => trkBoard(r.boardId) || { id: r.boardId, name: r.board || '', color: r.color || '', steps: [{ id: r.step, t: r.stepT || '' }] };
+const tkhNow = r => (r.pic || {})[r.step] || [];
+function tkhDays(d) { return Math.round((new Date(String(d).slice(0, 10) + 'T00:00') - new Date(trkToday() + 'T00:00')) / 864e5); }
+function tkhDue(d) { if (!d) return '<span class="tkh-due">Chưa có hạn</span>'; const n = tkhDays(d); return '<span class="tkh-due' + (n < 0 ? ' late' : n <= 1 ? ' soon' : '') + '" title="Hạn ' + trkDd(d) + '">' + (n < 0 ? 'Quá hạn ' + -n + ' ngày' : n === 0 ? 'Hôm nay' : n === 1 ? 'Ngày mai' : n <= 7 ? 'Còn ' + n + ' ngày' : 'Hạn ' + trkDd(d)) + '</span>'; }
+/** chia dữ liệu thành các mục theo trạng thái ĐANG CÓ trên máy (vừa bấm Nộp là dòng rời mục, không đợi máy chủ) */
+function tkhSplit(M) {
+  const me = S.me.email, t = trkToday(), t1 = trkAdd(1), all = tkhUniq(M.wait.concat(M.fix || [], M.next || [], M.sent || [])).filter(trkAlive), G = { fix: [], late: [], soon: [], next: [], none: [] };
+  const wait = all.filter(r => tkhNow(r).includes(me)), fixA = all.filter(r => !tkhNow(r).includes(me) && trkQcMine(r));
+  fixA.concat(wait).forEach(r => { const d = String(r.due || '').slice(0, 10); G[fixA.includes(r) || r.state === 'returned' || trkQcOpen(r, r.step).length ? 'fix' : !d ? 'none' : d < t ? 'late' : d <= t1 ? 'soon' : 'next'].push(r); });
+  const rest = all.filter(r => !wait.includes(r) && !fixA.includes(r)), later = rest.filter(r => { const b = tkhBoard(r), i = trkStepIx(b, r); return b.steps.some((s, k) => k > i && ((r.pic || {})[s.id] || []).includes(me)); });
+  const day = r => String(r.due || '9999') + r.key; Object.values(G).forEach(L => L.sort((a, b) => day(a).localeCompare(day(b))));
+  const none = tkhUniq(M.oNone || []).filter(r => trkAlive(r) && !tkhNow(r).length), block = tkhUniq(M.oBlock || []).filter(r => trkAlive(r) && Object.keys((r.ps || {})[r.step] || {}).some(e => e !== me && r.ps[r.step][e].s === 'block')),
+        late = tkhUniq(M.oLate || []).filter(r => trkAlive(r) && tkhNow(r).length && !tkhNow(r).includes(me) && r.due && String(r.due).slice(0, 10) < t);
+  return { G: G, n: fixA.length + wait.length, wait: wait, later: later.filter(r => !none.includes(r) && !block.includes(r) && !late.includes(r)), sent: rest.filter(r => !later.includes(r) && !late.includes(r) && !none.includes(r) && !block.includes(r)), none: none, block: block, late: late, msg: (M.msg || []).filter(x => (lsGet(trkK('MS'), {}) || {})[x.id] !== x.at) };
+}
+const tkhName = r => [r.name, r.element].filter(Boolean).join(' · ') || r.key;
+/** một việc của mình: bước phải làm · tên · ai làm trước đó · hạn · nút làm luôn */
+function tkhItem(r) {
+  const b = tkhBoard(r), i = trkStepIx(b, r), last = i === b.steps.length - 1, me = S.me.email, mine = tkhNow(r).includes(me), go = mine && r.can && r.can.act && !trkMoving(r), prev = i > 0 && b.steps[i - 1], P = prev && (r.pic || {})[prev.id] || [], x = ((r.ps || {})[r.step] || {})[me] || {};
+  const Q = trkQcOpen(r).filter(q => ((r.pic || {})[q.to] || []).includes(me)), why = !Q.length && r.state === 'returned' ? trkQcWhy(r) : '', st = x.s ? trkPsI(b, r.step, x.s) : null, l = r.link && /^https?:/i.test(r.link) ? r.link : '';
+  return '<article class="tkh-i' + (trkMoving(r) ? ' mv' : '') + '" data-id="' + esc(r.id) + '"><div class="tkh-m"><button type="button" class="tkh-n" data-open>' + esc(tkhName(r)) + '</button>' +
+      '<div class="tkh-s"><span class="tkh-st">' + esc(mine ? b.steps[i].t : 'Đang ở ' + b.steps[i].t) + '</span><span>' + esc(b.name) + '</span>' + (P.length && mine ? '<span>' + esc(prev.t + ': ' + P.map(trkNm).join(', ')) + '</span>' : '') + (r.returns ? '<span class="rd">Trả lại lần ' + r.returns + '</span>' : '') + (r.state === 'hold' ? '<span class="am">Tạm duyệt</span>' : '') + (l ? '<a href="' + esc(l) + '" target="_blank" rel="noopener"><i class="bi bi-file-earmark-text"></i>Mở tệp</a>' : '') + '</div></div>' + tkhDue(r.due) +
+    '<div class="tkh-a">' + (go ? (i === 0 ? '<button type="button" class="btn sm tkh-ps" data-ps0>' + (st ? '<i class="bi ' + st.i + '" style="color:' + st.c + '"></i>' + esc(st.t) : '<i class="bi bi-circle"></i>Báo trạng thái') + '</button>' : '<button type="button" class="btn sm tkh-no" data-act="return">Chưa đạt</button>') +
+      '<button type="button" class="btn pri sm" data-act="submit">' + (last ? 'Đạt' : i === 0 ? (r.state === 'returned' ? 'Nộp lại' : 'Nộp') : 'Đạt') + '</button>' : trkMoving(r) ? '<span class="muted"><i class="bi bi-arrow-repeat spin-i"></i></span>' : '<button type="button" class="btn sm" data-open>Mở</button>') + '</div>' +
+    (Q.length ? '<div class="tkh-q qc-l">' + Q.map(q => trkQcItem(b, r, q)).join('') + '</div>' : why ? '<p class="tkh-w">' + esc(why) + '</p>' : '') + '</article>';
+}
+/** dòng gọn ở cột bên */
+function tkhRow(r, sub, btn) { return '<div class="tkh-r" data-id="' + esc(r.id) + '"><button type="button" class="tkh-rn" data-open><b>' + esc(tkhName(r)) + '</b><small>' + sub + '</small></button>' + (btn || '') + '</div>'; }
+function tkhNudge(r) { const at = (lsGet(trkK('ND'), {}) || {})[r.id + r.step] || 0, on = Date.now() - at < 4 * 36e5; return !tkhNow(r).some(e => e !== S.me.email) ? '' : '<button type="button" class="btn sm" data-nudge' + (on ? ' disabled' : '') + '>' + (on ? 'Đã nhắc' : '<i class="bi bi-bell"></i>Nhắc') + '</button>'; }
+/** gửi tin / nhắc qua hàng đợi (vẽ trước, gửi sau) */
+function trkSay(r, p) {
+  const nm = (TRK.b.me && TRK.b.me.name) || trkNm(S.me.email); p = Object.assign({ id: r.id, op: trkOp() }, p);
+  if (p.nudge) { const N = lsGet(trkK('ND'), {}) || {}; Object.keys(N).forEach(k => { if (Date.now() - N[k] > 864e5) delete N[k]; }); N[r.id + r.step] = Date.now(); lsSet(trkK('ND'), N); }
+  else if (TRK.mine && TRK.mine.msg) TRK.mine.msg = TRK.mine.msg.filter(x => x.id !== r.id);
+  const O = TRK.open; if (O.id === r.id && O.log) O.log.unshift({ at: new Date().toISOString(), by: S.me.email, n: nm, action: p.nudge ? 'nudge' : 'msg', from: '', to: '', note: p.t || '', grant: [], revoke: [] });
+  trkRepaint(); toast(p.nudge ? 'Đã nhắc ' + tkhNow(r).filter(e => e !== S.me.email).map(trkNm).join(', ') : 'Đã gửi', 'ok', 1600);
+  return queueRpc('trackMsg', p, { label: (p.nudge ? 'Nhắc ' : 'Nhắn ') + (r.key || '') }).catch(e => { if (p.nudge) { const N = lsGet(trkK('ND'), {}) || {}; if (!/đã nhắc/.test(e.message)) { delete N[r.id + r.step]; lsSet(trkK('ND'), N); } } fail(e); trkRepaint(); });
+}
+async function trkHomeLoad() { TRK.mine = await rpc('trackMine', {}, { quiet: true }); lsSet(trkK('M'), TRK.mine); }
 function trkHomeView(B, v) {
-  setTitle('Kiến Tracking', 'bi-clipboard-data', [], v);
-  topBtns(v, TRK.b.caps.create ? '<button class="btn pri sm" onclick="trkBoardNew()"><i class="bi bi-plus-lg"></i>Tạo bảng</button>' : '');
-  const paint = () => {
-    const bs = TRK.b.boards, mine = bs.reduce((a, b) => a + (b.n && b.n.mine || 0), 0), late = bs.reduce((a, b) => a + (b.n && b.n.late || 0), 0);
-    const F = {}; bs.forEach(b => { (F[b.folder || 'Bảng khác'] = F[b.folder || 'Bảng khác'] || []).push(b); });
-    B.innerHTML = (canAny('track.tab.mine') ? '<div class="trk-hero" role="button" tabindex="0" onclick="go(\'track/mine\')"><i class="bi bi-inbox"></i><div><b>' + (mine ? mine + ' dòng đang chờ bạn' : 'Không có dòng nào chờ bạn') + '</b><span>' + (late ? late + ' dòng quá hạn trong các bảng bạn thấy' : 'Mọi bảng đều đúng hạn') + '</span></div><span class="sp"></span><i class="bi bi-chevron-right" style="font-size:16px"></i></div>' : '') +
-      (bs.length ? Object.keys(F).sort((a, b) => (a === 'Bảng khác') - (b === 'Bảng khác') || a.localeCompare(b)).map(f => '<div class="trk-fold"><h3><i class="bi bi-folder2"></i>' + esc(f) + '</h3><div class="trk-bds">' + F[f].map(b => { const n = b.n || {};
-        return '<a class="trk-bd" href="' + esc(routeUrl('track/b/' + b.id)) + '" onclick="event.preventDefault();go(\'track/b/' + b.id + '\')"><div><b>' + esc(b.name) + '</b><small style="display:block">' + esc(b.steps.map(s => s.t).join(' → ')) + '</small></div>' +
-          '<div class="n"><span class="w"><b>' + (n.mine || 0) + '</b>Chờ bạn</span><span><b>' + (n.open || 0) + '</b>Đang chạy</span><span class="l"><b>' + (n.late || 0) + '</b>Quá hạn</span><span><b>' + (n.done || 0) + '</b>Xong</span></div></a>'; }).join('') + '</div></div>').join('')
-        : '<div class="trk-card trk-empty"><i class="bi bi-clipboard-data"></i><div><b>Chưa có bảng nào</b><br>' + (TRK.b.caps.create ? 'Tạo bảng đầu tiên từ mẫu Học liệu hoặc Sách Scan.' : 'Bạn sẽ thấy bảng khi được giao một dòng hoặc được thêm vào bảng.') + '</div>' + (TRK.b.caps.create ? '<button class="btn pri sm" onclick="trkBoardNew()"><i class="bi bi-plus-lg"></i>Tạo bảng</button>' : '') + '</div>');
-  };
+  setTitle('Tổng quan', 'bi-grid-1x2', [], v);
+  topBtns(v, TRK.b.caps.create ? '<button class="btn sm" onclick="trkBoardNew()"><i class="bi bi-plus-lg"></i>Tạo bảng</button>' : '');
+  if (!TRK.mine) TRK.mine = lsGet(trkK('M'), null); if (!TRK.other) TRK.other = lsGet(trkK('O'), null);
+  const H = TRK.home = TRK.home || { f: 'all', x: {} }, LIM = 5; TRK.mshow = 30; let err = '';
+  const sec = (k, ic, t, L, row, note) => { if (!L.length) return ''; const n = Math.max(L.length, note || 0), a = H.x[k] ? L : L.slice(0, LIM);
+    return '<section class="tkh-c"><h3><i class="bi ' + ic + '"></i>' + t + '<em>' + n + '</em></h3>' + a.map(row).join('') + (L.length > LIM ? '<button type="button" class="tkh-x" data-x="' + k + '">' + (H.x[k] ? 'Thu gọn' : 'Xem cả ' + L.length) + '</button>' : '') + '</section>'; };
+  const paint = () => { if (!B.isConnected) return; const M = TRK.mine;
+    const ae = document.activeElement, ed = ae && B.contains(ae) && ae.matches('[data-mi]') ? { id: ae.closest('[data-mid]').dataset.mid, v: ae.value, a: ae.selectionStart } : null;      // đang gõ trả lời thì giữ chữ khi vẽ lại
+    if (!M) { B.innerHTML = '<div class="trk-card trk-empty">' + (err ? '<i class="bi bi-plug"></i><div>' + esc(err) + '</div>' : '<i class="bi bi-arrow-repeat spin-i"></i><div>Đang tải việc của bạn</div>') + '</div>'; return; }
+    const D = tkhSplit(M), more = Math.max(0, (M.nWait || 0) - M.wait.length), tot = D.n + more, bs = TRK.b.boards, O = (TRK.other && TRK.other.L) || [], f = H.f !== 'all' && D.G[H.f] && D.G[H.f].length ? H.f : (H.f = 'all');
+    const chip = (k, t, n) => n || k === 'all' ? '<button type="button" class="tkh-f ' + k + '" data-f="' + k + '" aria-pressed="' + (f === k) + '">' + t + '<b>' + n + '</b></button>' : '';
+    let left = TRK.mshow; const groups = Object.keys(TKH_G).filter(k => D.G[k].length && (f === 'all' || f === k)).map(k => { const L = D.G[k].slice(0, Math.max(0, left)); left -= L.length; return L.length ? '<section class="tkh-g ' + k + '"><h3><i class="bi ' + TKH_G[k][1] + '"></i>' + TKH_G[k][0] + '<em>' + D.G[k].length + '</em></h3><div class="tkh-l">' + L.map(tkhItem).join('') + '</div></section>' : ''; }).join('');
+    const shown = f === 'all' ? D.n : D.G[f].length, rest = Math.max(0, shown - TRK.mshow) + (f === 'all' ? more : 0), who = r => esc(tkhNow(r).map(trkNm).join(', ')), at = r => esc(tkhBoard(r).steps[trkStepIx(tkhBoard(r), r)].t);
+    const late = D.late.length ? '<section class="tkh-c"><h3><i class="bi bi-alarm"></i>Quá hạn ở người khác<em>' + Math.max(D.late.length, (M.nO || {}).late || 0) + '</em></h3>' + (H.x.late ? D.late : D.late.slice(0, LIM)).map(r => tkhRow(r, who(r) + ' · ' + at(r) + ' · <span class="rd">trễ ' + -tkhDays(r.due) + ' ngày</span>', tkhNudge(r))).join('') + (D.late.length > LIM ? '<button type="button" class="tkh-x" data-x="late">' + (H.x.late ? 'Thu gọn' : 'Xem cả ' + D.late.length) + '</button>' : '') + '</section>' : '';
+    const side = sec('none', 'bi-person-plus', 'Chưa có người làm', D.none, r => tkhRow(r, at(r) + ' · ' + esc(tkhBoard(r).name), '<button type="button" class="btn sm" data-open>Giao</button>'), (M.nO || {}).none) +
+      sec('block', 'bi-exclamation-triangle', 'Đang vướng', D.block, r => { const ps = (r.ps || {})[r.step] || {}, e = Object.keys(ps).find(k => ps[k].s === 'block' && k !== S.me.email); return tkhRow(r, esc(trkNm(e)) + ': ' + esc(ps[e].n || ''), '<button type="button" class="btn sm" data-open="msg">Trả lời</button>'); }, (M.nO || {}).block) +
+      (D.msg.length ? '<section class="tkh-c"><h3><i class="bi bi-chat-dots"></i>Tin nhắn chờ trả lời<em>' + D.msg.length + '</em></h3>' + (H.x.msg ? D.msg : D.msg.slice(0, LIM)).map(x => '<div class="tkh-ms" data-id="' + esc(x.id) + '" data-mid="' + esc(x.id) + '" data-at="' + esc(x.at) + '">' + trkAv(x.by) + '<div><p><b>' + esc(x.n) + '</b><small>' + trkQcAt(x.at) + '</small><button type="button" data-seen title="Đã xem, không cần trả lời" aria-label="Đã xem">×</button></p><button type="button" class="tkh-rn" data-open="msg"><small>' + esc(x.key + ' · ' + x.name) + '</small></button><p class="t">' + esc(x.t) + '</p><div class="tkh-mi"><input class="inp" data-mi maxlength="1000" placeholder="Trả lời" aria-label="Trả lời ' + esc(x.n) + '"><button type="button" class="btn sm" data-ms aria-label="Gửi"><i class="bi bi-send"></i></button></div></div></div>').join('') + (D.msg.length > LIM ? '<button type="button" class="tkh-x" data-x="msg">' + (H.x.msg ? 'Thu gọn' : 'Xem cả ' + D.msg.length) + '</button>' : '') + '</section>' : '') + late +
+      sec('sent', 'bi-send', 'Bạn đã nộp, đang ở người khác', D.sent, r => tkhRow(r, (who(r) || 'Chưa có người') + ' · ' + at(r) + (r.due ? ' · <span class="' + (tkhDays(r.due) < 0 ? 'rd">trễ ' + -tkhDays(r.due) + ' ngày' : 'nw">hạn ' + trkDd(r.due)) + '</span>' : ''), tkhNudge(r))) +
+      sec('later', 'bi-hourglass-split', 'Sắp tới lượt bạn', D.later, r => tkhRow(r, 'Đang ở ' + (who(r) || 'bước') + ' · ' + at(r))) +
+      (bs.length ? '<section class="tkh-c"><h3><i class="bi bi-table"></i>Các bảng<em>' + bs.length + '</em></h3>' + bs.map(b => { const n = b.n || {}, all = (n.open || 0) + (n.done || 0), pc = all ? Math.round((n.done || 0) / all * 100) : 0;
+        return '<a class="tkh-b" href="' + esc(routeUrl('track/b/' + b.id)) + '" data-b="' + esc(b.id) + '"><b>' + esc(b.name) + '</b><small>' + (n.done || 0) + ' / ' + all + ' xong' + (n.late ? ' · <span class="rd">' + n.late + ' quá hạn</span>' : '') + '</small><span class="tkh-pg"><i style="width:' + pc + '%"></i></span></a>'; }).join('') + '</section>' : '');
+    const other = O.length && f === 'all' ? '<section class="tkh-g"><h3><i class="bi bi-kanban"></i>Việc khác ở Kiến Task<em>' + TRK.other.n + '</em></h3><div class="tkh-l">' + (H.x.oth ? O : O.slice(0, LIM)).map(t => '<a class="tkh-i tk" href="' + esc(routeUrl('tasks/t/' + t.id)) + '" data-t="' + esc(t.id) + '"><div class="tkh-m"><span class="tkh-n">' + esc(t.t) + '</span><div class="tkh-s"><span class="tkh-st">' + esc(t.st) + '</span><span>' + esc(t.b) + '</span></div></div>' + tkhDue(t.due) + '</a>').join('') + '</div>' + (O.length > LIM ? '<button type="button" class="tkh-x" data-x="oth">' + (H.x.oth ? 'Thu gọn' : 'Xem cả ' + O.length) + '</button>' : '') + '</section>' : '';
+    B.innerHTML = '<div class="tkh"><main><header class="tkh-h"><h2>' + (tot ? 'Bạn có ' + tot + ' việc cần làm' : O.length ? 'Không có dòng nào chờ bạn' : 'Bạn đã làm hết việc') + '</h2>' + (tot ? '<div class="tkh-fs">' + chip('all', 'Tất cả', tot) + chip('fix', 'Cần sửa', D.G.fix.length) + chip('late', 'Quá hạn', D.G.late.length) + chip('soon', 'Hôm nay, ngày mai', D.G.soon.length) + '</div>' : '') + '</header>' +
+      (groups || (O.length ? '' : '<div class="trk-card trk-empty"><i class="bi bi-check2-circle"></i><div>' + (D.later.length ? D.later.length + ' dòng sắp tới lượt bạn, app sẽ báo khi tới.' : 'Khi được giao việc, việc sẽ hiện ngay ở đây.') + '</div></div>')) +
+      (rest ? '<button type="button" class="btn sm tkh-more" data-mmore' + (TRK.mbusy ? ' disabled' : '') + '><i class="bi ' + (TRK.mbusy ? 'bi-arrow-repeat spin-i' : 'bi-chevron-down') + '"></i>Hiện thêm, còn ' + rest + '</button>' : '') + other + '</main>' + (side ? '<aside>' + side + '</aside>' : '') + '</div>';
+    if (ed) { const n = B.querySelector('[data-mid="' + CSS.escape(ed.id) + '"] [data-mi]'); if (n) { n.value = ed.v; n.focus(); n.setSelectionRange(ed.a, ed.a); } } };
+  const send = el => { const w = el.closest('[data-mid]'), i = $('[data-mi]', w), t = i.value.trim(); if (!t) return i.focus(); const x = (TRK.mine.msg || []).find(y => y.id === w.dataset.mid); i.value = ''; i.blur(); trkSay(trkFind(x.id) || { id: x.id, key: x.key }, { t: t }); };
+  B.onkeydown = e => { if (e.key === 'Enter' && !e.isComposing && e.target.matches('[data-mi]')) { e.preventDefault(); send(e.target); } };
+  B.onclick = async e => { const q = s => e.target.closest(s); let x;
+    if ((x = q('[data-f]'))) { H.f = x.dataset.f; TRK.mshow = 30; return paint(); }
+    if ((x = q('[data-x]'))) { H.x[x.dataset.x] = !H.x[x.dataset.x]; return paint(); }
+    if ((x = q('a[data-b]'))) { if (e.metaKey || e.ctrlKey) return; e.preventDefault(); return go('track/b/' + x.dataset.b); }
+    if ((x = q('a[data-t]'))) { if (e.metaKey || e.ctrlKey) return; e.preventDefault(); return go('tasks/t/' + x.dataset.t); }
+    if (q('[data-mmore]')) { const M = TRK.mine; TRK.mshow += 50;
+      if (TRK.mshow > M.wait.length && M.nWait > M.wait.length && !TRK.mbusy) { TRK.mbusy = 1; paint(); try { const r = await rpc('trackMine', { off: M.wait.length }, { quiet: true }); M.wait = M.wait.concat(r.wait.filter(a => !M.wait.some(y => y.id === a.id))); } catch (er) { fail(er); } TRK.mbusy = 0; }
+      return paint(); }
+    const w = q('[data-id]'); if (!w || q('a')) return; const id = w.dataset.id, r = trkFind(id);
+    if (r && trkQcClick(e, r, () => {})) return;
+    if (q('[data-seen]')) { const L = lsGet(trkK('MS'), {}) || {}; L[id] = w.dataset.at; lsSet(trkK('MS'), L); return paint(); }
+    if (q('[data-ms]')) return send(e.target);
+    if (q('[data-nudge]')) return trkSay(r, { nudge: 1 });
+    if ((x = q('[data-act]'))) return trkAct(id, x.dataset.act);
+    if ((x = q('[data-ps0]'))) return trkPsMenu(id, x);
+    if ((x = q('[data-open]'))) return trkRowOpen(id, x.dataset.open); };
   v._repaint = paint; paint();
+  trkHomeLoad().then(paint).catch(e => { err = e.message; if (!TRK.mine) paint(); })
+    .then(() => rpc('trackOther', {}, { quiet: true })).then(o => { TRK.other = o; lsSet(trkK('O'), o); paint(); }).catch(() => {});
 }
 
 /* ── MỘT BẢNG ── */
@@ -38651,7 +38739,7 @@ function trkBotAnswer(text) {
   const item = r => { const b = trkBoard(r.boardId) || { steps: [{ id: r.step, t: r.stepT || '' }], name: r.board }; return { n: [r.key, r.name, r.element].filter(Boolean).join(' · '), s: [b.name, trkGv(b, r, 'step'), r.due ? 'hạn ' + trkDd(r.due) : ''].filter(Boolean).join(' · '), go: 'track/b/' + r.boardId + '/' + r.id }; };
   const pool = () => { const L = []; Object.keys(TRK.rows).forEach(k => (TRK.rows[k] || []).forEach(r => L.push(r))); (TRK.mine && TRK.mine.wait || []).forEach(r => { if (!L.some(x => x.id === r.id)) L.push(r); }); return L.filter(r => r.state !== 'done' && r.state !== 'cancel'); };
   if (/ (cho toi|cho minh|cua toi|cua minh|toi can lam|minh can lam|viec cua toi) /.test(n)) { const L = pool().filter(r => ((r.pic || {})[r.step] || []).includes(me)).sort((x, y) => String(x.due || '9').localeCompare(String(y.due || '9')));
-    return { t: L.length ? L.length + ' dòng đang chờ bạn' + (L.length > 12 ? ' — 12 dòng hạn gần nhất:' : ', hạn gần trước:') : 'Không có dòng nào đang chờ bạn trong các bảng đã mở. Hàng chờ đầy đủ ở “Hàng chờ của tôi”.', tr: L.length ? [{ h: 'Đang chờ bạn', r: L.slice(0, 12).map(item) }] : [], go: 'track/mine' }; }
+    return { t: L.length ? L.length + ' dòng đang chờ bạn' + (L.length > 12 ? ' — 12 dòng hạn gần nhất:' : ', hạn gần trước:') : 'Không có dòng nào đang chờ bạn trong các bảng đã mở. Danh sách đầy đủ ở Tổng quan.', tr: L.length ? [{ h: 'Đang chờ bạn', r: L.slice(0, 12).map(item) }] : [], go: 'track/mine' }; }
   if (/ (qua han|tre han|tre deadline) /.test(n) && !/ theo /.test(n)) { const L = pool().filter(r => r.due && String(r.due).slice(0, 10) < t && (!b0 || r.boardId === b0.id)).sort((x, y) => String(x.due).localeCompare(String(y.due)));
     return { t: L.length ? L.length + ' dòng quá hạn' + (b0 ? ' ở ' + b0.name : '') + ':' : 'Không có dòng nào quá hạn' + (b0 ? ' ở ' + b0.name : '') + '.', tr: L.length ? [{ h: 'Quá hạn', r: L.slice(0, 12).map(item) }] : [] }; }
   if (/ (tom tat|tien do|tinh hinh) /.test(n) && b0 && !/ theo /.test(n)) { const R = (TRK.rows[b0.id] || []).filter(r => r.state !== 'cancel'), c = trkCount(b0, R), who = {}; R.filter(r => r.state !== 'done').forEach(r => ((r.pic || {})[r.step] || []).forEach(e => { who[e] = (who[e] || 0) + 1; }));
@@ -38662,7 +38750,7 @@ function trkBotAnswer(text) {
   return null;
 }
 
-function trkFind(id) { for (const k in TRK.rows) { const r = (TRK.rows[k] || []).find(x => x.id === id); if (r) return r; } const m = TRK.mine && TRK.mine.wait.concat(TRK.mine.next || [], TRK.mine.sent, TRK.mine.fix || []).find(x => x.id === id); return m || null; }
+function trkFind(id) { for (const k in TRK.rows) { const r = (TRK.rows[k] || []).find(x => x.id === id); if (r) return r; } const m = TRK.mine && TRK.mine.wait.concat(TRK.mine.next || [], TRK.mine.sent, TRK.mine.fix || [], TRK.mine.oNone || [], TRK.mine.oBlock || [], TRK.mine.oLate || []).find(x => x.id === id); return m || null; }
 function trkRepaint() { const rec = VIEWS && VIEWS.track; if (rec && rec.el && rec.el._repaint) rec.el._repaint();
   if (TRK.open.m && !TRK.open.m.closed && TRK.open.paint) { if (TRK.pop) TRK.open.later = 1; else TRK.open.paint(); } }      // (1.99.25) bảng chọn đang mở trong hộp dòng → vẽ lại sau khi đóng
 /** (1.99.25) bảng chọn vừa đóng → vẽ phần đã hoãn, đợi cú bấm đang dở xong đã (vẽ ngay lúc nhấn chuột thì ô vừa bấm bị thay mất, phải bấm lại) */
@@ -38681,7 +38769,7 @@ async function trkAct(id, act, note) {
   if (act === 'cancel' && !await ask('Huỷ dòng ' + r.key + '? Việc Kiến Task đang mở của dòng cũng được đóng.', { ok: 'Huỷ dòng', danger: 1 })) return;
   const op = trkOp(), from = r.step;
   trkApply(b, r, act, note, op, to, qok); if (mins && r.task) { const was = (r.task.hrs || {})[me] || 0; r.task.hrs = Object.assign({}, r.task.hrs, { [me]: mins }); r.mins = Object.assign({}, r.mins, { [me]: ((r.mins || {})[me] || 0) - was + mins }); } trkRepaint(); trkBump(b.id);
-  toast(act === 'submit' ? (last ? 'Đã duyệt ' + r.key : 'Đã nộp ' + r.key + ' → ' + b.steps[i + 1].t) + (mins ? ' · ghi ' + trkHm(mins) : '') : act === 'return' ? 'Đã trả lại ' + r.key + ' → ' + trkStepName(b, r.step) : act === 'hold' ? 'Đã tạm duyệt ' + r.key : act === 'reopen' ? 'Đã mở lại ' + r.key : 'Đã huỷ ' + r.key, 'ok', 1800);
+  toast(act === 'submit' ? (last ? 'Đã duyệt ' + r.key : 'Đã nộp ' + r.key + ' → ' + b.steps[i + 1].t + (((r.pic || {})[b.steps[i + 1].id] || []).length ? '' : ' · chưa có người, app báo trưởng bảng')) + (mins ? ' · ghi ' + trkHm(mins) : '') : act === 'return' ? 'Đã trả lại ' + r.key + ' → ' + trkStepName(b, r.step) : act === 'hold' ? 'Đã tạm duyệt ' + r.key : act === 'reopen' ? 'Đã mở lại ' + r.key : 'Đã huỷ ' + r.key, 'ok', 1800);
   queueRpc('trackStep', { id: id, action: act, note: note || '', op: op, mins: mins || 0, to: to || '', from: from, qok: qok || 0 }, { label: (act === 'submit' ? 'Nộp ' : 'Chuyển bước ') + r.key })
     .then(nr => { trkPut(nr); trkRepaint(); })
     .catch(e => { fail(e); trkUndo(b.id, id); });
@@ -38712,7 +38800,7 @@ function trkAskStep(r, b, act, askH, qcs) {
     (trước đây tải tệp xong, dòng trả về đọc từ trước lúc đổi trạng thái → trạng thái vừa chọn nhảy về cũ) */
 function trkPut(nr) { if (!nr || !nr.id) return; const L = TRK.rows[nr.boardId]; nr = trkOverlay(nr.boardId, [trkNewer(L && L.find(x => x.id === nr.id), nr)], 1)[0];
   if (L) { const i = L.findIndex(x => x.id === nr.id); if (i >= 0) L[i] = nr; else L.unshift(nr); lsSet(trkK('R' + nr.boardId), L.filter(x => !x._pend || x.id === nr.id)); }
-  if (TRK.mine) ['wait', 'next', 'sent', 'fix'].forEach(k => { if (!TRK.mine[k]) return; const j = TRK.mine[k].findIndex(x => x.id === nr.id); if (j >= 0) TRK.mine[k][j] = Object.assign({}, TRK.mine[k][j], nr); }); }
+  if (TRK.mine) ['wait', 'next', 'sent', 'fix', 'oNone', 'oBlock', 'oLate'].forEach(k => { if (!TRK.mine[k]) return; const j = TRK.mine[k].findIndex(x => x.id === nr.id); if (j >= 0) TRK.mine[k][j] = Object.assign({}, TRK.mine[k][j], nr); }); }
 /** số “chờ bạn” trên thanh bên tự cập nhật theo dòng đang có trên máy */
 function trkBump(bid) { const b = trkBoard(bid), L = TRK.rows[bid]; if (!b || !L) return; const c = trkCount(b, L); b.n = Object.assign({}, b.n || {}, { mine: c.mine, late: c.late, done: c.done }); trkNav(); }
 /** (1.99.25) máy chủ từ chối một lệnh → lấy lại bản thật của dòng (các lệnh khác còn chờ vẫn được phủ lên) */
@@ -38846,7 +38934,13 @@ function trkPkBind(root, P) {
   root.addEventListener('change', e => { const s = e.target.closest('select[data-add]'); if (!s || !s.value) return; const sid = s.closest('[data-s]').dataset.s; P[sid] = (P[sid] || []).concat(s.value); s.closest('.trk-pk').outerHTML = trkPicker(P._b, sid, P[sid], 1); });
   root.addEventListener('click', e => { const x = e.target.closest('[data-rm]'); if (!x) return; const sid = x.closest('[data-s]').dataset.s; P[sid] = (P[sid] || []).filter(m => m !== x.dataset.rm); x.closest('.trk-pk').outerHTML = trkPicker(P._b, sid, P[sid], 1); });
 }
-async function trkRowOpen(id) {
+/** (1.99.27) TRAO ĐỔI trong hộp dòng: tin nhắn (cũ trước) + ô gửi; người nhận = mọi PIC + trưởng bảng */
+function trkChatHtml(b, r, O) {
+  const me = S.me.email, L = (O.log || []).filter(x => x.action === 'msg').slice(0, 40).reverse(), to = Object.values(r.pic || {}).flat().concat(b.leads || [], b.createdBy || [], L.map(x => x.by)).filter((e, i, a) => e && e !== me && a.indexOf(e) === i);
+  return '<h4 class="trk-h4"><i class="bi bi-chat-dots"></i> Trao đổi</h4>' + (L.length ? '<div class="tkh-ch">' + L.map(x => '<div class="' + (x.by === me ? 'me' : '') + '">' + (x.by === me ? '' : trkAv(x.by)) + '<div><small>' + (x.by === me ? '' : esc(x.n) + ' · ') + trkQcAt(x.at) + '</small><p>' + esc(x.note) + '</p></div></div>').join('') + '</div>' : '') +
+    '<div class="tkh-mi"><input class="inp" data-mt maxlength="1000" placeholder="' + esc(to.length ? 'Nhắn ' + to.slice(0, 3).map(trkNm).join(', ') + (to.length > 3 ? ' và ' + (to.length - 3) + ' người' : '') : 'Chưa có ai khác ở dòng này') + '" aria-label="Tin nhắn"' + (to.length ? '' : ' disabled') + '><button type="button" class="btn sm" data-mts' + (to.length ? '' : ' disabled') + '><i class="bi bi-send"></i>Gửi</button></div>';
+}
+async function trkRowOpen(id, focus) {
   if (TRK.open.m && !TRK.open.m.closed) TRK.open.m.close();
   let r = trkFind(id); const O = TRK.open = { id: id, log: null };
   const m = modal({ title: 'Dòng', icon: 'bi-card-checklist', size: 'lg', body: '<div class="stack" id="trkRow"><div class="trk-empty"><i class="bi bi-arrow-repeat spin-i"></i>Đang mở</div></div>',
@@ -38858,6 +38952,7 @@ async function trkRowOpen(id) {
     const i = trkStepIx(b, r), st = r.state || 'open', live = st !== 'done' && st !== 'cancel', asg = b.boss || TRK.b.caps.assign, P = O.P = O.P && O.dirty ? O.P : Object.assign({ _b: b }, JSON.parse(JSON.stringify(r.pic || {}))), D = O.D = O.D && O.dirty ? O.D : Object.assign({}, r.dues || {});
     const me = S.me.email, cur = ((r.pic || {})[r.step] || []).includes(me), last = i === b.steps.length - 1;
     const qt = $('[data-qct]', box), qd = qt ? { v: qt.value, f: document.activeElement === qt, a: qt.selectionStart, z: qt.selectionEnd, to: ($('[data-qcto]', box) || {}).value } : null, nQ = trkQcOpen(r).length;      // (1.99.26) giữ ghi chú QC đang gõ khi vẽ lại
+    const mt = $('[data-mt]', box), md = mt ? { v: mt.value, f: document.activeElement === mt, a: mt.selectionStart } : null;
     const keep = trkFormSnap(box);      // (1.99.21) giữ chữ đang gõ khi vẽ lại
     const canEd = r.can && r.can.edit && live, dir = (r.can && r.can.edit || cur) && !r._new ? '<button type="button" class="btn ghost sm" data-x="dir"><i class="bi bi-folder2-open"></i>Mở thư mục</button><button type="button" class="btn sm" data-x="up"><i class="bi bi-cloud-arrow-up"></i>Tải tệp lên</button>' : '';
     const U = O.used && O.used.n ? '<div class="trk-blk"><div class="trk-blk-h"><h4 class="trk-h4"><i class="bi bi-diagram-3"></i>Được dùng ở</h4><small>' + O.used.n + ' dòng' + (O.used.n > O.used.rows.length ? ' · bạn thấy ' + O.used.rows.length : '') + '</small></div><div class="trk-used">' +
@@ -38876,17 +38971,21 @@ async function trkRowOpen(id) {
         return '<div class="trk-sc' + (on ? ' cur' : ok ? ' ok' : '') + '"><div class="h">' + (k + 1) + '. ' + esc(s.t) + '<small>' + (ok ? '<i class="bi bi-check2"></i> Xong' : on ? (st === 'hold' ? 'Tạm duyệt' : st === 'returned' ? 'Đang sửa' : 'Đang ở đây') : 'Chưa tới') + '</small></div>' +
           trkPicker(b, s.id, P[s.id] || [], asg && live) + trkStepTasks(O, s.id) +
           (asg && live ? '<input class="inp" type="date" data-due="' + esc(s.id) + '" value="' + esc(String(D[s.id] || (on ? r.due : '') || '').slice(0, 10)) + '" aria-label="Hạn ' + esc(s.t) + '">' : (D[s.id] || on && r.due) ? '<span class="muted" style="font-size:12px"><i class="bi bi-calendar3"></i> Hạn ' + trkDd(D[s.id] || r.due) + '</span>' : '') + '</div>'; }).join('') + '</div>' +
+      (r._new ? '' : trkChatHtml(b, r, O)) +
       '<h4 class="trk-h4">Thông tin</h4>' + trkFieldsHtml(b, r, canEd, { dir: dir }) + U +
       (A.length || Z.length ? '<div class="trk-acts">' + A.join('') + '<span class="sp"></span>' + Z.join('') + '</div>' : '') +
       '<h4 class="trk-h4">Nhật ký</h4><div class="trk-log" id="trkLog">' + trkLogHtml(b, O) + '</div>';
     trkFormRestore(box, keep, b, r);
     const q2 = $('[data-qct]', box); if (qd && q2) { q2.value = qd.v; const t2 = $('[data-qcto]', box); if (t2 && qd.to) t2.value = qd.to; if (qd.f) { q2.focus(); q2.setSelectionRange(qd.a, qd.z); } }
+    const m2 = $('[data-mt]', box); if (md && m2) { m2.value = md.v; if (md.f) { m2.focus(); m2.setSelectionRange(md.a, md.a); } } if (m2 && focus === 'msg' && O.log) { focus = ''; m2.focus(); m2.scrollIntoView({ block: 'center' }); }
   };
-  O.paint = paint; m.el.addEventListener('keydown', trkQcKey);
+  const say = () => { const i = $('[data-mt]', m.el), t = i.value.trim(); if (!t) return i.focus(); i.value = ''; trkSay(trkFind(id) || r, { t: t }); };
+  O.reload = () => rpc('trackRowGet', { id: id }, { quiet: true }).then(d => { if (m.closed) return; O.log = d.log; O.tasks = d.tasks; if (TRK.pop) O.later = 1; else paint(); }).catch(() => {});
+  O.paint = paint; m.el.addEventListener('keydown', trkQcKey); m.el.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing && e.target.matches('[data-mt]')) { e.preventDefault(); say(); } });
   const box = () => $('#trkRow', m.el);
   m.el.addEventListener('change', e => { if (e.target.matches('[data-due]')) { O.dirty = 1; O.D[e.target.dataset.due] = e.target.value; } if (e.target.closest('select[data-add]')) O.dirty = 1; });
   m.el.addEventListener('click', async e => {
-    if (trkQcClick(e, trkFind(id) || r, paint)) return;
+    if (trkQcClick(e, trkFind(id) || r, paint)) return; if (e.target.closest('[data-mts]')) return say();
     if (e.target.closest('[data-rm]')) O.dirty = 1;
     const x = e.target.closest('[data-x]'); if (!x || !r) return; const a = x.dataset.x, b = trkBoard(r.boardId);
     if (a === 'dir' || a === 'up') return trkUpload(r, a === 'dir');
@@ -38911,7 +39010,7 @@ async function trkRowOpen(id) {
   try { const d = await rpc('trackRowGet', { id: id }, { quiet: true }); if (m.closed) return; trkPut(d.row); if (!trkFind(id)) { TRK.rows[d.row.boardId] = TRK.rows[d.row.boardId] || []; TRK.rows[d.row.boardId].push(d.row); } r = trkFind(id); O.log = d.log; O.tasks = d.tasks; O.tl = d.taskLink; O.used = d.used; paint(); }
   catch (e) { if (!r) { m.close(); fail(e); } }
 }
-const TRK_ACT = { submit: 'Nộp', return: 'Trả lại', hold: 'Tạm duyệt', reopen: 'Mở lại', cancel: 'Huỷ', create: 'Tạo dòng', import: 'Nhập từ Sheet', force: 'Chuyển thay', status: 'Báo trạng thái', upload: 'Tải tệp lên', qc: 'Ghi chú QC', qcok: 'Đã sửa ghi chú QC', qcopen: 'Mở lại ghi chú QC', qcdel: 'Xoá ghi chú QC' };
+const TRK_ACT = { submit: 'Nộp', return: 'Trả lại', hold: 'Tạm duyệt', reopen: 'Mở lại', cancel: 'Huỷ', create: 'Tạo dòng', import: 'Nhập từ Sheet', force: 'Chuyển thay', status: 'Báo trạng thái', upload: 'Tải tệp lên', qc: 'Ghi chú QC', qcok: 'Đã sửa ghi chú QC', qcopen: 'Mở lại ghi chú QC', qcdel: 'Xoá ghi chú QC', msg: 'Nhắn', nudge: 'Nhắc người giữ bước' };
 /** việc Kiến Task của một bước (mỗi lần dòng tới bước là một việc) + giờ đã ghi — bấm mở việc ở Kiến Task */
 function trkStepTasks(O, sid) {
   const L = (O.tasks || []).filter(t => t.step === sid); if (!L.length) return '';
@@ -38921,7 +39020,8 @@ function trkStepTasks(O, sid) {
 function trkLogHtml(b, O) {
   if (!O.log) return '<div class="muted"><i class="bi bi-arrow-repeat spin-i"></i>&nbsp;Đang tải nhật ký</div>';
   const sn = id => id === 'done' ? 'Hoàn thành' : ((b.steps.find(s => s.id === id) || {}).t || '');
-  return (O.log.length ? O.log.map(x => { const d = new Date(x.at), w = isNaN(d) ? '' : pad(d.getHours()) + ':' + pad(d.getMinutes()) + ' ' + pad(d.getDate()) + '/' + pad(d.getMonth() + 1);
+  const LG = O.log.filter(x => x.action !== 'msg');      // tin nhắn đã hiện ở mục Trao đổi
+  return (LG.length ? LG.map(x => { const d = new Date(x.at), w = isNaN(d) ? '' : pad(d.getHours()) + ':' + pad(d.getMinutes()) + ' ' + pad(d.getDate()) + '/' + pad(d.getMonth() + 1);
     return '<div><span class="w">' + w + '</span><span class="x"><b>' + esc(x.n) + '</b> · <span class="' + (/^(return|qc|qcopen)$/.test(x.action) ? 'ret' : x.to === 'done' || x.action === 'qcok' ? 'ok' : '') + '">' + esc(x.to === 'done' ? 'Duyệt cuối' : TRK_ACT[x.action] || x.action) + '</span>' +
       (x.from && x.to && x.from !== x.to && x.to !== 'done' ? ' · ' + esc(sn(x.from)) + ' → ' + esc(sn(x.to)) : '') + (x.grant.length ? ' · <span class="muted">cấp quyền tệp ' + x.grant.length + ' người</span>' : '') + (x.note ? '<small>' + esc(x.note) + '</small>' : '') + '</span></div>'; }).join('') : '<div class="muted">Chưa có</div>') +
     '';
@@ -39280,33 +39380,6 @@ async function trkAccessView(B) {
   B.onclick = async e => { if (!e.target.closest('[data-reset]')) return; try { const mm = await rpc('modSave', { id: 'track', roles: [] }, { quiet: true }); S.boot.mods = mm.mods; paint(); loadA(); } catch (er) { fail(er); } };
   B.oninput = e => { if (e.target.id === 'trkAccQ') { aq = e.target.value; paintA(); } };
   paint(); loadA();
-}
-/* ── HÀNG CHỜ CỦA TÔI ── */
-async function trkMineView(B, v) {
-  setTitle('Hàng chờ của tôi', 'bi-inbox', [{ t: 'Kiến Tracking', r: 'track' }], v); topBtns(v, '');
-  if (!TRK.mine) TRK.mine = lsGet(trkK('M'), null);
-  const item = (r, act) => { const b = trkBoard(r.boardId) || { steps: [{ id: r.step, t: r.stepT }], color: r.color, name: r.board }, i = trkStepIx(b, r), last = i === b.steps.length - 1, live = r.state !== 'done' && r.state !== 'cancel';
-    return '<div class="trk-qi" data-id="' + esc(r.id) + '" data-b="' + esc(r.boardId) + '"><div class="m"><b>' + esc([r.name, r.element].filter(Boolean).join(' · ') || r.key) + '</b><small><span class="bn" style="--c:' + esc(b.color || r.color) + '">' + esc(b.name || r.board) + '</span><span class="trk-key">' + esc(r.key) + '</span>' + trkPill(b, r) + (r.myT ? '<span class="muted">Bạn làm: ' + esc(r.myT) + '</span>' : '') + (trkQcMine(r) || r.state === 'returned' && trkQcWhy(r) ? '<span style="color:var(--danger)">' + (r.state === 'returned' ? '↩ ' : 'QC: ') + esc(trkQcMine(r) ? trkQcOpen(r).filter(x => ((r.pic || {})[x.to] || []).includes(S.me.email)).map(x => x.t).join(' · ') : trkQcWhy(r)) + '</span>' : '') + '</small></div>' +
-      trkDue(r) + '<div class="a">' + (act && live && !trkMoving(r) ? (i > 0 ? '<button class="btn ghost sm trk-go" data-act="return" title="Trả lại bước đầu"><i class="bi bi-reply"></i></button>' : '') + '<button class="btn pri sm trk-go" data-act="submit">' + (last ? 'Duyệt' : 'Nộp') + '</button>' : (act ? '' : trkAvs(((r.pic || {})[r.step]) || [], 1))) + '</div></div>'; };
-  const paint = () => { if (!B.isConnected) return; const M = TRK.mine;
-    if (!M) { B.innerHTML = '<div class="trk-card trk-empty"><i class="bi bi-arrow-repeat spin-i"></i><div>Đang tải hàng chờ</div></div>'; return; }
-    const wait = M.wait.map(r => trkFind(r.id) || r).filter(r => ((r.pic || {})[r.step] || []).includes(S.me.email) && r.state !== 'done' && r.state !== 'cancel'),
-          fix = (M.fix || []).concat(M.sent, M.next || [], M.wait).map(r => trkFind(r.id) || r).filter((r, i, a) => wait.indexOf(r) < 0 && trkQcMine(r) && a.findIndex(x => x.id === r.id) === i),      // (1.99.26) QC ghi chú cần sửa, dòng đang ở bước sau
-          sent = M.sent.concat(M.fix || []).map(r => trkFind(r.id) || r).concat(M.wait.map(r => trkFind(r.id) || r).filter(r => wait.indexOf(r) < 0 && r.state !== 'done')).filter(r => fix.indexOf(r) < 0),
-          next = (M.next || []).map(r => trkFind(r.id) || r).filter(r => wait.indexOf(r) < 0 && fix.indexOf(r) < 0 && r.state !== 'done' && r.state !== 'cancel');
-    const nW = Math.max(wait.length, (M.nWait || 0) - (M.wait.length - wait.length)), more = (M.nWait || 0) > M.wait.length;
-    B.innerHTML = (fix.length ? '<div class="trk-sec" style="color:var(--danger)"><i class="bi bi-chat-left-text-fill"></i>QC ghi chú, cần bạn sửa · ' + fix.length + '</div><div class="trk-card trk-q">' + fix.map(r => item(r, 0)).join('') + '</div>' : '') +
-      '<div class="trk-sec"><i class="bi bi-hourglass-split"></i>Đang chờ bạn · ' + nW + '</div><div class="trk-card trk-q">' + (wait.length ? wait.slice(0, TRK.mshow).map(r => item(r, 1)).join('') +
-        (wait.length > TRK.mshow || more ? '<div class="trk-foot"><button type="button" class="btn ghost sm" data-mmore' + (TRK.mbusy ? ' disabled' : '') + '><i class="bi ' + (TRK.mbusy ? 'bi-arrow-repeat spin-i' : 'bi-chevron-down') + '"></i>Hiện thêm · còn ' + (nW - Math.min(TRK.mshow, wait.length)) + '</button></div>' : '') : '<div class="trk-empty"><i class="bi bi-check2-circle"></i><div>Không còn dòng nào chờ bạn</div></div>') + '</div>' +
-      (next.length ? '<div class="trk-sec"><i class="bi bi-hourglass"></i>Sắp tới lượt bạn · ' + (M.nNext || next.length) + '</div><div class="trk-card trk-q">' + next.map(r => item(r, 0)).join('') + '</div>' : '') +
-      (sent.length ? '<div class="trk-sec"><i class="bi bi-send"></i>Đã qua bước của bạn, đang ở người khác · ' + sent.length + '</div><div class="trk-card trk-q">' + sent.map(r => item(r, 0)).join('') + '</div>' : ''); };
-  B.onclick = async e => {
-    if (e.target.closest('[data-mmore]')) { const M = TRK.mine; TRK.mshow += 100;
-      if (TRK.mshow > M.wait.length && M.nWait > M.wait.length && !TRK.mbusy) { TRK.mbusy = 1; paint(); try { const r = await rpc('trackMine', { off: M.wait.length }, { quiet: true }); M.wait = M.wait.concat(r.wait.filter(x => !M.wait.some(y => y.id === x.id))); } catch (er) { fail(er); } TRK.mbusy = 0; }
-      return paint(); }
-    const q = e.target.closest('.trk-qi'); if (!q) return; const a = e.target.closest('[data-act]'); if (a) { e.stopPropagation(); return trkAct(q.dataset.id, a.dataset.act); } trkRowOpen(q.dataset.id); };
-  v._repaint = paint; TRK.mshow = 100; paint();
-  try { TRK.mine = await rpc('trackMine', {}, { quiet: true }); lsSet(trkK('M'), TRK.mine); paint(); } catch (e) { if (!TRK.mine) B.innerHTML = '<div class="trk-card trk-empty"><i class="bi bi-plug"></i><div>' + esc(e.message) + '</div></div>'; }
 }
 </script>
 
