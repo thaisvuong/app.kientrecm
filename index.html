@@ -12,7 +12,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Kiến Trẻ">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <script>window.KT_EXEC = "https://script.google.com/macros/s/AKfycbxKXWv9Jg4KnV2ydW9tXWEsZsJIy1Ai07aHrY-cqF1i0t-RYl7xEcjsv2HuNtLC_7c/exec"; window.KT_API = "https://script.google.com/macros/s/AKfycbxKXWv9Jg4KnV2ydW9tXWEsZsJIy1Ai07aHrY-cqF1i0t-RYl7xEcjsv2HuNtLC_7c/exec"; window.KT_BUILD = "2026-12-24T07:56:04.436Z";</script>
+  <script>window.KT_EXEC = "https://script.google.com/macros/s/AKfycbxKXWv9Jg4KnV2ydW9tXWEsZsJIy1Ai07aHrY-cqF1i0t-RYl7xEcjsv2HuNtLC_7c/exec"; window.KT_API = "https://script.google.com/macros/s/AKfycbxKXWv9Jg4KnV2ydW9tXWEsZsJIy1Ai07aHrY-cqF1i0t-RYl7xEcjsv2HuNtLC_7c/exec"; window.KT_BUILD = "2026-12-25T03:46:37.417Z";</script>
   <script>
 /* Kiến Trẻ — APP CHẠY THẲNG TRÊN TÊN MIỀN (kientre-internal.click)
    Trang này là chính giao diện app (dựng từ src/ bằng tools/build-static.js), nằm trên GitHub Pages — không còn khung Apps Script:
@@ -10551,6 +10551,7 @@ function folderMenu(anchor, scope, pt) {
     { t: 'Đổi tên…', d: 'Đổi luôn tên trên Google Drive', i: 'bi-input-cursor-text', fn: () => libRenameDlg('dir', scope), hidden: !scope || !IX.dirs[scope] || !canRenameDir(scope) },      // (1.88)
     { t: 'Đổi tên hàng loạt…', d: 'Tìm & thay một cụm chữ trong tên các thư mục / tài liệu bên trong', i: 'bi-input-cursor', fn: () => libBulkRenameDlg(scope), hidden: !scope || !(LIBDEL.all || can('sources.manage') || LIBDEL.dirs.size) },      // (1.99.17)
     { t: 'Sao chép mã thư mục', d: 'Dùng khi gắn vào chương trình', i: 'bi-hash', fn: () => copyText(dz, 'Đã sao chép mã thư mục'), hidden: !dz || !can('sources.manage') },
+    { t: 'Xoá thư mục…', d: 'Vào Thùng rác — khôi phục được', i: 'bi-trash3', fn: () => libDelDirDlg(scope), hidden: !scope || !IX.dirs[scope] || !canRenameDir(scope) },      // (1.99.29) cùng quyền với Đổi tên
     scope ? '-' : null,
     { t: 'Ẩn khỏi Thư viện của tôi', d: 'Chỉ ẩn với riêng bạn — hiện lại ở nút con mắt của khung Thư mục', i: 'bi-eye-slash', fn: () => libHideAsk(scope), hidden: !scope }      // (1.39.1)
   ];
@@ -10662,6 +10663,36 @@ function libBulkRenameDlg(scope) {
       .then(() => { if (bad) toast(bad + ' mục không đổi được tên — đang tải lại danh sách', 'warn', 7000); reloadIndex().catch(() => {}); });
   };
   calc(); m.$('#brF').focus();
+}
+/* ══════════ (1.99.29) XOÁ THƯ MỤC ══════════
+   Cùng quyền với Đổi tên thư mục. Cả nhánh biến khỏi Thư viện ngay, lệnh xoá gửi ngầm; máy chủ (LibManage.gs › libDirDelete) kiểm lại quyền, đưa vào Thùng rác.
+   Thư mục đang gắn vào chương trình / buổi học → hộp hiện cảnh báo và phải tick xác nhận. */
+function libDelDirDlg(id) {
+  const d = IX.dirs[id]; if (!d) return;
+  const ids = new Set(), walk = k => { if (ids.has(k)) return; ids.add(k); (IX.kids[k] || []).forEach(x => walk(x.id)); }; walk(id);
+  const nF = (IX.files || []).filter(f => ids.has(f.fid)).length, nD = ids.size - 1;
+  let used = null;
+  const m = modal({ title: 'Xoá thư mục', icon: 'bi-trash3', body: '<div class="stack"><p>Xoá thư mục “<b>' + esc(d.name) + '</b>”' + (nD || nF ? ' cùng <b>' + [nD ? nD + ' thư mục con' : '', nF ? nF + ' tài liệu' : ''].filter(Boolean).join(' và ') + '</b> bên trong' : '') + '?</p>' +
+      '<p class="small muted">Chuyển vào Thùng rác và thùng rác Google Drive. Khôi phục được ở Thùng rác trong thời gian giữ.</p><div id="ddU"><span class="small muted"><span class="spin"></span> Đang kiểm tra nơi dùng thư mục</span></div></div>',
+    foot: [{ t: 'Huỷ', cls: 'ghost' }, { t: 'Xoá', i: 'bi-trash3', cls: 'red', fn: () => {
+      const ck = m.$('#ddC'); if (ck && !ck.checked) { toast('Tick xác nhận trước khi xoá', 'warn'); return false; }
+      const inside = f => ids.has(f.fid), route = S.route.match(/^(library|file)\/(.+)$/), cur = route && (route[1] === 'file' ? (IX.byId[route[2]] || {}).fid : route[2]);
+      IX.files.filter(inside).forEach(f => { delete IX.byId[f.id]; }); IX.files = IX.files.filter(f => !inside(f));
+      const pk = d.pid || rootKey(d.sid); IX.kids[pk] = (IX.kids[pk] || []).filter(x => x.id !== id);
+      ids.forEach(k => { delete IX.dirs[k]; delete IX.kids[k]; delete IX.byDir[k]; });
+      IX.sub = {};
+      if (cur && ids.has(cur)) go('library/' + (d.pid || d.sid)); else refreshView();
+      toast('Đã xoá thư mục “' + d.name + '”. Khôi phục được ở Thùng rác', 'ok');
+      queueRpc('libDirDelete', { id: id, used: ck ? 1 : 0 }, { key: 'dd:' + id, label: 'Xoá thư mục · ' + d.name })
+        .then(() => reloadIndex()).then(() => refreshView()).catch(e => { fail(e); reloadIndex().then(() => refreshView()).catch(() => {}); });
+    } }] });
+  const yes = m.btns[m.btns.length - 1];
+  rpc('libDirDelInfo', { id: id }, { quiet: true }).then(r => {
+    if (m.closed) return; used = r.used || {};
+    const L = [used.prog ? used.prog + ' chương trình' : '', used.sess ? used.sess + ' buổi học' + (used.open ? ' (' + used.open + ' buổi chưa dạy)' : '') : ''].filter(Boolean);
+    m.$('#ddU').innerHTML = L.length ? '<p style="color:var(--danger)"><i class="bi bi-exclamation-triangle"></i> Đang gắn vào ' + L.join(' và ') + '. Xoá rồi thì các nơi đó mất tài liệu.</p><label class="chk"><input type="checkbox" id="ddC"> Tôi đã kiểm tra, vẫn xoá</label>'
+      : r.link ? '<span class="small muted">Đây là lối tắt: chỉ bỏ lối tắt, thư mục gốc ở nơi khác giữ nguyên.</span>' : '';
+  }).catch(e => { if (m.closed) return; m.$('#ddU').innerHTML = '<p style="color:var(--danger)">' + esc(e.message) + '</p>'; yes.disabled = true; });
 }
 async function libDelFiles(L) {
   L = (L || []).filter(Boolean); if (!L.length) return;
@@ -16286,9 +16317,10 @@ const UPV = { d: null, cur: '', at: null, kids: [], canMk: 0, q: [], run: 0, aut
 /* (1.39.2) CHẾ ĐỘ XEM thư mục con để chọn nơi lưu: Lưới (gọn) · Gallery (ô lớn) · Danh sách · Cột (như Finder: mỗi cấp một cột, thấy cả nhánh đang đứng) */
 const UP_VIEWS = [['grid', 'Lưới', 'bi-grid-3x2-gap'], ['gal', 'Gallery', 'bi-grid-1x2'], ['list', 'Danh sách', 'bi-list-ul'], ['col', 'Cột', 'bi-layout-three-columns']];
 if (!UP_VIEWS.some(x => x[0] === UPV.view)) UPV.view = 'grid';
+const UP_TRY = 6, UP_RELAY = 32 * 1024 * 1024, UP_RELAY_MAX = 200 * 1024 * 1024;      // (1.99.29) số lần gửi thẳng lại · phần còn lại tối đa được chuyển qua máy chủ (đang gửi thẳng được / chưa từng gửi thẳng được)
 const UP_PAR = 3, UP_DIRECT = 16 * 1024 * 1024, UP_CARDS = 4;      // … · quá 4 thư mục nhận file → ô chọn có tìm kiếm thay hàng thẻ (1.41)      // 3 file cùng lúc · mỗi lần gửi thẳng 16 MB (bội của 256 KB)
 const upIc = n => /\.pdf$/i.test(n) ? ['bi-file-earmark-pdf-fill', '#D93025'] : /\.(docx?|odt)$/i.test(n) ? ['bi-file-earmark-word-fill', '#2B579A'] : /\.(xlsx?|csv)$/i.test(n) ? ['bi-file-earmark-spreadsheet-fill', '#1E7145']
-  : /\.(pptx?|key)$/i.test(n) ? ['bi-file-earmark-slides-fill', '#C43E1C'] : /\.(png|jpe?g|gif|webp|heic)$/i.test(n) ? ['bi-file-earmark-image-fill', '#7B1FA2'] : /\.(zip|rar|7z)$/i.test(n) ? ['bi-file-earmark-zip-fill', '#6B7280'] : ['bi-file-earmark-fill', '#64748B'];
+  : /\.(pptx?|key)$/i.test(n) ? ['bi-file-earmark-slides-fill', '#C43E1C'] : /\.(png|jpe?g|gif|webp|heic)$/i.test(n) ? ['bi-file-earmark-image-fill', '#7B1FA2'] : /\.(mp4|mov|m4v|webm|mkv|avi)$/i.test(n) ? ['bi-file-earmark-play-fill', '#C2185B'] : /\.(mp3|m4a|wav|aac|ogg)$/i.test(n) ? ['bi-file-earmark-music-fill', '#0F766E'] : /\.(zip|rar|7z)$/i.test(n) ? ['bi-file-earmark-zip-fill', '#6B7280'] : ['bi-file-earmark-fill', '#64748B'];
 const upIco = n => { const x = upIc(n); return '<i class="bi ' + x[0] + '" style="color:' + x[1] + '"></i>'; };
 const UP_SKIP = /^(\.DS_Store|Thumbs\.db|desktop\.ini|\._.*|~\$.*)$/i;      // file hệ thống / file tạm của Office: không tải
 /** đọc cây thư mục từ các mục kéo thả (FileSystemEntry) → [{ file, dirs: ['Thư mục', 'con'] }] (file = null: thư mục rỗng) — thư mục lớn đọc nhiều lượt (readEntries trả từng phần) */
@@ -16311,8 +16343,10 @@ function upXhr(uri, blob, start, total, onp) {
   return new Promise((res, rej) => {
     const x = new XMLHttpRequest(); x.open('PUT', uri);
     x.setRequestHeader('Content-Range', 'bytes ' + start + '-' + (start + blob.size - 1) + '/' + total);
-    x.upload.onprogress = e => { if (onp && e.lengthComputable) onp((start + e.loaded) / total); };
-    x.onload = () => res({ st: x.status, x: x }); x.onerror = () => rej(Object.assign(new Error('Không gửi thẳng được lên Google'), { net: 1 })); x.ontimeout = x.onerror;
+    // (1.99.29) mạng treo: 60 giây không nhúc nhích → bỏ khúc này để gửi tiếp (trước đây thanh tiến độ đứng im mãi)
+    let at = Date.now(); const tm = setInterval(() => { if (Date.now() - at > 60000) x.abort(); }, 5000), off = fn => v => { clearInterval(tm); fn(v); };
+    x.upload.onprogress = e => { at = Date.now(); if (onp && e.lengthComputable) onp((start + e.loaded) / total); };
+    x.onload = off(() => res({ st: x.status, x: x })); x.onerror = off(() => rej(Object.assign(new Error('Không gửi thẳng được lên Google'), { net: 1 }))); x.ontimeout = x.onabort = x.onerror;
     x.send(blob);
   });
 }
@@ -16335,21 +16369,35 @@ async function driveSend(o) {
   const probe = up => rpc(o.api.relay, Object.assign({}, base, { up: up || '', probe: 1 }), { quiet: true });
   let off = 0, up = b.up;
   if (b.direct && b.uri) {
-    let meta = null;
-    try {
-      for (let off = 0; off < f.size;) {
+    /* (1.99.29) RỚT MẠNG GIỮA CHỪNG → hỏi phiên đã nhận tới đâu rồi GỬI THẲNG TIẾP từ đó, tối đa UP_TRY lần liền không nhích.
+       Trước: hỏng một khúc là chuyển phần còn lại (cả video trăm MB) sang gửi qua Apps Script — rất chậm, cạn hạn mức UrlFetch làm mọi người khác cũng không tải được. */
+    let bad = 0, got = 0, pr = null;
+    while (off < f.size) {
+      try {
         const end = Math.min(f.size, off + UP_DIRECT), r = await upXhr(b.uri, f.slice(off, end), off, f.size, onp);
-        if (r.st === 308) { off = end; continue; }
-        if (r.st === 200 || r.st === 201) { meta = JSON.parse(r.x.responseText || '{}'); break; }
+        if (r.st === 308) { const g = /bytes=0-(\d+)/.exec(r.x.getResponseHeader('Range') || ''), nx = g ? Number(g[1]) + 1 : end; if (nx <= off) throw new Error('Google chưa nhận khúc này'); off = nx; got = 1; bad = 0; continue; }      // Google có thể chỉ giữ một phần khúc
+        if (r.st === 200 || r.st === 201) {
+          const meta = JSON.parse(r.x.responseText || '{}'); if (!meta.id) throw new Error('Google chưa trả mã tệp');
+          const fp = { up: b.up, fileId: meta.id, nonce: nonce }; if (o.finish) { try { return await o.finish(fp, meta); } catch (e) { throw Object.assign(e, { final: 1 }); } }      // (1.99.25) o.finish: người gọi tự xếp bước ghi vào hàng đợi ngầm (Kiến Tracking)
+          return await rpc(o.api.finish, fp, { quiet: true });      // mất phản hồi ở bước này → hỏi phiên bên dưới, không tải lại
+        }
         let m = ''; try { m = (JSON.parse(r.x.responseText).error || {}).message || ''; } catch (e) {}
         throw Object.assign(new Error('Google từ chối (' + r.st + ')' + (m ? ': ' + m : '')), { final: /quota|storage|permission|insufficient/i.test(m) || r.st === 403 });
+      } catch (e) {
+        if (e.final || e.srv) throw e;
+        bad++; console.warn('gửi thẳng bị ngắt (lần ' + bad + ')', e);
+        const small = f.size - off <= UP_RELAY; if (bad > (small ? 1 : UP_TRY)) break;
+        if (bad > 1 || !small) await new Promise(z => setTimeout(z, Math.min(20000, 1500 * Math.pow(2, bad - 1))));
+        try { pr = await probe(b.up); } catch (e2) { if (e2.srv) throw e2; continue; }      // chưa có mạng → chờ rồi thử lại
+        if (pr.done) return pr;      // có khi Google đã nhận đủ, chỉ mất phản hồi → ghi lại đúng file đó
+        if (!pr.up) break;
+        if (pr.next > off) { bad = 0; got = 1; } off = pr.next || 0; onp(off / f.size);
       }
-    } catch (e) { if (e.final) throw e; console.warn('gửi thẳng không được → hỏi phiên rồi gửi tiếp qua máy chủ', e); meta = null; }
-    if (meta && meta.id) { const fp = { up: b.up, fileId: meta.id, nonce: nonce }; return o.finish ? o.finish(fp, meta) : rpc(o.api.finish, fp, { quiet: true }); }      // (1.99.25) o.finish: người gọi tự xếp bước ghi vào hàng đợi ngầm (Kiến Tracking)
-    const pr = await probe(b.up);      // có khi Google đã nhận đủ, chỉ mất phản hồi → ghi lại đúng file đó
-    if (pr.done) return pr;
+    }
+    pr = await probe(b.up); if (pr.done) return pr;
     up = pr.up; off = pr.up ? pr.next || 0 : 0;
-  }
+    if (f.size - off > (got ? UP_RELAY : UP_RELAY_MAX)) throw new Error('Mạng bị ngắt khi đã gửi ' + Math.round(off / f.size * 100) + '% — kiểm tra mạng rồi bấm Thử lại');
+  } else if (f.size > UP_RELAY_MAX) throw new Error('Google không nhận gửi thẳng từ trang này — tệp trên 200 MB hãy mở app ở tên miền chính rồi tải lại');
   // gửi từng khúc base64 qua máy chủ (tiếp tục phiên đã mở)
   onp(off / f.size);
   while (off < f.size) {
