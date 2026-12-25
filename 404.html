@@ -12,7 +12,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Kiến Trẻ">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <script>window.KT_EXEC = "https://script.google.com/macros/s/AKfycbxKXWv9Jg4KnV2ydW9tXWEsZsJIy1Ai07aHrY-cqF1i0t-RYl7xEcjsv2HuNtLC_7c/exec"; window.KT_API = "https://script.google.com/macros/s/AKfycbxKXWv9Jg4KnV2ydW9tXWEsZsJIy1Ai07aHrY-cqF1i0t-RYl7xEcjsv2HuNtLC_7c/exec"; window.KT_BUILD = "2026-12-25T03:46:37.417Z";</script>
+  <script>window.KT_EXEC = "https://script.google.com/macros/s/AKfycbxKXWv9Jg4KnV2ydW9tXWEsZsJIy1Ai07aHrY-cqF1i0t-RYl7xEcjsv2HuNtLC_7c/exec"; window.KT_API = "https://script.google.com/macros/s/AKfycbxKXWv9Jg4KnV2ydW9tXWEsZsJIy1Ai07aHrY-cqF1i0t-RYl7xEcjsv2HuNtLC_7c/exec"; window.KT_BUILD = "2026-12-25T03:57:02.728Z";</script>
   <script>
 /* Kiến Trẻ — APP CHẠY THẲNG TRÊN TÊN MIỀN (kientre-internal.click)
    Trang này là chính giao diện app (dựng từ src/ bằng tools/build-static.js), nằm trên GitHub Pages — không còn khung Apps Script:
@@ -7709,20 +7709,21 @@ function undoShow(x) {
     if (e.target.closest('.undo-x')) return undoDrop(x.id);
     if (!e.target.closest('.toast-a') || btn.disabled) return;
     haptic(); btn.disabled = true; clearInterval(UNDO[x.id].t); btn.textContent = 'Đang khôi phục…';
-    try { const r = await rpc('trashRestore', { id: x.id }, { quiet: true }); undoDrop(x.id); await trashAfter(); trashDone(x.label, r); }
+    try { const r = await rpc('trashRestore', { id: x.id }, { quiet: true }); undoDrop(x.id); await trashAfter(r); trashDone(x.label, r); }
     catch (er) { undoDrop(x.id); fail(er); }
   };
   box.appendChild(el);
   UNDO[x.id] = { x: x, el: el, t: setInterval(tick, 1000) }; tick();
 }
 /** dữ liệu vừa trở lại trên máy chủ: bỏ lớp phủ của lệnh xoá đã gửi, tải lại trang đang mở */
-async function trashAfter() {
+async function trashAfter(r) {
   OB.recent = OB.recent.filter(x => !TRASH_FNS[x.fn]); lsSet('outboxRecent', OB.recent);
   if (typeof TK !== 'undefined') { TK.at = 0; TK.stale = true; }
   if (S.route === 'trash') { if (typeof CL !== 'undefined') CL.v = ''; return reloadIndex().catch(() => {}); }
+  if (r && /^lib/.test(r.kind)) return;      // (1.99.30) mục Thư viện: trashDone tự làm mới chỉ mục, không tải lại hai lần
   await refreshView();
 }
-function trashDone(label, r) { if (r && (r.kind === 'libfile' || r.kind === 'access')) { if (r.kind === 'libfile') LIBDEL.at = 0; reloadIndex().then(() => refreshView()).catch(() => {}); }      // (1.63.2) tệp / quyền xem Thư viện trở lại → tải lại chỉ mục
+function trashDone(label, r) { if (r && (r.kind === 'libfile' || r.kind === 'libdir' || r.kind === 'access')) { if (r.kind !== 'access') LIBDEL.at = 0; reloadIndex().then(() => libRepaint()).catch(() => {}); }      // (1.63.2) tệp / quyền xem Thư viện trở lại → tải lại chỉ mục
   toast('Đã khôi phục: ' + label, 'ok', 4000, r && r.classId ? 'classes/c/' + r.classId : ''); }
 /** (1.44) PHẢN HỒI TỨC THÌ: việc vừa bấm trả Promise mà quá 180 ms chưa xong (VD tải dữ liệu rồi mới mở hộp) → hiện viên “Đang mở …” có vòng quay ở giữa trên màn hình
     tới khi xong — người dùng biết là đã bấm, không bấm lại. Việc xong ngay thì không hiện gì. */
@@ -8019,7 +8020,7 @@ const IX = { v: '', sources: [], src: {}, dirs: {}, kids: {}, files: [], byId: {
 const rootKey = sid => 'root:' + sid;
 
 function buildIndex(d) {
-  IX.raw = d; d = libHideApply(d);      // (1.39) bỏ các thư mục người này tự ẩn — Tổng quan, Thư viện, tìm kiếm, Mới cập nhật đều theo
+  IX.raw = d; d = libPendApply(libHideApply(d));      // (1.39) bỏ các thư mục người này tự ẩn — Tổng quan, Thư viện, tìm kiếm, Mới cập nhật đều theo
   IX.v = d.v; IX.key = d.key;
   IX.sources = d.sources || [];
   IX.src = {}; IX.sources.forEach(s => { IX.src[s.id] = s; });
@@ -8075,6 +8076,36 @@ function libHideApply(d) {
   };
   return Object.assign({}, d, { sources: (d.sources || []).filter(s => !H.has(rootKey(s.id))), folders: d.folders.filter(r => !off(r[0], r[1])), files: (d.files || []).filter(r => !off(r[2], r[1])) });
 }
+/* ══════════ (1.99.30) THƯ VIỆN HIỆN NGAY, ĐỒNG BỘ NGẦM ══════════
+   Xoá / đổi tên đang chờ gửi được PHỦ lên chỉ mục mỗi lần dựng (buildIndex) → chỉ mục cũ của máy chủ tải về giữa chừng không làm mục vừa xoá hiện lại;
+   tắt tab mở lại vẫn đúng. Lệnh hỏng thì ra khỏi hàng chờ → dựng lại là mục đó trở về như cũ.
+   Trước: gọi refreshView() — xoá bộ đệm, tải lại cả chỉ mục rồi mới vẽ, kèm thông báo “Đã tải lại…”. */
+function libPendApply(d, done) {
+  if (!d || !d.folders) return d;
+  const P = fn => done ? done[fn] || [] : obPending(fn), dd = new Set(P('libDirDelete').map(p => p.id)), df = new Set([].concat(...P('libFileDelete').map(p => p.ids || []))), rn = {};
+  P('libRename').forEach(p => { rn[(p.kind === 'dir' ? 'd' : 'f') + p.id] = p.name; });
+  if (!dd.size && !df.size && !Object.keys(rn).length) return d;
+  const par = {}, memo = {}; d.folders.forEach(r => { par[r[0]] = r; });
+  const off = id => { if (!id) return false; if (id in memo) return memo[id]; memo[id] = false; return (memo[id] = dd.has(id) || (par[id] ? off(par[id][2]) : false)); };
+  const nm = (k, r) => { const n = rn[k + r[0]]; if (n === undefined || n === r[3]) return r; const x = r.slice(); x[3] = n; return x; };
+  return Object.assign({}, d, { folders: d.folders.filter(r => !off(r[0])).map(r => nm('d', r)), files: (d.files || []).filter(r => !df.has(r[0]) && !off(r[2])).map(r => nm('f', r)) });
+}
+/** vẽ lại trang đang mở từ dữ liệu trên máy — không gọi máy chủ, giữ chỗ đang cuộn */
+function libRepaint() {
+  setNavCount();
+  const k = S.route.split('/')[0], r = VIEWS[k];
+  if (k === 'library' && r && r.el._onShow) { LIB.scope = resolveScope(LIB.scope); r.el._onShow(); }
+  else if (ROUTES[k] && ROUTES[k].ix) go(S.route, { nohist: 1, refresh: 1 });
+}
+/** dựng lại chỉ mục từ bản trên máy (kèm lệnh đang chờ) rồi vẽ ngay */
+function libLocal(to) { if (IX.raw) buildIndex(IX.raw); if (to) { setNavCount(); go(to, { replace: 1 }); } else libRepaint(); }      // to: đang đứng trong mục vừa xoá → ra thư mục cha
+/** đổi tên: hiện ngay, gửi ngầm · đổi hai lần liền thì chỉ lần cuối được ghi vào bản trên máy */
+const LIBRN = {};
+function libRenQ(p) { LIBRN[p.id] = p; return queueRpc('libRename', p, { key: 'rn:' + p.id, label: 'Đổi tên · ' + p.name, merge: (a, b) => b })
+  .then(() => { const last = LIBRN[p.id] === p; if (last) delete LIBRN[p.id]; libSaved(last ? 'libRename' : '', p); }); }
+/** lệnh Thư viện vừa lưu xong: ghi hẳn vào bản trên máy, làm mới chỉ mục ngầm (gom nhiều lệnh thành một lượt, không vẽ lại, không thông báo) */
+function libSaved(fn, p) { if (fn && IX.raw) IX.raw = libPendApply(IX.raw, { [fn]: [p] }); clearTimeout(libSaved.t);
+  libSaved.t = setTimeout(() => { if (OB.q.some(x => /^lib(DirDelete|FileDelete|Rename)$/.test(x.fn))) return; reloadIndex().catch(() => {}); }, 1500); }
 /** tên + đường dẫn của một mục đã ẩn (đọc từ chỉ mục gốc) */
 function libHideInfo(k) {
   const d = IX.raw || {}, src = {}; (d.sources || []).forEach(x => { src[x.id] = x; });
@@ -10598,11 +10629,10 @@ function libRenameDlg(kind, id) {
       const n = m.$('#rnI').value.replace(/\s+/g, ' ').trim();
       if (!n) { toast('Nhập tên mới', 'warn'); return false; }
       if (n === old) return;
-      x.name = n; if (kind === 'file') { x.fn = fold(n); x.hay = fold([n, x.path, x.kind, x.grade, x.program, x.unit, (IX.src[x.sid] || {}).name].join(' ')); }      // hiện tên mới ngay
-      refreshView();
+      const q = libRenQ({ id: id, kind: kind, name: n });
+      libLocal();      // hiện tên mới ngay
       toast('Đã đổi tên thành “' + n + '”');
-      queueRpc('libRename', { id: id, kind: kind, name: n }, { key: 'rn:' + id, label: 'Đổi tên · ' + n, merge: (a, b) => b })
-        .then(() => reloadIndex()).catch(() => { x.name = old; reloadIndex(); });
+      q.catch(() => { libLocal(); libSaved(); });
     } }] });
   const i = m.$('#rnI'); i.focus();
   try { i.setSelectionRange(0, ext ? old.length - ext.length : old.length); } catch (e) {}      // chọn sẵn phần tên, chừa đuôi .pdf
@@ -10654,13 +10684,11 @@ function libBulkRenameDlg(scope) {
   const run = () => {
     if (!hits.length) return false;
     const L = hits.slice();
-    L.forEach(x => { const o = x.kind === 'dir' ? IX.dirs[x.id] : IX.byId[x.id]; if (!o) return;
-      o.name = x.to; if (x.kind === 'file') { o.fn = fold(x.to); o.hay = fold([x.to, o.path, o.kind, o.grade, o.program, o.unit, (IX.src[o.sid] || {}).name].join(' ')); } });
-    refreshView();
-    toast('Đang đổi tên ' + L.length + ' mục — tên mới đã hiện, hệ thống lưu ngầm', 'ok');
     let bad = 0;
-    Promise.all(L.map(x => queueRpc('libRename', { id: x.id, kind: x.kind, name: x.to }, { key: 'rn:' + x.id, label: 'Đổi tên · ' + x.to, merge: (a, b) => b }).catch(() => { bad++; })))
-      .then(() => { if (bad) toast(bad + ' mục không đổi được tên — đang tải lại danh sách', 'warn', 7000); reloadIndex().catch(() => {}); });
+    const Q = L.map(x => libRenQ({ id: x.id, kind: x.kind, name: x.to }).catch(() => { bad++; }));
+    libLocal();
+    toast('Đã đổi tên ' + L.length + ' mục', 'ok');
+    Promise.all(Q).then(() => { if (bad) { toast(bad + ' mục không đổi được tên', 'warn', 7000); libLocal(); libSaved(); } });
   };
   calc(); m.$('#brF').focus();
 }
@@ -10671,24 +10699,19 @@ function libDelDirDlg(id) {
   const d = IX.dirs[id]; if (!d) return;
   const ids = new Set(), walk = k => { if (ids.has(k)) return; ids.add(k); (IX.kids[k] || []).forEach(x => walk(x.id)); }; walk(id);
   const nF = (IX.files || []).filter(f => ids.has(f.fid)).length, nD = ids.size - 1;
-  let used = null;
   const m = modal({ title: 'Xoá thư mục', icon: 'bi-trash3', body: '<div class="stack"><p>Xoá thư mục “<b>' + esc(d.name) + '</b>”' + (nD || nF ? ' cùng <b>' + [nD ? nD + ' thư mục con' : '', nF ? nF + ' tài liệu' : ''].filter(Boolean).join(' và ') + '</b> bên trong' : '') + '?</p>' +
-      '<p class="small muted">Chuyển vào Thùng rác và thùng rác Google Drive. Khôi phục được ở Thùng rác trong thời gian giữ.</p><div id="ddU"><span class="small muted"><span class="spin"></span> Đang kiểm tra nơi dùng thư mục</span></div></div>',
+      '<p class="small muted">Chuyển vào Thùng rác và thùng rác Google Drive. Khôi phục được ở Thùng rác trong thời gian giữ.</p><div id="ddU"></div></div>',
     foot: [{ t: 'Huỷ', cls: 'ghost' }, { t: 'Xoá', i: 'bi-trash3', cls: 'red', fn: () => {
       const ck = m.$('#ddC'); if (ck && !ck.checked) { toast('Tick xác nhận trước khi xoá', 'warn'); return false; }
-      const inside = f => ids.has(f.fid), route = S.route.match(/^(library|file)\/(.+)$/), cur = route && (route[1] === 'file' ? (IX.byId[route[2]] || {}).fid : route[2]);
-      IX.files.filter(inside).forEach(f => { delete IX.byId[f.id]; }); IX.files = IX.files.filter(f => !inside(f));
-      const pk = d.pid || rootKey(d.sid); IX.kids[pk] = (IX.kids[pk] || []).filter(x => x.id !== id);
-      ids.forEach(k => { delete IX.dirs[k]; delete IX.kids[k]; delete IX.byDir[k]; });
-      IX.sub = {};
-      if (cur && ids.has(cur)) go('library/' + (d.pid || d.sid)); else refreshView();
-      toast('Đã xoá thư mục “' + d.name + '”. Khôi phục được ở Thùng rác', 'ok');
-      queueRpc('libDirDelete', { id: id, used: ck ? 1 : 0 }, { key: 'dd:' + id, label: 'Xoá thư mục · ' + d.name })
-        .then(() => reloadIndex()).then(() => refreshView()).catch(e => { fail(e); reloadIndex().then(() => refreshView()).catch(() => {}); });
+      const route = S.route.match(/^(library|file)\/(.+)$/), cur = route && (route[1] === 'file' ? (IX.byId[route[2]] || {}).fid : route[2]), p = { id: id, used: ck ? 1 : 0 };
+      const q = queueRpc('libDirDelete', p, { key: 'dd:' + id, label: 'Xoá thư mục · ' + d.name });
+      libLocal(cur && ids.has(cur) ? 'library/' + (d.pid || d.sid) : '');      // biến mất ngay; đang đứng bên trong → ra thư mục cha
+      toast('Đã xoá thư mục “' + d.name + '”', 'ok');
+      q.then(() => libSaved('libDirDelete', p)).catch(e => { libLocal(); libSaved(); if (e.code === 'USED') { OB.fail = OB.fail.filter(x => x.key !== 'dd:' + id); obSave(); libDelDirDlg(id); } });      // đang gắn vào lớp mà bấm trước khi cảnh báo kịp hiện → hỏi lại
     } }] });
   const yes = m.btns[m.btns.length - 1];
   rpc('libDirDelInfo', { id: id }, { quiet: true }).then(r => {
-    if (m.closed) return; used = r.used || {};
+    if (m.closed) return; const used = r.used || {};
     const L = [used.prog ? used.prog + ' chương trình' : '', used.sess ? used.sess + ' buổi học' + (used.open ? ' (' + used.open + ' buổi chưa dạy)' : '') : ''].filter(Boolean);
     m.$('#ddU').innerHTML = L.length ? '<p style="color:var(--danger)"><i class="bi bi-exclamation-triangle"></i> Đang gắn vào ' + L.join(' và ') + '. Xoá rồi thì các nơi đó mất tài liệu.</p><label class="chk"><input type="checkbox" id="ddC"> Tôi đã kiểm tra, vẫn xoá</label>'
       : r.link ? '<span class="small muted">Đây là lối tắt: chỉ bỏ lối tắt, thư mục gốc ở nơi khác giữ nguyên.</span>' : '';
@@ -10701,13 +10724,11 @@ async function libDelFiles(L) {
   /* (1.99.17) BỎ KHỎI DANH SÁCH NGAY — không bắt chờ Drive: tệp biến mất khỏi Thư viện liền, lệnh xoá gửi ngầm.
      Máy chủ từ chối tệp nào thì báo và tải lại chỉ mục (tệp đó hiện lại). */
   const ids = new Set(L.map(f => f.id)), here = S.route.match(/^file\/(.+)$/), back = here && ids.has(here[1]) ? IX.byId[here[1]] : null;
-  IX.files = (IX.files || []).filter(f => !ids.has(f.id)); ids.forEach(id => { delete IX.byId[id]; });
-  Object.keys(IX.byDir || {}).forEach(k => { IX.byDir[k] = (IX.byDir[k] || []).filter(f => !ids.has(f.id)); });
-  if (back) go('library/' + (back.fid || back.sid)); else refreshView();
-  toast('Đã xoá ' + nm + ' — khôi phục được ở Thùng rác', 'ok');
-  queueRpc('libFileDelete', { ids: [...ids] }, { label: 'Xoá ' + nm })
-    .then(r => { (r && r.fail || []).forEach(x => toast('Không xoá được “' + x.name + '”: ' + x.err, 'err', 8000)); if (r && (r.fail || []).length) reloadIndex().catch(() => {}); })
-    .catch(e => { fail(e); reloadIndex().catch(() => {}); });
+  const p = { ids: [...ids] }, q = queueRpc('libFileDelete', p, { label: 'Xoá ' + nm });
+  libLocal(back ? 'library/' + (back.fid || back.sid) : '');
+  toast('Đã xoá ' + nm, 'ok');
+  q.then(r => { const bad = r && r.fail || [], no = new Set(bad.map(x => x.id)); bad.forEach(x => toast('Không xoá được “' + x.name + '”: ' + x.err, 'err', 8000));
+    libSaved('libFileDelete', { ids: p.ids.filter(i => !no.has(i)) }); if (bad.length) libLocal(); }).catch(() => { libLocal(); libSaved(); });
 }
 document.addEventListener('contextmenu', e => {
   const d = e.target.closest('.lib-view [data-dir], .lib-tree [data-scope]');
@@ -16441,7 +16462,7 @@ async function upVerify(L, repaint) {
 async function upFix(ids) {
   const out = { ok: [], fail: [] };
   for (let i = 0; i < ids.length; i += 15) { const r = await rpc('upRestore', { ids: ids.slice(i, i + 15) }, { quiet: true }); out.ok = out.ok.concat(r.ok || []); out.fail = out.fail.concat(r.fail || []); }
-  if (out.ok.length && typeof reloadIndex === 'function') reloadIndex().then(() => { if (typeof refreshView === 'function') refreshView(); }).catch(() => {});
+  if (out.ok.length && typeof reloadIndex === 'function') reloadIndex().then(() => libRepaint()).catch(() => {});
   return out;
 }
 /** nút Khôi phục / Tải lại ở một dòng hàng chờ */
@@ -16600,7 +16621,7 @@ function lupSettle() {
     const n = LUP.ok, lib = LUP.lib; LUP.ok = LUP.lib = 0; LUP.dupAll = '';
     if (!n) return;
     toast('Đã tải ' + n + ' tệp lên Drive' + (lib ? ' · ' + lib + ' tệp đã vào Thư viện' : ' · thư mục này không nằm trong nguồn Thư viện'), 'ok', 4500);
-    if (lib) reloadIndex().then(() => refreshView()).catch(() => {});
+    if (lib) reloadIndex().then(() => libRepaint()).catch(() => {});
     upVerify(LUP.q, lupPaint);
   }, 400);
 }
@@ -16660,7 +16681,7 @@ async function lupTree(L, dst, scope) {
   const nBad = Object.keys(bad).length;
   if (nBad) toast(nBad + ' thư mục chưa tạo được — tệp bên trong sẽ không tải lên', 'err', 8000);
   const F = L.filter(x => x.file && map[x.dirs.join('/')]);
-  reloadIndex().then(() => refreshView()).catch(() => {});
+  reloadIndex().then(() => libRepaint()).catch(() => {});
   if (!F.length) return nBad ? null : toast('Đã tạo ' + keys.length + ' thư mục — bên trong không có tệp nào', 'ok');
   F.forEach(x => { const m = map[x.dirs.join('/')]; lupAdd([x.file], { box: dst.box, folder: m.id === dst.root ? '' : m.id, where: m.where, root: dst.root }); });
 }
@@ -16709,6 +16730,12 @@ function lupPickFiles(scope) {
   i.onchange = () => { lupAdd(Array.from(i.files || []), { box: b.box, folder: b.folder, root: b.root, where: lupWhere(scope) }); i.remove(); };
   document.body.appendChild(i); i.click();
 }
+/** (1.99.30) thư mục vừa tạo có mã Drive → thêm vào chỉ mục trên máy, hiện ngay; chỉ mục máy chủ làm mới ngầm */
+function lupDirIn(r, scope, name) {
+  const id = r && r.at && r.at.id, R = IX.raw; if (id && R && R.folders && !R.folders.some(x => x[0] === id)) { const d = IX.dirs[scope];
+    IX.raw = Object.assign({}, R, { folders: R.folders.concat([[id, d ? d.sid : scope, d ? scope : '', name, 0]]) }); libLocal(); }
+  libSaved();
+}
 /** tạo thư mục con ngay trong Thư viện (đứng tên tài khoản chủ) */
 function lupMkdirDlg(scope) {
   const b = lupBoxOf(scope); if (!b) return;
@@ -16718,7 +16745,7 @@ function lupMkdirDlg(scope) {
     foot: [{ t: 'Huỷ', cls: 'ghost' }, { t: 'Tạo thư mục', cls: 'pri', i: 'bi-check2', fn: () => {
       const n = m.$('#lmN').value.replace(/\s+/g, ' ').trim(); if (!n) { m.$('#lmN').focus(); return false; }
       rpc('upMkdir', { id: b.box, parent: b.folder || b.root, name: n }, { quiet: true })
-        .then(r => { toast(r && r.made ? 'Đã tạo thư mục “' + n + '”' : 'Đã có thư mục “' + n + '” — giữ nguyên', 'ok'); return reloadIndex().then(() => refreshView()); })
+        .then(r => { toast(r && r.made ? 'Đã tạo thư mục “' + n + '”' : 'Đã có thư mục “' + n + '” — giữ nguyên', 'ok'); lupDirIn(r, scope, n); })
         .catch(fail);
     } }] });
   m.$('#lmN').focus();
