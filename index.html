@@ -12,7 +12,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Kiến Trẻ">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <script>window.KT_EXEC = "https://script.google.com/macros/s/AKfycbxKXWv9Jg4KnV2ydW9tXWEsZsJIy1Ai07aHrY-cqF1i0t-RYl7xEcjsv2HuNtLC_7c/exec"; window.KT_API = "https://script.google.com/macros/s/AKfycbxKXWv9Jg4KnV2ydW9tXWEsZsJIy1Ai07aHrY-cqF1i0t-RYl7xEcjsv2HuNtLC_7c/exec"; window.KT_BUILD = "2026-12-25T04:51:02.383Z";</script>
+  <script>window.KT_EXEC = "https://script.google.com/macros/s/AKfycbxKXWv9Jg4KnV2ydW9tXWEsZsJIy1Ai07aHrY-cqF1i0t-RYl7xEcjsv2HuNtLC_7c/exec"; window.KT_API = "https://script.google.com/macros/s/AKfycbxKXWv9Jg4KnV2ydW9tXWEsZsJIy1Ai07aHrY-cqF1i0t-RYl7xEcjsv2HuNtLC_7c/exec"; window.KT_BUILD = "2026-12-25T05:11:56.781Z";</script>
   <script>
 /* Kiến Trẻ — APP CHẠY THẲNG TRÊN TÊN MIỀN (kientre-internal.click)
    Trang này là chính giao diện app (dựng từ src/ bằng tools/build-static.js), nằm trên GitHub Pages — không còn khung Apps Script:
@@ -5691,6 +5691,20 @@ span.fbt-ph .kph, span.kt-ph .kph{ height:auto !important; align-self:flex-start
 .lmv-t{ border:1px solid var(--border); border-radius:10px; padding:4px; background:var(--surface-2); height:min(300px, 42vh); overflow:auto }
 .lmv-n{ flex:1; min-width:0; display:flex; flex-direction:column; overflow-wrap:anywhere } .lmv-n b{ font-weight:inherit } .lmv-n small{ color:var(--muted); font-size:11.5px; font-weight:400 }
 .lmv-t .tree-i[aria-disabled]{ color:var(--muted) } .lmv-h{ flex:none; font-size:11.5px; color:var(--muted) }
+
+/* (1.99.34) Thư viện: chọn nhiều mục */
+.lib-sel{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; padding:8px 12px; border-radius:12px; background:var(--brand-50); border:1px solid color-mix(in srgb, var(--brand-500) 30%, var(--border)) }
+.lib-sel[hidden]{ display:none } .lib-sel b{ font-size:13px } .lib-sel .sp{ flex:1 } .lib-sel .btn:disabled{ opacity:.45 }
+.selm .dc-m, .selm .dc-cv, .selm .fc-ql, .selm .fr-ql{ display:none !important } .selm .sel-no{ opacity:.45 }
+.selm .dcard::after, .selm .fcard::after, .selm tr[data-file] .nm::before{ content:''; flex:none; width:22px; height:22px; border-radius:50%; border:2px solid var(--border-strong); background:var(--surface) center/14px no-repeat; box-sizing:border-box }
+.selm .fcard{ position:relative } .selm .fcard::after{ position:absolute; top:8px; right:8px; z-index:2 }
+.selm .sel-no::after, .selm tr.sel-no .nm::before{ visibility:hidden }
+.selm .dcard.sel-on, .selm .fcard.sel-on{ border-color:var(--brand-600); box-shadow:0 0 0 1px var(--brand-600) } .selm tr.sel-on > td{ background:var(--brand-50) }
+.selm .sel-on::after, .selm tr.sel-on .nm::before{ border-color:var(--brand-600); background-color:var(--brand-600); background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 8.5l3.2 3.2L13 4.8'/%3E%3C/svg%3E") }
+.selm tr.sel-on::after{ display:none }
+@media (max-width:820px){ .lib-sel .sp{ display:none } .lib-sel #lsX{ order:1; margin-left:auto } .lib-sel #lsM, .lib-sel #lsD{ order:2; flex:1 1 40%; justify-content:center } }
+.lsd-l{ max-height:min(220px, 32vh); overflow:auto; border:1px solid var(--border); border-radius:10px; background:var(--surface-2); padding:4px 10px }
+.lsd-r{ display:flex; align-items:baseline; gap:8px; padding:5px 0; font-size:12.5px } .lsd-r i{ color:var(--muted); flex:none } .lsd-r span{ flex:1; min-width:0; overflow-wrap:anywhere } .lsd-r small{ color:var(--muted); flex:none }
 </style>
 
   <style>
@@ -8082,7 +8096,7 @@ function libHideApply(d) {
 function libPendApply(d, done) {
   if (!d || !d.folders) return d;
   const mv = done ? done.libMove || [] : obPending('libMove'); if (mv.length) d = libMoveApply(d, mv);      // (1.99.31) chuyển chỗ trước, rồi mới xét xoá / đổi tên
-  const P = fn => done ? done[fn] || [] : obPending(fn), dd = new Set(P('libDirDelete').map(p => p.id)), df = new Set([].concat(...P('libFileDelete').map(p => p.ids || []))), rn = {};
+  const P = fn => done ? done[fn] || [] : obPending(fn), dd = new Set([].concat(...P('libDirDelete').map(p => p.items ? p.items.map(x => x.id) : [p.id]))), df = new Set([].concat(...P('libFileDelete').map(p => p.ids || []))), rn = {};
   P('libRename').forEach(p => { rn[(p.kind === 'dir' ? 'd' : 'f') + p.id] = p.name; });
   if (!dd.size && !df.size && !Object.keys(rn).length) return d;
   const par = {}, memo = {}; d.folders.forEach(r => { par[r[0]] = r; });
@@ -10367,8 +10381,10 @@ async function viewLibrary(arg, v) {
       '<span class="ring" id="lbSp" hidden></span><button class="ft" id="lbFt" type="button" aria-pressed="false" title="Tìm cả chữ bên trong nội dung PDF / Google Docs (Drive)"><i class="bi bi-file-text"></i><span class="bl">Nội dung</span></button></label>' +
       '<button class="fbtn" id="fAdd" aria-haspopup="menu" title="Bộ lọc" aria-label="Bộ lọc"><i class="bi bi-funnel"></i></button>' +
       '<select class="fsel" id="lbSort" title="Sắp xếp"><option value="name">Tên A → Z</option><option value="mod">Sửa gần đây</option><option value="added">Mới thêm</option><option value="size">Dung lượng</option><option value="unit">Theo buổi / topic</option></select>' +
+      '<button class="btn sm" id="lbPick" type="button" hidden><i class="bi bi-check2-square"></i>Chọn</button>' +
       '<div class="seg" id="lbView"><button class="seg-b" data-v="grid" title="Dạng lưới"><i class="bi bi-grid-3x2-gap"></i></button><button class="seg-b" data-v="list" title="Dạng bảng"><i class="bi bi-list-ul"></i></button></div></div>' +
-    '<div class="lib-r2" id="lbF" hidden></div><div class="lib-path" id="lbPath"></div></div>' +
+    '<div class="lib-r2" id="lbF" hidden></div><div class="lib-path" id="lbPath"></div>' +
+      '<div class="lib-sel" id="lbSel" hidden><b id="lsN" aria-live="polite"></b><button class="btn sm ghost" id="lsA">Chọn tất cả</button><span class="sp"></span><button class="btn sm" id="lsM"><i class="bi bi-folder-symlink"></i>Chuyển</button><button class="btn sm red" id="lsD"><i class="bi bi-trash3"></i>Xoá</button><button class="btn sm ghost" id="lsX">Xong</button></div></div>' +
     '<div class="lib-body" id="lbBody"></div></section></div>';
   splitInit(v);
   topBtns(v, '');
@@ -10537,7 +10553,7 @@ async function viewLibrary(arg, v) {
     }
     body.innerHTML = html;
     body.classList.toggle('listv', LIB.view === 'list');
-    thumbObserve(body);
+    thumbObserve(body); selSync();
     const m = $('#lbMore', v); if (m) m.onclick = () => { LIB.limit += 120; paint(); };
     const tf = $('#lbTryFt', v); if (tf) tf.onclick = () => { $('#lbFt', v).click(); };
   };
@@ -10559,10 +10575,12 @@ async function viewLibrary(arg, v) {
   $('#lbFt', v).onclick = () => { LIB.ft = !LIB.ft; $('#lbFt', v).setAttribute('aria-pressed', LIB.ft); if (LIB.ft) runFt(); else { LIB.ftIds = null; paint(); } if (LIB.ft && LIB.q.length < 2) toast('Gõ ít nhất 2 ký tự để tìm trong nội dung', 'info'); };
   $('#lbSort', v).onchange = e => { LIB.sort = e.target.value; lsSet('libSort', LIB.sort); paint(); };
   $('#lbView', v).onclick = e => { const b = e.target.closest('[data-v]'); if (b) { LIB.view = b.dataset.v; lsSet('libView', LIB.view); paint(); } };
+  const selSync = libSelInit(v, body, () => paint());      // (1.99.34) phải gắn trước bindOpen
   bindOpen(body);
   /* (1.99.18) KÉO THẢ TỆP VÀO THƯ MỤC như Drive: thả lên thẻ thư mục / nhánh cây nào thì tải vào thư mục đó, thả chỗ trống thì vào thư mục đang mở */
   if (typeof lupBind === 'function') { lupBind($('#lbLay', v), () => LIB.scope); lupReady().then(ok => { if (ok && v.isConnected) paintPath(); }); }
-  v._onArg = a => { LIB.scope = resolveScope(a); LIB.limit = 120; openTo(LIB.scope); paintTree.scrolled = 0; paint(); $('#lbMain', v).scrollTop = 0; };
+  LIB.sel = null;
+  v._onArg = a => { const s0 = LIB.scope; LIB.scope = resolveScope(a); if (s0 !== LIB.scope) LIB.sel = null; LIB.limit = 120; openTo(LIB.scope); paintTree.scrolled = 0; paint(); $('#lbMain', v).scrollTop = 0; };
   v._onShow = () => { if (inp.value !== LIB.q) { inp.value = LIB.q; } paint(); };
   openTo(LIB.scope);
   paint();
@@ -10663,33 +10681,35 @@ function libMoveRoots() {
   const sub = d => { for (let k = d.pid, g = 0; k && g < 60; k = (IX.dirs[k] || {}).pid, g++) if (D.has(k)) return true; return inS.has(d.sid); };
   return S0.map(s => s.id).concat([...D].filter(k => IX.dirs[k] && !sub(IX.dirs[k])));
 }
-function libMoveDlg(kind, id) {
-  const x = kind === 'dir' ? IX.dirs[id] : IX.byId[id]; if (!x) return;
-  const cur = (kind === 'dir' ? x.pid : x.fid) || x.sid, roots = libMoveRoots(), open = {}, isSrc = k => !!IX.src[k], kidsOf = k => (IX.kids[isSrc(k) ? rootKey(k) : k] || []).filter(d => d.id !== id);
+function libMoveDlg(kind, id) {      // (1.99.34) kind là mảng [{ kind, id }] → chuyển nhiều mục một lượt
+  const X = (Array.isArray(kind) ? kind : [{ kind: kind, id: id }]).map(o => ({ kind: o.kind, id: o.id, x: o.kind === 'dir' ? IX.dirs[o.id] : IX.byId[o.id] })).filter(o => o.x); if (!X.length) return;
+  X.forEach(o => { o.cur = (o.kind === 'dir' ? o.x.pid : o.x.fid) || o.x.sid; });
+  const x = X[0].x, nm = X.length > 1 ? X.length + ' mục' : '“' + x.name + '”', cur = X.every(o => o.cur === X[0].cur) ? X[0].cur : '', skip = new Set(X.filter(o => o.kind === 'dir').map(o => o.id));
+  const roots = libMoveRoots(), open = {}, isSrc = k => !!IX.src[k], kidsOf = k => (IX.kids[isSrc(k) ? rootKey(k) : k] || []).filter(d => !skip.has(d.id));
   const full = k => isSrc(k) ? [IX.src[k].name] : [(IX.src[IX.dirs[k].sid] || {}).name || ''].concat(dirPath(k).map(d => d.name));
   let to = '', q = '';
   const all = [], walk = (k, g) => { if (g > 60) return; all.push(k); kidsOf(k).forEach(d => walk(d.id, g + 1)); }; roots.forEach(k => walk(k, 0));
   const hay = {}; all.forEach(k => { hay[k] = fold(full(k).join(' ')); });
-  open[x.sid] = 1; dirPath(cur).forEach(d => { open[d.id] = 1; });      // mở sẵn tới chỗ đang nằm
+  open[x.sid] = 1; dirPath(X[0].cur).forEach(d => { open[d.id] = 1; });      // mở sẵn tới chỗ đang nằm
   const row = (k, dep, sub) => { const kids = sub ? [] : kidsOf(k), here = k === cur;
     return '<button type="button" class="tree-i' + (k === to ? ' on' : '') + '" data-k="' + esc(k) + '"' + (here ? ' aria-disabled="true"' : '') + ' style="padding-left:' + (6 + dep * 16) + 'px">' +
       (sub ? '' : '<i class="bi bi-chevron-right cr' + (open[k] ? ' open' : '') + '" data-tg style="visibility:' + (kids.length ? 'visible' : 'hidden') + '"></i>') +
       '<i class="bi ' + (isSrc(k) ? 'bi-hdd-network-fill' : open[k] && !sub ? 'bi-folder2-open' : 'bi-folder-fill') + ' fi"></i><span class="lmv-n"><b>' + esc(scopeName(k)) + '</b>' + (sub ? '<small>' + esc(full(k).slice(0, -1).join(' / ')) + '</small>' : '') + '</span>' + (here ? '<span class="lmv-h">Đang ở đây</span>' : '') + '</button>' +
       (!sub && open[k] ? kids.map(d => row(d.id, dep + 1)).join('') : ''); };
-  const m = modal({ title: kind === 'dir' ? 'Chuyển thư mục' : 'Chuyển tài liệu', icon: 'bi-folder-symlink', body: '<div class="stack"><p>Chuyển “<b>' + esc(x.name) + '</b>” tới:</p>' +
+  const m = modal({ title: X.length > 1 ? 'Chuyển ' + X.length + ' mục' : X[0].kind === 'dir' ? 'Chuyển thư mục' : 'Chuyển tài liệu', icon: 'bi-folder-symlink', body: '<div class="stack"><p>Chuyển <b>' + esc(nm) + '</b> tới:</p>' +
       '<div class="search"><i class="bi bi-search"></i><input class="inp" id="mvQ" placeholder="Tìm thư mục" autocomplete="off"></div><div class="lmv-t" id="mvT"></div>' +
       '<div class="small muted" id="mvI" aria-live="polite"></div></div>',
     foot: [{ t: 'Huỷ', cls: 'ghost' }, { t: 'Chuyển', i: 'bi-check2', cls: 'pri', fn: () => {
       if (!to || to === cur) return false;
-      const root = isSrc(to), p = { id: id, kind: kind, from: driveFolderOf(cur), to: driveFolderOf(to), sid: root ? to : IX.dirs[to].sid, root: root ? 1 : 0 };
-      const r = libMvQ(p, x.name); libLocal();
-      toast('Đã chuyển “' + x.name + '” tới “' + scopeName(to) + '”', 'ok', 4000, 'library/' + to);
-      r.catch(() => { libLocal(); libSaved(); });      // không chuyển được → về chỗ cũ (lỗi đã báo ở hàng chờ)
+      const root = isSrc(to), sid = root ? to : IX.dirs[to].sid, Q = X.filter(o => o.cur !== to).map(o => libMvQ({ id: o.id, kind: o.kind, from: driveFolderOf(o.cur), to: driveFolderOf(to), sid: sid, root: root ? 1 : 0 }, o.x.name));
+      if (LIB.sel) LIB.sel = null; libLocal();
+      toast('Đã chuyển ' + nm + ' tới “' + scopeName(to) + '”', 'ok', 4000, 'library/' + to);
+      Q.forEach(r => r.catch(() => { libLocal(); libSaved(); }));      // không chuyển được → về chỗ cũ (lỗi đã báo ở hàng chờ)
     } }] });
   const T = m.$('#mvT'), yes = m.btns[m.btns.length - 1];
   const info = () => { yes.disabled = !to;
-    const same = to && (kind === 'dir' ? kidsOf(to) : (IX.byDir[isSrc(to) ? rootKey(to) : to] || [])).some(o => fold(o.name) === fold(x.name));
-    m.$('#mvI').innerHTML = !to ? 'Link và mã giữ nguyên. Quyền xem theo nơi mới.' : 'Tới: <b>' + esc(full(to).join(' / ')) + '</b>' + (same ? '<br><span style="color:var(--danger)"><i class="bi bi-exclamation-triangle"></i> Nơi đến đã có mục cùng tên. Chuyển vào thì có hai mục trùng tên.</span>' : ''); };
+    const have = k => new Set((k === 'dir' ? kidsOf(to) : IX.byDir[isSrc(to) ? rootKey(to) : to] || []).map(o => fold(o.name))), H = to ? { dir: have('dir'), file: have('file') } : null, same = to ? X.filter(o => o.cur !== to && H[o.kind].has(fold(o.x.name))).length : 0;
+    m.$('#mvI').innerHTML = !to ? 'Link và mã giữ nguyên. Quyền xem theo nơi mới.' : 'Tới: <b>' + esc(full(to).join(' / ')) + '</b>' + (same ? '<br><span style="color:var(--danger)"><i class="bi bi-exclamation-triangle"></i> Nơi đến đã có ' + (X.length > 1 ? same + ' ' : '') + 'mục cùng tên. Chuyển vào thì có hai mục trùng tên.</span>' : ''); };
   const paint = () => { const W = fold(q).split(/\s+/).filter(Boolean), H = W.length ? all.filter(k => W.every(w => hay[k].indexOf(w) >= 0) && W.some(w => fold(scopeName(k)).indexOf(w) >= 0)) : null;
     T.innerHTML = H ? H.slice(0, 80).map(k => row(k, 0, 1)).join('') + (H.length > 80 ? '<div class="small muted" style="padding:6px">Còn ' + (H.length - 80) + ' thư mục nữa. Gõ thêm chữ để thu hẹp.</div>' : '') || '<div class="empty small">Không thấy thư mục nào</div>'
       : roots.map(k => row(k, 0)).join('') || '<div class="empty small">Không có thư mục nào để chuyển tới</div>'; info(); };
@@ -10726,6 +10746,59 @@ function libDelDirDlg(id) {
       : r.link ? '<span class="small muted">Đây là lối tắt: chỉ bỏ lối tắt, thư mục gốc ở nơi khác giữ nguyên.</span>' : '';
   }).catch(e => { if (m.closed) return; m.$('#ddU').innerHTML = '<p style="color:var(--danger)">' + esc(e.message) + '</p>'; yes.disabled = true; });
 }
+/* ══ (1.99.34) CHỌN NHIỀU MỤC trong Thư viện → xoá / chuyển một lượt ══ */
+/** xoá nhiều thư mục + tệp: L = [{ kind, id }] · biến mất ngay, gửi ngầm theo gói (10 thư mục / 25 tệp một lệnh) */
+function libDelMany(L) {
+  const D = L.filter(o => o.kind === 'dir' && IX.dirs[o.id]).map(o => IX.dirs[o.id]), top = new Set(D.map(d => d.id)), under = k => { for (let g = 0; k && g < 60; k = (IX.dirs[k] || {}).pid, g++) if (top.has(k)) return true; return false; };
+  const dirs = D.filter(d => !under(d.pid)), files = L.filter(o => o.kind !== 'dir' && IX.byId[o.id]).map(o => IX.byId[o.id]).filter(f => !under(f.fid));      // mục nằm trong thư mục đã chọn → đi theo thư mục
+  if (!dirs.length && !files.length) return;
+  const done = () => { if (LIB.sel) LIB.sel = null; }, inner = (IX.files || []).filter(f => under(f.fid)).length, nm = [dirs.length ? dirs.length + ' thư mục' : '', files.length ? files.length + ' tài liệu' : ''].filter(Boolean).join(' và ');
+  let used = [], known = !dirs.length;
+  const row = (i, t, n) => '<div class="lsd-r"><i class="bi ' + i + '"></i><span>' + esc(t) + '</span>' + (n ? '<small>' + n + ' tài liệu</small>' : '') + '</div>';
+  const m = modal({ title: 'Xoá ' + (dirs.length + files.length) + ' mục', icon: 'bi-trash3', body: '<div class="stack"><p>Xoá <b>' + nm + '</b>' + (inner ? ' cùng <b>' + fmtN(inner) + ' tài liệu</b> bên trong thư mục' : '') + '?</p>' +
+      '<div class="lsd-l">' + dirs.map(d => row('bi-folder-fill', d.name, IX.sub[d.id])).join('') + files.map(f => row('bi-file-earmark-text', f.name)).join('') + '</div>' +
+      '<p class="small muted">Chuyển vào Thùng rác và thùng rác Google Drive. Khôi phục được ở Thùng rác trong thời gian giữ.</p><div id="ddU"></div></div>',
+    foot: [{ t: 'Huỷ', cls: 'ghost' }, { t: 'Xoá', i: 'bi-trash3', cls: 'red', fn: () => {
+      const ck = m.$('#ddC'); if (ck && !ck.checked) { toast('Tick xác nhận trước khi xoá', 'warn'); return false; }
+      const U = new Set(used.map(u => u.id)), again = [], err = [], Q = [], cut = (A, n) => { const o = []; for (let i = 0; i < A.length; i += n) o.push(A.slice(i, i + n)); return o; };
+      const send = (fn, p, ids, sub, label) => Q.push(queueRpc(fn, p, { label: label }).then(r => { const F = (r && r.fail || []).filter(x => !/^Không còn trong Thư viện/.test(x.err)), no = new Set(F.map(x => x.id)); F.forEach(x => (x.code === 'USED' ? again : err).push(x)); libSaved(fn, sub(ids.filter(i => !no.has(i)))); }).catch(() => { libLocal(); libSaved(); }));
+      cut(dirs, 10).forEach(P => send('libDirDelete', { items: P.map(d => ({ id: d.id, used: U.has(d.id) ? 1 : 0 })) }, P.map(d => d.id), I => ({ items: I.map(i => ({ id: i })) }), 'Xoá ' + P.length + ' thư mục'));
+      cut(files, 25).forEach(P => send('libFileDelete', { ids: P.map(f => f.id) }, P.map(f => f.id), I => ({ ids: I }), 'Xoá ' + P.length + ' tài liệu'));
+      done(); libLocal(); toast('Đã xoá ' + nm, 'ok');
+      Promise.all(Q).then(() => { if (!again.length && !err.length) return; libLocal();
+        err.slice(0, 3).forEach(x => toast('Không xoá được “' + x.name + '”: ' + x.err, 'err', 8000)); if (err.length > 3) toast('Còn ' + (err.length - 3) + ' mục khác không xoá được, đã hiện lại', 'err', 8000);
+        if (again.length) libDelMany(again.map(x => ({ kind: 'dir', id: x.id }))); });      // đang gắn vào lớp mà bấm trước khi cảnh báo kịp hiện → hỏi lại
+    } }] });
+  if (!known) rpc('libDelCheck', { ids: dirs.map(d => d.id) }, { quiet: true }).then(r => {
+    if (m.closed) return; used = r.used || []; if (!used.length) return; const sum = k => used.reduce((a, u) => a + (u[k] || 0), 0);
+    m.$('#ddU').innerHTML = '<p style="color:var(--danger)"><i class="bi bi-exclamation-triangle"></i> ' + used.length + ' thư mục đang gắn vào ' + [sum('prog') ? sum('prog') + ' chương trình' : '', sum('sess') ? sum('sess') + ' buổi học' + (sum('open') ? ' (' + sum('open') + ' buổi chưa dạy)' : '') : ''].filter(Boolean).join(' và ') + ': ' + esc(used.slice(0, 5).map(u => u.name).join(', ')) + (used.length > 5 ? ' và ' + (used.length - 5) + ' thư mục khác' : '') + '. Xoá rồi thì các nơi đó mất tài liệu.</p><label class="chk"><input type="checkbox" id="ddC"> Tôi đã kiểm tra, vẫn xoá</label>';
+  }).catch(() => {});
+}
+/** chế độ chọn của trang Thư viện: LIB.sel = Set('d:<mã>' | 'f:<mã>') khi đang chọn, null khi không. Phủ lên danh sách đã vẽ — không đổi thẻ dùng chung */
+function libSelInit(v, body, repaint) {
+  const bar = $('#lbSel', v), btn = $('#lbPick', v); let last = null;
+  const keyOf = c => c.dataset.dir ? 'd:' + c.dataset.dir : 'f:' + c.dataset.file, may = c => c.dataset.dir ? !!IX.dirs[c.dataset.dir] && canRenameDir(c.dataset.dir) : canDelFile(IX.byId[c.dataset.file]);
+  const cards = () => $$('[data-dir],[data-file]', body), list = () => [...LIB.sel].map(k => ({ kind: k[0] === 'd' ? 'dir' : 'file', id: k.slice(2) }));
+  const sync = () => {
+    const on = !!LIB.sel; body.classList.toggle('selm', on); bar.hidden = !on; btn.hidden = on || !(LIBDEL.all || LIBDEL.dirs.size || can('sources.manage')) || !cards().some(may); if (!on) return;
+    LIB.sel.forEach(k => { if (!(k[0] === 'd' ? IX.dirs : IX.byId)[k.slice(2)]) LIB.sel.delete(k); });
+    const C = cards(), ok = C.filter(may); C.forEach(c => { const y = LIB.sel.has(keyOf(c)); c.classList.toggle('sel-on', y); c.classList.toggle('sel-no', !may(c)); c.setAttribute('aria-pressed', y); });
+    const n = LIB.sel.size, all = ok.length && ok.every(c => LIB.sel.has(keyOf(c)));
+    $('#lsN', bar).textContent = n ? 'Đã chọn ' + n : 'Bấm vào mục cần chọn'; $('#lsA', bar).textContent = all ? 'Bỏ chọn' : 'Chọn tất cả'; $('#lsM', bar).disabled = $('#lsD', bar).disabled = !n; };
+  const pick = (c, shift) => { if (!may(c)) return toast('Bạn không có quyền xoá hoặc chuyển mục này', 'warn'); const k = keyOf(c), y = !LIB.sel.has(k), C = cards(), a = shift && last ? C.findIndex(z => keyOf(z) === last) : -1, b = C.indexOf(c);
+    (a < 0 ? [c] : C.slice(Math.min(a, b), Math.max(a, b) + 1).filter(may)).forEach(z => { if (y) LIB.sel.add(keyOf(z)); else LIB.sel.delete(keyOf(z)); }); last = k; sync(); };
+  const stop = (e, c) => { e.preventDefault(); e.stopPropagation(); pick(c, e.shiftKey); };
+  body.addEventListener('click', e => { const c = LIB.sel && e.target.closest('[data-dir],[data-file]'); if (c) stop(e, c); }, true);
+  body.addEventListener('keydown', e => { const c = LIB.sel && (e.key === 'Enter' || e.key === ' ') && e.target.closest('[data-dir],[data-file]'); if (c) stop(e, c); }, true);
+  btn.onclick = () => { LIB.sel = new Set(); last = null; sync(); };
+  $('#lsX', bar).onclick = () => { LIB.sel = null; repaint(); };
+  $('#lsA', bar).onclick = () => { const ok = cards().filter(may), all = ok.every(c => LIB.sel.has(keyOf(c))); if (all) LIB.sel.clear(); else ok.forEach(c => LIB.sel.add(keyOf(c))); sync(); };
+  $('#lsM', bar).onclick = () => { const L = list(), T = new Set(L.filter(o => o.kind === 'dir').map(o => o.id)), under = k => { for (let g = 0; k && g < 60; k = (IX.dirs[k] || {}).pid, g++) if (T.has(k)) return true; return false; };
+    libMoveDlg(L.filter(o => !under(o.kind === 'dir' ? (IX.dirs[o.id] || {}).pid : (IX.byId[o.id] || {}).fid))); };
+  $('#lsD', bar).onclick = () => libDelMany(list());
+  libDelLoad().then(() => { if (v.isConnected) sync(); });
+  return sync;
+}
 async function libDelFiles(L) {
   L = (L || []).filter(Boolean); if (!L.length) return;
   const nm = L.length === 1 ? '“' + L[0].name + '”' : L.length + ' tài liệu';
@@ -10736,7 +10809,7 @@ async function libDelFiles(L) {
   const p = { ids: [...ids] }, q = queueRpc('libFileDelete', p, { label: 'Xoá ' + nm });
   libLocal(back ? 'library/' + (back.fid || back.sid) : '');
   toast('Đã xoá ' + nm, 'ok');
-  q.then(r => { const bad = r && r.fail || [], no = new Set(bad.map(x => x.id)); bad.forEach(x => toast('Không xoá được “' + x.name + '”: ' + x.err, 'err', 8000));
+  q.then(r => { const bad = (r && r.fail || []).filter(x => !/^Không còn trong Thư viện/.test(x.err)), no = new Set(bad.map(x => x.id)); bad.forEach(x => toast('Không xoá được “' + x.name + '”: ' + x.err, 'err', 8000));
     libSaved('libFileDelete', { ids: p.ids.filter(i => !no.has(i)) }); if (bad.length) libLocal(); }).catch(() => { libLocal(); libSaved(); });
 }
 document.addEventListener('contextmenu', e => {
